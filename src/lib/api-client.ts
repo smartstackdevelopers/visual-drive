@@ -1133,6 +1133,62 @@ export interface EscalateSupportParams {
   aiSummary?: string;
 }
 
+export interface AIPromptVersion {
+  id: string;
+  prompt_id: string;
+  version: number;
+  system_prompt: string;
+  status: "draft" | "published" | "archived" | "rolled_back";
+  change_summary?: string;
+  created_by?: string;
+  approved_by?: string;
+  created_at: string;
+  published_at?: string;
+}
+
+export interface AIPrompt {
+  id: string;
+  module: string;
+  name: string;
+  description?: string;
+  current_version: number;
+  is_active: boolean;
+  created_at: string;
+  updated_at: string;
+  ai_prompt_versions?: AIPromptVersion[];
+}
+
+export interface AISafetyIncident {
+  id: string;
+  user_id?: string;
+  school_id?: string;
+  module: string;
+  incident_type: string;
+  severity: "low" | "medium" | "high" | "critical";
+  user_prompt: string;
+  blocked: boolean;
+  action_taken: string;
+  metadata?: Record<string, any>;
+  created_at: string;
+}
+
+export interface AIAnalyticsData {
+  totalConversations: number;
+  totalTokens: number;
+  promptTokens: number;
+  completionTokens: number;
+  totalCostGbp: number;
+  failedRequests: number;
+  failureRate: number;
+  usageByModule: Record<string, number>;
+  usageByModel: Record<string, number>;
+  totalSupportTickets: number;
+  escalatedTickets: number;
+  escalationRatePct: number;
+  safetyIncidentsCount: number;
+  recentSafetyIncidents: AISafetyIncident[];
+}
+
 export interface AIConversation {
   id: string;
   user_id: string;
@@ -1482,6 +1538,104 @@ export const aiApi = {
       });
       if (error) throw error;
       return { data, error: null, success: true };
+    } catch (err) {
+      return { data: null, error: normalizeApiError(err), success: false };
+    }
+  },
+
+  /**
+   * Get all managed AI prompts and their version histories (Admin only)
+   */
+  async getPrompts(): Promise<ApiResponse<AIPrompt[]>> {
+    try {
+      const { data, error } = await supabase.functions.invoke("central-ai", {
+        body: { action: "get-prompts" },
+      });
+      if (error) throw error;
+      return { data: data.prompts || [], error: null, success: true };
+    } catch (err) {
+      return { data: null, error: normalizeApiError(err), success: false };
+    }
+  },
+
+  /**
+   * Save a new prompt version (draft or published)
+   */
+  async savePromptVersion(params: {
+    module: string;
+    systemPrompt: string;
+    changeSummary?: string;
+    publishNow?: boolean;
+  }): Promise<ApiResponse<{ version: AIPromptVersion; isPublished: boolean }>> {
+    try {
+      const { data, error } = await supabase.functions.invoke("central-ai", {
+        body: { action: "save-prompt-version", ...params },
+      });
+      if (error) throw error;
+      return { data, error: null, success: true };
+    } catch (err) {
+      return { data: null, error: normalizeApiError(err), success: false };
+    }
+  },
+
+  /**
+   * Rollback a prompt to a specific historic version
+   */
+  async rollbackPromptVersion(params: {
+    module: string;
+    targetVersion: number;
+  }): Promise<ApiResponse<{ rollback: AIPromptVersion }>> {
+    try {
+      const { data, error } = await supabase.functions.invoke("central-ai", {
+        body: { action: "rollback-prompt-version", ...params },
+      });
+      if (error) throw error;
+      return { data, error: null, success: true };
+    } catch (err) {
+      return { data: null, error: normalizeApiError(err), success: false };
+    }
+  },
+
+  /**
+   * Get platform AI system settings and feature flags
+   */
+  async getAiSettings(): Promise<ApiResponse<Array<{ setting_key: string; setting_value: any; description?: string }>>> {
+    try {
+      const { data, error } = await supabase.functions.invoke("central-ai", {
+        body: { action: "get-ai-settings" },
+      });
+      if (error) throw error;
+      return { data: data.settings || [], error: null, success: true };
+    } catch (err) {
+      return { data: null, error: normalizeApiError(err), success: false };
+    }
+  },
+
+  /**
+   * Update an AI system setting (Admin only)
+   */
+  async updateAiSettings(settingKey: string, settingValue: any): Promise<ApiResponse<any>> {
+    try {
+      const { data, error } = await supabase.functions.invoke("central-ai", {
+        body: { action: "update-ai-settings", settingKey, settingValue },
+      });
+      if (error) throw error;
+      return { data: data.setting, error: null, success: true };
+    } catch (err) {
+      return { data: null, error: normalizeApiError(err), success: false };
+    }
+  },
+
+  /**
+   * Get real-time AI platform analytics and monitoring metrics
+   */
+  async getAiAnalytics(): Promise<ApiResponse<AIAnalyticsData>> {
+    try {
+      const { data, error } = await supabase.functions.invoke("central-ai", {
+        body: { action: "get-ai-analytics" },
+      });
+      if (error) throw error;
+      return { data: data.analytics, error: null, success: true };
     } catch (err) {
       return { data: null, error: normalizeApiError(err), success: false };
     }

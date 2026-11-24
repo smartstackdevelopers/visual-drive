@@ -33,8 +33,10 @@ import DarkModeToggle from "@/components/DarkModeToggle";
 import DashboardShell from "@/components/dashboard/DashboardShell";
 import LaunchPlatformButton from "@/components/LaunchPlatformButton";
 import SupportTicketDashboard from "@/components/SupportTicketDashboard";
+import AdminAIControlPanel from "@/components/AdminAIControlPanel";
+import { Cpu } from "lucide-react";
 
-type Section = "dashboard" | "users" | "payments" | "analytics" | "support" | "reviews" | "bookings" | "settings" | "verification" | "reports" | "activity" | "disputes" | "emails" | "schools" | "waitlist" | "test-swaps" | "affiliates";
+type Section = "dashboard" | "users" | "payments" | "analytics" | "support" | "reviews" | "bookings" | "settings" | "verification" | "reports" | "activity" | "disputes" | "emails" | "schools" | "waitlist" | "test-swaps" | "affiliates" | "ai-controls";
 
 interface WaitlistEntry {
   id: string;
@@ -117,6 +119,7 @@ const sidebarItems: { key: Section; label: string; icon: any }[] = [
   { key: "payments", label: "Payments", icon: CreditCard },
   { key: "analytics", label: "Analytics", icon: BarChart3 },
   { key: "support", label: "Support & Triage", icon: MessageSquare },
+  { key: "ai-controls", label: "AI Safety & Controls", icon: Cpu },
   { key: "reviews", label: "Reviews", icon: Star },
   { key: "disputes", label: "Disputes", icon: AlertTriangle },
   { key: "settings", label: "Settings", icon: Settings },
@@ -1537,6 +1540,19 @@ const AdminPanel = () => {
                   </div>
                 </div>
               )}
+            </motion.div>
+          )}
+
+          {/* ========== AI SAFETY, CONTROLS & EVALUATION ========== */}
+          {section === "ai-controls" && (
+            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-5">
+              <div>
+                <h2 className="font-display text-xl font-bold">AI Safety, Controls & Telemetry</h2>
+                <p className="text-xs text-muted-foreground mt-0.5">
+                  Production governance, prompt versioning studio, red-team incident patrol, and real-time usage metrics
+                </p>
+              </div>
+              <AdminAIControlPanel />
             </motion.div>
           )}
 

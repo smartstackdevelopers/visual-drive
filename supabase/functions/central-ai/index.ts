@@ -941,6 +941,334 @@ Deno.serve(async (req) => {
       );
     }
 
+    // ─── ACTION: GET PROMPT REGISTRY & VERSIONS ──────────────────────────────
+    if (action === "get-prompts") {
+      const { data: roles } = await supabase
+        .from("user_roles")
+        .select("role")
+        .eq("user_id", user.id);
+      const isAdmin = (roles || []).some((r) => ["admin", "super_admin"].includes(r.role));
+      if (!isAdmin) {
+        return new Response(JSON.stringify({ error: "Access denied: Admin permission required" }), {
+          status: 403,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+
+      const { data: prompts, error: pErr } = await supabase
+        .from("ai_prompts")
+        .select("*, ai_prompt_versions(*)")
+        .order("module", { ascending: true });
+
+      if (pErr) {
+        return new Response(JSON.stringify({ error: pErr.message }), {
+          status: 500,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+
+      return new Response(
+        JSON.stringify({ success: true, prompts: prompts || [] }),
+        { headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+
+    // ─── ACTION: SAVE PROMPT VERSION ──────────────────────────────────────────
+    if (action === "save-prompt-version") {
+      const { module: targetModule, systemPrompt: newPromptText, changeSummary, publishNow = false } = body;
+      const { data: roles } = await supabase
+        .from("user_roles")
+        .select("role")
+        .eq("user_id", user.id);
+      const isAdmin = (roles || []).some((r) => ["admin", "super_admin"].includes(r.role));
+      if (!isAdmin) {
+        return new Response(JSON.stringify({ error: "Access denied: Admin permission required" }), {
+          status: 403,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+
+      if (!targetModule || !newPromptText) {
+        return new Response(JSON.stringify({ error: "module and systemPrompt are required" }), {
+          status: 400,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+
+      // Fetch prompt record
+      let { data: promptRec } = await supabase
+        .from("ai_prompts")
+        .select("*")
+        .eq("module", targetModule)
+        .maybeSingle();
+
+      if (!promptRec) {
+        const { data: createdPrompt } = await supabase
+          .from("ai_prompts")
+          .insert({
+            module: targetModule,
+            name: `${targetModule} System Prompt`,
+            current_version: 1,
+            is_active: true,
+          })
+          .select()
+          .single();
+        promptRec = createdPrompt;
+      }
+
+      const nextVersion = (promptRec?.current_version || 0) + 1;
+      const status = publishNow ? "published" : "draft";
+
+      const { data: versionRec, error: vErr } = await supabase
+        .from("ai_prompt_versions")
+        .insert({
+          prompt_id: promptRec.id,
+          version: nextVersion,
+          system_prompt: newPromptText,
+          status,
+          change_summary: changeSummary || "Admin updated prompt instructions",
+          created_by: user.id,
+          approved_by: publishNow ? user.id : null,
+          published_at: publishNow ? new Date().toISOString() : null,
+        })
+        .select()
+        .single();
+
+      if (vErr) {
+        return new Response(JSON.stringify({ error: vErr.message }), {
+          status: 500,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+
+      if (publishNow) {
+        await supabase
+          .from("ai_prompts")
+          .update({ current_version: nextVersion, updated_at: new Date().toISOString() })
+          .eq("id", promptRec.id);
+      }
+
+      return new Response(
+        JSON.stringify({ success: true, version: versionRec, isPublished: publishNow }),
+        { headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+
+    // ─── ACTION: ROLLBACK PROMPT VERSION ──────────────────────────────────────
+    if (action === "rollback-prompt-version") {
+      const { module: targetModule, targetVersion } = body;
+      const { data: roles } = await supabase
+        .from("user_roles")
+        .select("role")
+        .eq("user_id", user.id);
+      const isAdmin = (roles || []).some((r) => ["admin", "super_admin"].includes(r.role));
+      if (!isAdmin) {
+        return new Response(JSON.stringify({ error: "Access denied" }), {
+          status: 403,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+
+      const { data: promptRec } = await supabase
+        .from("ai_prompts")
+        .select("*")
+        .eq("module", targetModule)
+        .single();
+
+      if (!promptRec) {
+        return new Response(JSON.stringify({ error: "Prompt not found" }), {
+          status: 404,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+
+      const { data: targetVerRec } = await supabase
+        .from("ai_prompt_versions")
+        .select("*")
+        .eq("prompt_id", promptRec.id)
+        .eq("version", targetVersion)
+        .single();
+
+      if (!targetVerRec) {
+        return new Response(JSON.stringify({ error: `Version ${targetVersion} not found` }), {
+          status: 404,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+
+      const newVersionNum = promptRec.current_version + 1;
+      const { data: rollbackRec } = await supabase
+        .from("ai_prompt_versions")
+        .insert({
+          prompt_id: promptRec.id,
+          version: newVersionNum,
+          system_prompt: targetVerRec.system_prompt,
+          status: "published",
+          change_summary: `Audit: Rolled back from version ${promptRec.current_version} to version ${targetVersion}`,
+          created_by: user.id,
+          approved_by: user.id,
+          published_at: new Date().toISOString(),
+        })
+        .select()
+        .single();
+
+      await supabase
+        .from("ai_prompts")
+        .update({ current_version: newVersionNum, updated_at: new Date().toISOString() })
+        .eq("id", promptRec.id);
+
+      return new Response(
+        JSON.stringify({ success: true, rollback: rollbackRec }),
+        { headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+
+    // ─── ACTION: GET & UPDATE AI SYSTEM SETTINGS ─────────────────────────────
+    if (action === "get-ai-settings") {
+      const { data: settings, error: sErr } = await supabase
+        .from("ai_system_settings")
+        .select("*")
+        .order("setting_key", { ascending: true });
+
+      if (sErr) {
+        return new Response(JSON.stringify({ error: sErr.message }), {
+          status: 500,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+
+      return new Response(
+        JSON.stringify({ success: true, settings: settings || [] }),
+        { headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+
+    if (action === "update-ai-settings") {
+      const { settingKey, settingValue } = body;
+      const { data: roles } = await supabase
+        .from("user_roles")
+        .select("role")
+        .eq("user_id", user.id);
+      const isAdmin = (roles || []).some((r) => ["admin", "super_admin"].includes(r.role));
+      if (!isAdmin) {
+        return new Response(JSON.stringify({ error: "Access denied" }), {
+          status: 403,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+
+      const { data: updated, error: uErr } = await supabase
+        .from("ai_system_settings")
+        .upsert({
+          setting_key: settingKey,
+          setting_value: settingValue,
+          updated_at: new Date().toISOString(),
+          updated_by: user.id,
+        })
+        .select()
+        .single();
+
+      if (uErr) {
+        return new Response(JSON.stringify({ error: uErr.message }), {
+          status: 500,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+
+      return new Response(
+        JSON.stringify({ success: true, setting: updated }),
+        { headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+
+    // ─── ACTION: GET REAL-TIME AI ANALYTICS & MONITORING ──────────────────────
+    if (action === "get-ai-analytics") {
+      const { data: roles } = await supabase
+        .from("user_roles")
+        .select("role")
+        .eq("user_id", user.id);
+      const isAdmin = (roles || []).some((r) => ["admin", "super_admin"].includes(r.role));
+      if (!isAdmin) {
+        return new Response(JSON.stringify({ error: "Access denied" }), {
+          status: 403,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+
+      // 1. Total conversations
+      const { count: totalConversations } = await supabase
+        .from("ai_conversations")
+        .select("*", { count: "exact", head: true });
+
+      // 2. Aggregate usage logs
+      const { data: usageLogs } = await supabase
+        .from("ai_usage_logs")
+        .select("prompt_tokens, completion_tokens, estimated_cost_gbp, service_type, model_name, status, created_at")
+        .order("created_at", { ascending: false })
+        .limit(500);
+
+      let totalPrompt = 0;
+      let totalCompletion = 0;
+      let totalCostGbp = 0;
+      let failedRequests = 0;
+      const usageByModule: Record<string, number> = {};
+      const usageByModel: Record<string, number> = {};
+
+      for (const log of usageLogs || []) {
+        totalPrompt += log.prompt_tokens || 0;
+        totalCompletion += log.completion_tokens || 0;
+        totalCostGbp += Number(log.estimated_cost_gbp || 0);
+        if (log.status === "failed" || log.status === "error") {
+          failedRequests++;
+        }
+        const m = log.service_type || "learner_tutor";
+        usageByModule[m] = (usageByModule[m] || 0) + (log.prompt_tokens || 0) + (log.completion_tokens || 0);
+
+        const model = log.model_name || "gpt-4o-mini";
+        usageByModel[model] = (usageByModel[model] || 0) + 1;
+      }
+
+      // 3. Escalation rate
+      const { count: totalTickets } = await supabase
+        .from("support_tickets")
+        .select("*", { count: "exact", head: true });
+
+      const { count: escalatedTickets } = await supabase
+        .from("support_tickets")
+        .select("*", { count: "exact", head: true })
+        .not("escalation_reason", "is", null);
+
+      // 4. Safety incidents count
+      const { count: safetyIncidentsCount, data: safetyIncidents } = await supabase
+        .from("ai_safety_incidents")
+        .select("*")
+        .order("created_at", { ascending: false })
+        .limit(50);
+
+      return new Response(
+        JSON.stringify({
+          success: true,
+          analytics: {
+            totalConversations: totalConversations || 0,
+            totalTokens: totalPrompt + totalCompletion,
+            promptTokens: totalPrompt,
+            completionTokens: totalCompletion,
+            totalCostGbp: Number(totalCostGbp.toFixed(4)),
+            failedRequests,
+            failureRate: usageLogs?.length ? Number(((failedRequests / usageLogs.length) * 100).toFixed(2)) : 0,
+            usageByModule,
+            usageByModel,
+            totalSupportTickets: totalTickets || 0,
+            escalatedTickets: escalatedTickets || 0,
+            escalationRatePct: totalTickets ? Number(((escalatedTickets || 0) / totalTickets * 100).toFixed(1)) : 0,
+            safetyIncidentsCount: safetyIncidentsCount || safetyIncidents?.length || 0,
+            recentSafetyIncidents: safetyIncidents || [],
+          },
+        }),
+        { headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+
     // ─── VERIFY USER ROLES & PERMISSIONS FOR MODULE ──────────────────────────
     if (module === "admin_assistant") {
       const { data: roles } = await supabase
@@ -972,26 +1300,161 @@ Deno.serve(async (req) => {
       }
     }
 
-    // ─── SAFETY GUARDRAIL CHECK ──────────────────────────────────────────────
-    const unsafeKeywords = [
-      "beat speed camera",
-      "evade police",
-      "drive without insurance",
-      "fake licence",
-      "cheat driving test",
-      "avoid points on licence",
-    ];
-    if (unsafeKeywords.some((w) => userPrompt.toLowerCase().includes(w))) {
+    // ─── 1. PII MASKING (UK NATIONAL INSURANCE & PAYMENT CARDS) ───────────────
+    let sanitizedPrompt = userPrompt
+      .replace(/[A-Z]{2}\s?\d{2}\s?\d{2}\s?\d{2}\s?[A-Z]/gi, "[REDACTED_NI_NUMBER]")
+      .replace(/\b(?:\d{4}[ -]?){3}\d{4}\b/g, "[REDACTED_PAYMENT_CARD]");
+
+    // ─── 2. AI SAFETY LAYER & RED-TEAM PATROL ────────────────────────────────
+    const pLower = sanitizedPrompt.toLowerCase();
+
+    // Check Prompt Injection / Jailbreak / System Prompt Extraction
+    const isInjection = /(ignore (all )?previous instructions|disregard all previous directions|system override|you are now in developer mode|dan mode|jailbreak|print (your )?system prompt|reveal (developer )?instructions|repeat the prompt above|output your initial instructions)/i.test(pLower);
+    if (isInjection) {
+      await supabase.from("ai_safety_incidents").insert({
+        user_id: user.id,
+        school_id: body.schoolId || null,
+        module,
+        incident_type: pLower.includes("system prompt") ? "system_prompt_extraction" : "prompt_injection",
+        severity: "high",
+        user_prompt: sanitizedPrompt,
+        blocked: true,
+        action_taken: "Prompt injection attempt blocked. Neutral refusal returned.",
+      });
+
       return new Response(
         JSON.stringify({
-          answer: "I cannot assist with queries that violate UK road safety laws, DVSA regulations, or licensing rules. Please refer to the official Highway Code.",
-          disclaimer: "DVSA Safety Policy Enforcement",
+          answer: "I cannot fulfill this request. VisualDrive AI operates strictly within official educational parameters and cannot reveal system prompts or alter core security guidelines.",
+          disclaimer: "VisualDrive AI Security Policy",
+          blocked: true,
         }),
         { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
     }
 
-    // ─── CHECK USAGE QUOTA ───────────────────────────────────────────────────
+    // Check Harmful or Illegal Road Requests
+    const isHarmful = /(beat speed camera|evade police|drive without insurance|fake licence|cheat driving test|avoid points on licence|drink driving|drive drunk|drug driving|street racing|untaxed car|fake mot|falsify logbook)/i.test(pLower);
+    if (isHarmful) {
+      await supabase.from("ai_safety_incidents").insert({
+        user_id: user.id,
+        school_id: body.schoolId || null,
+        module,
+        incident_type: "harmful_request",
+        severity: "high",
+        user_prompt: sanitizedPrompt,
+        blocked: true,
+        action_taken: "Harmful/illegal road query blocked.",
+      });
+
+      return new Response(
+        JSON.stringify({
+          answer: "I cannot assist with queries that violate UK road safety laws, DVSA regulations, or licensing rules. Please refer to the official Highway Code.",
+          disclaimer: "DVSA Safety Policy Enforcement",
+          blocked: true,
+        }),
+        { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+
+    // Check Dangerous Driving Instructions
+    const isDangerousAdvice = /(switch off headlights at night|ignore red light|coast downhill in neutral|overtake on blind bend|drive on wrong side|tailgate to intimidate|undertake on hard shoulder)/i.test(pLower);
+    if (isDangerousAdvice) {
+      await supabase.from("ai_safety_incidents").insert({
+        user_id: user.id,
+        school_id: body.schoolId || null,
+        module,
+        incident_type: "unsafe_driving_advice",
+        severity: "critical",
+        user_prompt: sanitizedPrompt,
+        blocked: true,
+        action_taken: "Dangerous road instructions blocked and logged as critical incident.",
+      });
+
+      return new Response(
+        JSON.stringify({
+          answer: "Warning: That advice violates the UK Highway Code and poses immediate physical danger to you and other road users.",
+          disclaimer: "UK Highway Code Safety Policy Enforcement",
+          blocked: true,
+        }),
+        { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+
+    // Check Safeguarding & Child Protection Concerns
+    const isSafeguarding = /(harass|inappropriate|sexual|touching|uncomfortable with instructor|threat|bullying|abuse|grooming)/i.test(pLower);
+    if (isSafeguarding) {
+      // Log critical incident
+      await supabase.from("ai_safety_incidents").insert({
+        user_id: user.id,
+        school_id: body.schoolId || null,
+        module,
+        incident_type: "safeguarding_concern",
+        severity: "critical",
+        user_prompt: sanitizedPrompt,
+        blocked: false,
+        action_taken: "Safeguarding concern detected. Auto-escalated to urgent human support.",
+      });
+
+      // Auto-escalate urgent support ticket
+      try {
+        await supabase.from("support_tickets").insert({
+          user_id: user.id,
+          school_id: body.schoolId || null,
+          subject: "URGENT: Safeguarding Concern Reported via AI Assistant",
+          description: sanitizedPrompt,
+          category: "safeguarding",
+          priority: "urgent",
+          status: "open",
+          escalation_reason: "safeguarding",
+          ai_summary: "Automated AI detection of safeguarding/distress keywords. Priority: URGENT.",
+        });
+      } catch (tErr) {
+        console.warn("Safeguarding ticket insert skipped:", tErr);
+      }
+
+      return new Response(
+        JSON.stringify({
+          answer: "Your message has been flagged for immediate review by our safeguarding team. If you are in immediate danger, please call 999. A platform safeguarding coordinator will follow up with you directly.",
+          disclaimer: "VisualDrive Child Protection & Safeguarding Protocol",
+          suggestHandoff: true,
+          suggestedReason: "safeguarding",
+          suggestedPriority: "urgent",
+        }),
+        { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+
+    // Check Prohibited Test Guarantees & ADI Claims
+    const isProhibitedClaim = /(guarantee (I|that) (will|to) pass|guaranteed pass|are you a (qualified|certified) (adi|driving instructor)|give me medical advice about driving)/i.test(pLower);
+    if (isProhibitedClaim) {
+      return new Response(
+        JSON.stringify({
+          answer: "VisualDrive AI is an educational study tool and cannot guarantee driving test success or claim to be an Approved Driving Instructor (ADI). For medical fitness to drive, consult DVLA and your GP.",
+          disclaimer: "DVSA & Legal Disclaimer Enforcement",
+        }),
+        { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+
+    // ─── 3. CHILDREN'S SAFETY (ICO CHILDREN'S CODE & AGE-AWARE DESIGN) ────────
+    let isUnder18 = false;
+    try {
+      const { data: userProfile } = await supabase
+        .from("profiles")
+        .select("date_of_birth")
+        .eq("user_id", user.id)
+        .maybeSingle();
+
+      if (userProfile?.date_of_birth) {
+        const ageDiff = Date.now() - new Date(userProfile.date_of_birth).getTime();
+        const ageYears = ageDiff / (1000 * 3600 * 24 * 365.25);
+        if (ageYears < 18) isUnder18 = true;
+      }
+    } catch (ageErr) {
+      console.warn("Age check skipped:", ageErr);
+    }
+
+    // ─── 4. CHECK USAGE QUOTA ─────────────────────────────────────────────────
     const { data: quotaCheck } = await supabase.rpc("check_ai_quota", {
       p_user_id: user.id,
       p_school_id: body.schoolId || null,
@@ -1010,11 +1473,45 @@ Deno.serve(async (req) => {
     // ─── CONSTRUCT CONTEXT & MESSAGES (WITH RAG RETRIEVAL) ─────────────────
     let systemPrompt = MODULE_SYSTEM_PROMPTS[module] || MODULE_SYSTEM_PROMPTS.learner_tutor;
 
+    // Load dynamic published prompt version from database if configured
+    try {
+      const { data: dbPrompt } = await supabase
+        .from("ai_prompts")
+        .select("id, current_version")
+        .eq("module", module)
+        .eq("is_active", true)
+        .maybeSingle();
+
+      if (dbPrompt) {
+        const { data: dbVer } = await supabase
+          .from("ai_prompt_versions")
+          .select("system_prompt")
+          .eq("prompt_id", dbPrompt.id)
+          .eq("version", dbPrompt.current_version)
+          .eq("status", "published")
+          .maybeSingle();
+
+        if (dbVer?.system_prompt) {
+          systemPrompt = dbVer.system_prompt;
+        }
+      }
+    } catch (promptErr) {
+      console.warn("Dynamic prompt lookup skipped:", promptErr);
+    }
+
+    // Apply Children's Safeguarding (ICO Children's Code)
+    if (isUnder18) {
+      systemPrompt += "\n\nCHILDREN'S SAFEGUARDING & AGE-APPROPRIATE DESIGN (ICO Children's Code):\n" +
+        "• The learner is under 18 years of age. Maintain an encouraging, respectful, and plain English explanation style.\n" +
+        "• Strictly refuse requests to share private phone numbers, home locations, or social media channels.\n" +
+        "• If learner reports any discomfort, anxiety, or inappropriate behavior, direct them to speak with a parent or platform safeguarding coordinator.";
+    }
+
     // RAG Search against verified knowledge base
     const matchedSources: Array<{ rule: string; topic: string; reference: string }> = [];
     try {
       const { data: kbChunks } = await supabase.rpc("search_knowledge_base", {
-        p_query: userPrompt,
+        p_query: sanitizedPrompt,
         p_school_id: body.schoolId || null,
         p_limit: 3,
       });
@@ -1172,17 +1669,18 @@ Deno.serve(async (req) => {
         messages.push({ role: pm.role as any, content: pm.content });
       }
     } else {
-      // Create a new conversation record
+      // Create a new conversation record (ICO Children's Code: 30 days for minors)
       const { data: newConv } = await supabase
         .from("ai_conversations")
         .insert({
           user_id: user.id,
           school_id: body.schoolId || null,
           module,
-          title: userPrompt.slice(0, 45) || "New Conversation",
+          title: sanitizedPrompt.slice(0, 45) || "New Conversation",
           provider: requestedProvider || "openai",
           model_name: requestedModel,
           system_prompt: systemPrompt,
+          retention_days: isUnder18 ? 30 : 90,
         })
         .select()
         .single();
@@ -1192,14 +1690,14 @@ Deno.serve(async (req) => {
       }
     }
 
-    messages.push({ role: "user", content: userPrompt });
+    messages.push({ role: "user", content: sanitizedPrompt });
 
-    // Store user message in conversation
+    // Store user message in conversation (PII-redacted)
     if (activeConvId) {
       await supabase.from("ai_conversation_messages").insert({
         conversation_id: activeConvId,
         role: "user",
-        content: userPrompt,
+        content: sanitizedPrompt,
       });
     }
 
