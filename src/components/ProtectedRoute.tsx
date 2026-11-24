@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Navigate } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
+import { supabase } from "@/integrations/supabase/client";
 
 interface ProtectedRouteProps {
   children: React.ReactNode;
@@ -10,6 +11,7 @@ interface ProtectedRouteProps {
 const ProtectedRoute = ({ children, requiredRole }: ProtectedRouteProps) => {
   const { user, role, loading } = useAuth();
   const [allowIncompleteRedirect, setAllowIncompleteRedirect] = useState(false);
+  const [aalVerified, setAalVerified] = useState<boolean | null>(null);
 
   useEffect(() => {
     if (loading || !user || role) {
@@ -21,7 +23,38 @@ const ProtectedRoute = ({ children, requiredRole }: ProtectedRouteProps) => {
     return () => window.clearTimeout(timer);
   }, [loading, user, role]);
 
-  if (loading || (user && !role && !allowIncompleteRedirect)) {
+  // Enforce Authenticator Assurance Level (AAL2) for Admin & Super Admin roles
+  useEffect(() => {
+    let active = true;
+    if (user && (role === "admin" || role === "super_admin")) {
+      supabase.auth.mfa
+        .getAuthenticatorAssuranceLevel()
+        .then(({ data }) => {
+          if (!active) return;
+          // If MFA factor is enrolled (nextLevel is aal2) but current session is only aal1, require verification
+          if (data && data.nextLevel === "aal2" && data.currentLevel !== "aal2") {
+            setAalVerified(false);
+          } else {
+            setAalVerified(true);
+          }
+        })
+        .catch(() => {
+          if (active) setAalVerified(true);
+        });
+    } else {
+      setAalVerified(true);
+    }
+
+    return () => {
+      active = false;
+    };
+  }, [user, role]);
+
+  if (
+    loading ||
+    (user && !role && !allowIncompleteRedirect) ||
+    (aalVerified === null && (role === "admin" || role === "super_admin"))
+  ) {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center">
         <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary" />
@@ -32,6 +65,11 @@ const ProtectedRoute = ({ children, requiredRole }: ProtectedRouteProps) => {
   if (!user) return <Navigate to="/login" replace />;
 
   if (!role) return <Navigate to="/login?account=incomplete" replace />;
+
+  // If Admin / Super Admin has not elevated to AAL2 with their enrolled MFA factor
+  if ((role === "admin" || role === "super_admin") && aalVerified === false) {
+    return <Navigate to="/admin-login?mfa=required" replace />;
+  }
 
   // Admins, Super Admins & Support staff can access management pages
   if (role === "admin" || role === "super_admin" || role === "support") return <>{children}</>;

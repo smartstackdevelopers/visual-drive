@@ -1,6 +1,8 @@
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import Stripe from "https://esm.sh/stripe@18.5.0";
 import { createClient } from "npm:@supabase/supabase-js@2.57.2";
+import { requireAdminOrSuperAdmin, requireSuperAdmin, requireAAL2IfEnrolled } from "../_shared/rbac.ts";
+import { authenticateUser } from "../_shared/auth.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -19,22 +21,28 @@ serve(async (req) => {
   );
 
   try {
-    // Verify caller is admin
-    const authHeader = req.headers.get("Authorization")!;
-    const token = authHeader.replace("Bearer ", "");
-    const { data: userData } = await supabase.auth.getUser(token);
-    const user = userData.user;
-    if (!user) throw new Error("Not authenticated");
+    // 1. Authenticate caller session token
+    const user = await authenticateUser(req, supabase);
 
-    const { data: roleData } = await supabase
-      .from("user_roles")
-      .select("role")
-      .eq("user_id", user.id)
-      .in("role", ["admin", "super_admin"])
-      .maybeSingle();
-    if (!roleData) throw new Error("Unauthorized: admin role required");
+    // 2. Verify caller has admin or super_admin role
+    await requireAdminOrSuperAdmin(user, supabase);
+
+    // 3. Enforce MFA AAL2 assurance level if factor is enrolled
+    await requireAAL2IfEnrolled(req, user, supabase);
 
     const { action, ...params } = await req.json();
+
+    // 4. Enforce Super Admin role on destructive or privilege-escalating actions
+    const superAdminOnlyActions = [
+      "delete-user",
+      "update-role",
+      "delete-school",
+      "update-setting",
+    ];
+
+    if (superAdminOnlyActions.includes(action)) {
+      await requireSuperAdmin(user, supabase);
+    }
 
     // Only initialize Stripe for actions that need it
     const stripeActions = ["get-payments", "get-analytics", "list-users", "refund-charge", "export-data", "get-school-stripe-sub", "cancel-school-stripe-sub", "create-school-stripe-sub"];
@@ -769,9 +777,14 @@ serve(async (req) => {
     });
   } catch (error) {
     const msg = error instanceof Error ? error.message : String(error);
+    const status = msg.includes("Forbidden")
+      ? 403
+      : msg.includes("Unauthorized") || msg.includes("MFA Required") || msg.includes("authenticated")
+      ? 401
+      : 500;
     return new Response(JSON.stringify({ error: msg }), {
       headers: { ...corsHeaders, "Content-Type": "application/json" },
-      status: 500,
+      status,
     });
   }
 });
