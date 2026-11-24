@@ -85,6 +85,212 @@ Deno.serve(async (req) => {
         },
       })
     }
+
+    // In-app notifications
+    await supabase.from('notifications').insert({
+      user_id: booking.student_id,
+      type: 'booking_status',
+      title: `Booking ${status.charAt(0).toUpperCase() + status.slice(1)}`,
+      message: `Your driving lesson on ${formattedDate} at ${booking.booking_time} has been ${status}.`,
+      link: '/student',
+      read: false,
+    })
+
+    // If confirmed, notify linked parent if consent granted
+    if (status === 'confirmed') {
+      const { data: parentLink } = await supabase
+        .from('parent_student_links')
+        .select('parent_id')
+        .eq('student_id', booking.student_id)
+        .maybeSingle()
+
+      if (parentLink?.parent_id) {
+        await supabase.from('notifications').insert({
+          user_id: parentLink.parent_id,
+          type: 'parent_booking_confirmed',
+          title: 'Learner Lesson Confirmed',
+          message: `Driving lesson for ${booking.student_name || 'your child'} on ${formattedDate} at ${booking.booking_time} has been confirmed.`,
+          link: '/parent',
+          read: false,
+        })
+      }
+    }
+  } else if (action === 'notify-booking-created') {
+    const { bookingId } = params
+    if (!bookingId) {
+      return new Response(JSON.stringify({ error: 'bookingId required' }), { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
+    }
+
+    const { data: booking } = await supabase.from('bookings').select('*').eq('id', bookingId).maybeSingle()
+    if (!booking) {
+      return new Response(JSON.stringify({ error: 'Booking not found' }), { status: 404, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
+    }
+
+    const { data: studentAuth } = await supabase.auth.admin.getUserById(booking.student_id)
+    const { data: instructorAuth } = await supabase.auth.admin.getUserById(booking.instructor_id)
+    const { data: instructorProfile } = await supabase.from('profiles').select('full_name').eq('user_id', booking.instructor_id).maybeSingle()
+    const formattedDate = new Date(booking.booking_date).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })
+
+    // Email instructor
+    if (instructorAuth?.user?.email) {
+      await supabase.functions.invoke('send-transactional-email', {
+        body: {
+          templateName: 'booking-notification-instructor',
+          recipientEmail: instructorAuth.user.email,
+          idempotencyKey: `booking-created-inst-${bookingId}`,
+          templateData: {
+            instructorName: instructorProfile?.full_name || 'Instructor',
+            studentName: booking.student_name || 'Student',
+            date: formattedDate,
+            time: booking.booking_time,
+            duration: String(booking.duration || 2),
+            price: String(booking.price || 0),
+            pickupLocation: booking.pickup_location || undefined,
+          },
+        },
+      })
+    }
+
+    // Email student confirmation
+    if (studentAuth?.user?.email) {
+      await supabase.functions.invoke('send-transactional-email', {
+        body: {
+          templateName: 'booking-confirmation',
+          recipientEmail: studentAuth.user.email,
+          idempotencyKey: `booking-created-stud-${bookingId}`,
+          templateData: {
+            studentName: booking.student_name || 'Student',
+            instructorName: instructorProfile?.full_name || 'Instructor',
+            date: formattedDate,
+            time: booking.booking_time,
+            duration: String(booking.duration || 2),
+            price: String(booking.price || 0),
+            pickupLocation: booking.pickup_location || undefined,
+          },
+        },
+      })
+    }
+
+    // In-app notifications
+    await supabase.from('notifications').insert([
+      {
+        user_id: booking.instructor_id,
+        type: 'new_booking_request',
+        title: 'New Lesson Request',
+        message: `${booking.student_name || 'A student'} requested a lesson on ${formattedDate} at ${booking.booking_time}.`,
+        link: '/instructor',
+        read: false,
+      },
+      {
+        user_id: booking.student_id,
+        type: 'booking_placed',
+        title: 'Lesson Requested',
+        message: `Your booking request for ${formattedDate} at ${booking.booking_time} was submitted.`,
+        link: '/student',
+        read: false,
+      },
+    ])
+  } else if (action === 'notify-booking-rescheduled') {
+    const { bookingId, oldDate, oldTime, newDate, newTime, reason } = params
+    if (!bookingId) {
+      return new Response(JSON.stringify({ error: 'bookingId required' }), { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
+    }
+
+    const { data: booking } = await supabase.from('bookings').select('*').eq('id', bookingId).maybeSingle()
+    if (!booking) {
+      return new Response(JSON.stringify({ error: 'Booking not found' }), { status: 404, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
+    }
+
+    const { data: studentAuth } = await supabase.auth.admin.getUserById(booking.student_id)
+    const { data: instructorAuth } = await supabase.auth.admin.getUserById(booking.instructor_id)
+    const { data: instructorProfile } = await supabase.from('profiles').select('full_name').eq('user_id', booking.instructor_id).maybeSingle()
+
+    const formattedOldDate = oldDate ? new Date(oldDate).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }) : undefined
+    const formattedNewDate = newDate ? new Date(newDate).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }) : new Date(booking.booking_date).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })
+    const effectiveNewTime = newTime || booking.booking_time
+
+    const templateData = {
+      studentName: booking.student_name || 'Student',
+      instructorName: instructorProfile?.full_name || 'Instructor',
+      oldDate: formattedOldDate,
+      oldTime,
+      newDate: formattedNewDate,
+      newTime: effectiveNewTime,
+      duration: String(booking.duration || 2),
+      reason: reason || booking.reschedule_reason || 'Schedule adjustment',
+      pickupLocation: booking.pickup_location || undefined,
+    }
+
+    if (studentAuth?.user?.email) {
+      await supabase.functions.invoke('send-transactional-email', {
+        body: {
+          templateName: 'booking-rescheduled',
+          recipientEmail: studentAuth.user.email,
+          idempotencyKey: `reschedule-stud-${bookingId}-${Date.now()}`,
+          templateData: { ...templateData, recipientName: booking.student_name || 'Student' },
+        },
+      })
+    }
+
+    if (instructorAuth?.user?.email) {
+      await supabase.functions.invoke('send-transactional-email', {
+        body: {
+          templateName: 'booking-rescheduled',
+          recipientEmail: instructorAuth.user.email,
+          idempotencyKey: `reschedule-inst-${bookingId}-${Date.now()}`,
+          templateData: { ...templateData, recipientName: instructorProfile?.full_name || 'Instructor' },
+        },
+      })
+    }
+
+    // In-app notifications
+    await supabase.from('notifications').insert([
+      {
+        user_id: booking.student_id,
+        type: 'booking_rescheduled',
+        title: 'Lesson Rescheduled',
+        message: `Your driving lesson has been moved to ${formattedNewDate} at ${effectiveNewTime}.`,
+        link: '/student',
+        read: false,
+      },
+      {
+        user_id: booking.instructor_id,
+        type: 'booking_rescheduled',
+        title: 'Lesson Rescheduled',
+        message: `Lesson with ${booking.student_name || 'Student'} rescheduled to ${formattedNewDate} at ${effectiveNewTime}.`,
+        link: '/instructor',
+        read: false,
+      },
+    ])
+  } else if (action === 'notify-calendar-error') {
+    const { targetUserId, provider, errorMessage } = params
+    const uid = targetUserId || user.id
+    const { data: targetAuth } = await supabase.auth.admin.getUserById(uid)
+    const { data: targetProfile } = await supabase.from('profiles').select('full_name').eq('user_id', uid).maybeSingle()
+
+    if (targetAuth?.user?.email) {
+      await supabase.functions.invoke('send-transactional-email', {
+        body: {
+          templateName: 'calendar-sync-error',
+          recipientEmail: targetAuth.user.email,
+          idempotencyKey: `cal-err-${uid}-${Date.now()}`,
+          templateData: {
+            recipientName: targetProfile?.full_name || 'there',
+            provider: provider || 'Calendar',
+            errorMessage: errorMessage || 'Authentication token expired or sync failed',
+          },
+        },
+      })
+    }
+
+    await supabase.from('notifications').insert({
+      user_id: uid,
+      type: 'calendar_sync_error',
+      title: 'Calendar Sync Notice',
+      message: `Could not sync lesson with ${provider || 'your calendar'}: ${errorMessage || 'Please reconnect in calendar settings'}.`,
+      link: '/instructor',
+      read: false,
+    })
   } else if (action === 'notify-cancellation-request') {
     const { bookingId, reason, studentName } = params
     if (!bookingId) {

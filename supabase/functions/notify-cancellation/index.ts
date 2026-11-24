@@ -85,6 +85,53 @@ Deno.serve(async (req) => {
     })
   }
 
+  // In-app notifications
+  await supabase.from('notifications').insert([
+    {
+      user_id: booking.student_id,
+      type: 'booking_cancelled',
+      title: 'Lesson Cancelled',
+      message: `Your driving lesson on ${formattedDate} at ${booking.booking_time} was cancelled (${reason || 'No reason specified'}).`,
+      link: '/student',
+      read: false,
+    },
+    {
+      user_id: booking.instructor_id,
+      type: 'booking_cancelled',
+      title: 'Lesson Cancelled',
+      message: `Lesson with ${studentName} on ${formattedDate} at ${booking.booking_time} was cancelled.`,
+      link: '/instructor',
+      read: false,
+    },
+  ])
+
+  // If linked parent exists, notify parent
+  const { data: parentLink } = await supabase
+    .from('parent_student_links')
+    .select('parent_id')
+    .eq('student_id', booking.student_id)
+    .maybeSingle()
+
+  if (parentLink?.parent_id) {
+    await supabase.from('notifications').insert({
+      user_id: parentLink.parent_id,
+      type: 'parent_booking_cancelled',
+      title: 'Learner Lesson Cancelled',
+      message: `The lesson for ${studentName} on ${formattedDate} at ${booking.booking_time} has been cancelled.`,
+      link: '/parent',
+      read: false,
+    })
+  }
+
+  // Automatically attempt calendar sync cancellation for both users
+  try {
+    await supabase.functions.invoke('calendar-sync', {
+      body: { action: 'cancel-event', bookingId },
+    })
+  } catch (cErr) {
+    console.warn('Calendar sync cancel notification error:', cErr)
+  }
+
   return new Response(JSON.stringify({ success: true }), {
     headers: { ...corsHeaders, 'Content-Type': 'application/json' },
   })

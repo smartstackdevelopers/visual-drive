@@ -30,6 +30,9 @@ import { template as lessonFeedbackSubmitted } from './lesson-feedback-submitted
 import { template as recurringBookingConfirmed } from './recurring-booking-confirmed.tsx'
 import { template as instructorHolidayMode } from './instructor-holiday-mode.tsx'
 import { template as platformLaunched } from './platform-launched.tsx'
+import { template as bookingRescheduled } from './booking-rescheduled.tsx'
+import { template as paymentConfirmation } from './payment-confirmation.tsx'
+import { template as calendarSyncError } from './calendar-sync-error.tsx'
 
 export const TEMPLATES: Record<string, TemplateEntry> = {
   'trial-expiry-reminder': trialExpiryReminder,
@@ -53,4 +56,7 @@ export const TEMPLATES: Record<string, TemplateEntry> = {
   'recurring-booking-confirmed': recurringBookingConfirmed,
   'instructor-holiday-mode': instructorHolidayMode,
   'platform-launched': platformLaunched,
+  'booking-rescheduled': bookingRescheduled,
+  'payment-confirmation': paymentConfirmation,
+  'calendar-sync-error': calendarSyncError,
 }

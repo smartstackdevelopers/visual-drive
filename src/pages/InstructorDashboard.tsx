@@ -41,6 +41,7 @@ import ReferralWidget from "@/components/ReferralWidget";
 import OnboardingChecklist from "@/components/OnboardingChecklist";
 import FinancialTracker from "@/components/FinancialTracker";
 import CalendarSync from "@/components/CalendarSync";
+import NotificationPreferencesCard from "@/components/NotificationPreferencesCard";
 import LearningReflections from "@/components/LearningReflections";
 import SchoolMembership from "@/components/SchoolMembership";
 import StripeConnectPayoutsCard from "@/components/StripeConnectPayoutsCard";
@@ -1413,6 +1414,7 @@ const InstructorDashboard = () => {
             <div className="space-y-6">
               <DashboardCalendar role="instructor" />
               <CalendarSync role="instructor" />
+              <NotificationPreferencesCard role="instructor" />
             </div>
           )}
           {/* ═══════════ FINANCES ═══════════ */}

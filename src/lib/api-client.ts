@@ -1711,6 +1711,168 @@ export const supportApi = {
 };
 
 /**
+ * 18. Calendar Integration APIs (Google Calendar, Microsoft Graph, iCal)
+ */
+export interface CalendarConnection {
+  id: string;
+  provider: "google" | "microsoft" | "apple" | "ical";
+  sync_enabled: boolean;
+  sync_status: "connected" | "syncing" | "error" | "disconnected";
+  last_synced_at?: string | null;
+  sync_error?: string | null;
+  calendar_id?: string | null;
+  created_at?: string;
+}
+
+export const calendarSyncApi = {
+  async getStatus(): Promise<ApiResponse<{ connections: CalendarConnection[]; icalFeedToken: string | null }>> {
+    try {
+      const { data, error } = await supabase.functions.invoke("calendar-sync", {
+        body: { action: "get-status" },
+      });
+      if (error) throw error;
+      return { data, error: null, success: true };
+    } catch (err) {
+      return { data: null, error: normalizeApiError(err), success: false };
+    }
+  },
+
+  async syncBooking(bookingId: string): Promise<ApiResponse<{ success: boolean; results?: any[] }>> {
+    try {
+      const { data, error } = await supabase.functions.invoke("calendar-sync", {
+        body: { action: "sync-booking", bookingId },
+      });
+      if (error) throw error;
+      return { data, error: null, success: true };
+    } catch (err) {
+      return { data: null, error: normalizeApiError(err), success: false };
+    }
+  },
+
+  async cancelEvent(bookingId: string): Promise<ApiResponse<{ success: boolean; cancelResults?: any[] }>> {
+    try {
+      const { data, error } = await supabase.functions.invoke("calendar-sync", {
+        body: { action: "cancel-event", bookingId },
+      });
+      if (error) throw error;
+      return { data, error: null, success: true };
+    } catch (err) {
+      return { data: null, error: normalizeApiError(err), success: false };
+    }
+  },
+
+  async disconnect(provider: "google" | "microsoft"): Promise<ApiResponse<{ success: boolean }>> {
+    try {
+      const { data, error } = await supabase.functions.invoke("calendar-sync", {
+        body: { action: "disconnect", provider },
+      });
+      if (error) throw error;
+      return { data, error: null, success: true };
+    } catch (err) {
+      return { data: null, error: normalizeApiError(err), success: false };
+    }
+  },
+
+  async saveConnection(data: {
+    provider: "google" | "microsoft";
+    accessToken: string;
+    refreshToken?: string;
+    expiresIn?: number;
+    calendarId?: string;
+  }): Promise<ApiResponse<{ success: boolean; connection: CalendarConnection }>> {
+    try {
+      const { data: res, error } = await supabase.functions.invoke("calendar-sync", {
+        body: { action: "save-connection", ...data },
+      });
+      if (error) throw error;
+      return { data: res, error: null, success: true };
+    } catch (err) {
+      return { data: null, error: normalizeApiError(err), success: false };
+    }
+  },
+};
+
+/**
+ * 19. Notification Preferences APIs
+ */
+export interface NotificationPreferences {
+  user_id: string;
+  email_booking_confirmations: boolean;
+  email_reminders: boolean;
+  email_cancellations: boolean;
+  email_marketing: boolean;
+  sms_reminders: boolean;
+  sms_booking_confirmations: boolean;
+  whatsapp_reminders: boolean;
+  in_app_notifications: boolean;
+  reminder_24h: boolean;
+  reminder_2h: boolean;
+  parent_updates_enabled: boolean;
+}
+
+export const notificationPreferenceApi = {
+  async getPreferences(userId: string): Promise<ApiResponse<NotificationPreferences>> {
+    try {
+      const { data, error } = await supabase
+        .from("notification_preferences")
+        .select("*")
+        .eq("user_id", userId)
+        .maybeSingle();
+
+      if (error) throw error;
+
+      if (!data) {
+        // Fallback default preferences
+        const defaultPrefs: NotificationPreferences = {
+          user_id: userId,
+          email_booking_confirmations: true,
+          email_reminders: true,
+          email_cancellations: true,
+          email_marketing: false,
+          sms_reminders: false,
+          sms_booking_confirmations: false,
+          whatsapp_reminders: false,
+          in_app_notifications: true,
+          reminder_24h: true,
+          reminder_2h: true,
+          parent_updates_enabled: true,
+        };
+        return { data: defaultPrefs, error: null, success: true };
+      }
+
+      return { data: data as NotificationPreferences, error: null, success: true };
+    } catch (err) {
+      return { data: null, error: normalizeApiError(err), success: false };
+    }
+  },
+
+  async updatePreferences(
+    userId: string,
+    updates: Partial<NotificationPreferences>
+  ): Promise<ApiResponse<NotificationPreferences>> {
+    try {
+      const { data, error } = await supabase
+        .from("notification_preferences")
+        .upsert(
+          {
+            user_id: userId,
+            ...updates,
+            updated_at: new Date().toISOString(),
+          },
+          { onConflict: "user_id" }
+        )
+        .select()
+        .single();
+
+      if (error) throw error;
+      return { data: data as NotificationPreferences, error: null, success: true };
+    } catch (err) {
+      return { data: null, error: normalizeApiError(err), success: false };
+    }
+  },
+};
+
+/**
  * Consolidated API Client export covering all 13 core domain service areas
  */
 export const apiClient = {
@@ -1723,6 +1885,8 @@ export const apiClient = {
   lesson: lessonApi,
   payment: paymentApi,
   notification: notificationApi,
+  notificationPreferences: notificationPreferenceApi,
+  calendarSync: calendarSyncApi,
   document: documentApi,
   progress: progressApi,
   support: supportApi,

@@ -18,6 +18,7 @@ import LessonFeedbackDialog from "@/components/LessonFeedbackDialog";
 import LearningProgressTracker from "@/components/LearningProgressTracker";
 import SkillChecklist from "@/components/SkillChecklist";
 import CalendarSync from "@/components/CalendarSync";
+import NotificationPreferencesCard from "@/components/NotificationPreferencesCard";
 import LearningReflections from "@/components/LearningReflections";
 import ParentAccess from "@/components/ParentAccess";
 import GDPRPrivacyCentre from "@/components/GDPRPrivacyCentre";
@@ -1172,6 +1173,7 @@ const StudentDashboard = () => {
             <div className="space-y-6">
               <DashboardCalendar role="student" />
               <CalendarSync role="student" />
+              <NotificationPreferencesCard role="student" />
             </div>
           )}
 
