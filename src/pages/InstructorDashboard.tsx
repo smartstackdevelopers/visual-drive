@@ -5,10 +5,11 @@ import {
   Calendar, Clock, Users, DollarSign, MessageSquare, CheckCircle, XCircle,
   BarChart3, LogOut, User, BookOpen, Globe, TrendingUp, AlertTriangle, Send,
   CalendarDays, GraduationCap, ChevronRight, CreditCard, ExternalLink, Shield,
-  FileText, MapPin, MoreHorizontal, Home, Sparkles, ArrowRight, Menu, X,
+  FileText, MapPin, MoreHorizontal, Home, Sparkles, ArrowRight, Menu, X, Award,
   Receipt, Mail, Building2, Lock, Upload,
 } from "lucide-react";
-import { apiClient } from "@/lib/api-client";
+import { apiClient, progressApi, aiApi } from "@/lib/api-client";
+import { OFFICIAL_MILESTONES } from "@/data/uk-driving-competencies";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -159,6 +160,10 @@ const InstructorDashboard = () => {
   const [checkoutLoading, setCheckoutLoading] = useState(false);
   const [portalLoading, setPortalLoading] = useState(false);
   const [hasAvailability, setHasAvailability] = useState(false);
+  const [certifyingMilestone, setCertifyingMilestone] = useState(false);
+  const [selectedMilestoneKey, setSelectedMilestoneKey] = useState("");
+  const [aiStudentAdvice, setAiStudentAdvice] = useState<any | null>(null);
+  const [loadingAiAdvice, setLoadingAiAdvice] = useState(false);
 
   // Feature gating: instructors need an active subscription or trial to access premium features
   const hasAccess = subscription.subscribed || subscription.onTrial;
@@ -378,6 +383,47 @@ const InstructorDashboard = () => {
       body: { action: 'notify-progress-update', studentId: selectedStudent, content: progressText.trim(), lessonNumber: progressLesson || undefined },
     });
     toast({ title: "Progress update added!" }); setProgressText(""); setProgressLesson(""); fetchStudentsAndProgress();
+  };
+
+  const handleCertifyMilestone = async () => {
+    if (!selectedStudent || !selectedMilestoneKey) return;
+    const def = OFFICIAL_MILESTONES.find((m) => m.key === selectedMilestoneKey);
+    if (!def) return;
+    setCertifyingMilestone(true);
+    try {
+      const res = await progressApi.recordMilestone({
+        student_id: selectedStudent,
+        milestone_key: def.key,
+        title: def.title,
+        description: def.description,
+        certified_by: user!.id,
+      });
+      if (res.success) {
+        toast({
+          title: "Milestone Certified 🏆",
+          description: `"${def.title}" officially awarded to ${selectedStudentInfo?.name}.`,
+        });
+        setSelectedMilestoneKey("");
+      } else {
+        toast({ title: "Failed to record milestone", description: res.error, variant: "destructive" });
+      }
+    } finally {
+      setCertifyingMilestone(false);
+    }
+  };
+
+  const handleFetchAiStudentAdvice = async () => {
+    if (!selectedStudent) return;
+    setLoadingAiAdvice(true);
+    try {
+      const res = await aiApi.summarizeLearnerProgress(selectedStudent);
+      if (res.success) {
+        setAiStudentAdvice(res.data);
+        toast({ title: "AI Analysis Ready ✨", description: "Review suggested revision topics and drills." });
+      }
+    } finally {
+      setLoadingAiAdvice(false);
+    }
   };
 
   const openConversation = async (userId: string) => {
@@ -1146,6 +1192,63 @@ const InstructorDashboard = () => {
                       </div>
                     </div>
                     <div className="flex-1 overflow-y-auto p-4 space-y-4">
+                      {/* AI Learning & Next Lesson Objectives Advisor */}
+                      <div className="rounded-2xl border border-primary/20 bg-primary/5 p-4 space-y-3">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-xs font-bold text-primary flex items-center gap-1.5">
+                            <Sparkles className="h-4 w-4" /> AI Next Lesson Advisor
+                          </span>
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            className="h-7 text-xs rounded-xl border-primary/40 text-primary"
+                            onClick={handleFetchAiStudentAdvice}
+                            disabled={loadingAiAdvice}
+                          >
+                            {loadingAiAdvice ? "Analyzing..." : "Analyze Progress"}
+                          </Button>
+                        </div>
+                        {aiStudentAdvice && (
+                          <div className="space-y-2 text-xs">
+                            <p className="text-foreground leading-relaxed">{aiStudentAdvice.aiSummary}</p>
+                            {aiStudentAdvice.recommendedPractice?.length > 0 && (
+                              <div className="text-[11px] text-muted-foreground">
+                                <strong>Suggested Focus:</strong> {aiStudentAdvice.recommendedPractice.join("; ")}
+                              </div>
+                            )}
+                          </div>
+                        )}
+                      </div>
+
+                      {/* Official Driving Milestone Certification */}
+                      <div className="rounded-2xl border border-border/50 bg-secondary/30 p-4 space-y-3">
+                        <h4 className="text-xs font-bold flex items-center gap-2">
+                          <Award className="h-4 w-4 text-primary" /> Certify Learning Milestone
+                        </h4>
+                        <div className="flex gap-2">
+                          <select
+                            value={selectedMilestoneKey}
+                            onChange={(e) => setSelectedMilestoneKey(e.target.value)}
+                            className="flex-1 h-9 rounded-xl border border-border/60 bg-background text-xs px-2.5 text-foreground focus:outline-none"
+                          >
+                            <option value="">Select milestone to award...</option>
+                            {OFFICIAL_MILESTONES.map((m) => (
+                              <option key={m.key} value={m.key}>
+                                {m.icon} {m.title}
+                              </option>
+                            ))}
+                          </select>
+                          <Button
+                            size="sm"
+                            className="rounded-xl h-9 text-xs px-3 font-semibold"
+                            onClick={handleCertifyMilestone}
+                            disabled={certifyingMilestone || !selectedMilestoneKey}
+                          >
+                            {certifyingMilestone ? "Certifying..." : "Award Milestone"}
+                          </Button>
+                        </div>
+                      </div>
+
                       <InstructorSkillUpdate studentId={selectedStudent!} instructorId={user!.id} />
                       <div className="rounded-xl border border-border/50 bg-secondary/30 p-4 space-y-3">
                         <h4 className="text-sm font-semibold flex items-center gap-2"><TrendingUp className="h-3.5 w-3.5 text-primary" /> Add Progress Note</h4>

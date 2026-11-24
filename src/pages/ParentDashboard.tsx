@@ -22,6 +22,8 @@ import {
 } from "@/components/ui/dialog";
 import { LoadingState, EmptyStateView } from "@/components/ui/StatusState";
 import { format } from "date-fns";
+import LearningProgressTracker from "@/components/LearningProgressTracker";
+import SkillChecklist from "@/components/SkillChecklist";
 
 interface LinkedStudent {
   link_id: string;
@@ -52,13 +54,23 @@ interface StudentBooking {
 interface LessonNote {
   id: string;
   created_at: string;
-  notes: string;
+  content?: string;
+  notes?: string;
+  instructor_feedback?: string;
+  objectives?: string;
+  homework?: string;
+  homework_recommendations?: string;
+  next_lesson_objectives?: string;
+  skills_practised?: string[];
+  skills_completed?: string[];
+  learner_comments?: string;
   rating?: number;
   instructor_name?: string;
 }
 
 const navItems: DashboardNavItem[] = [
   { key: "overview", label: "Learner Overview", icon: Award },
+  { key: "skills", label: "Skills & Competencies", icon: CheckCircle2 },
   { key: "bookings", label: "Lessons & Schedule", icon: Calendar },
   { key: "notes", label: "Instructor Feedback", icon: FileText },
   { key: "safeguarding", label: "ICO Safeguarding", icon: ShieldCheck },
@@ -204,10 +216,10 @@ const ParentDashboard = () => {
       // 2. Fetch instructor feedback notes
       const { data: notesData } = await supabase
         .from("lesson_notes")
-        .select("id, created_at, notes, rating, instructor_id")
+        .select("*")
         .eq("student_id", studentId)
         .order("created_at", { ascending: false })
-        .limit(10);
+        .limit(20);
 
       setLessonNotes(notesData || []);
 
@@ -403,98 +415,113 @@ const ParentDashboard = () => {
               </div>
             )}
 
-            {/* Top Cards: Learner Progress & ICO Safeguarding Banner */}
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-              {/* Card 1: Student Overview */}
-              <Card className="rounded-2xl border-border/70 bg-card shadow-sm">
-                <CardHeader className="pb-3">
-                  <div className="flex items-center justify-between">
-                    <CardTitle className="text-base font-semibold flex items-center gap-2">
-                      <Award className="h-4 w-4 text-primary" /> DVSA Test Readiness
-                    </CardTitle>
-                    <Badge variant={testScore >= 80 ? "success" : "warning"} className="text-xs">
-                      {testScore >= 80 ? "Test Ready" : "In Training"}
-                    </Badge>
-                  </div>
-                </CardHeader>
-                <CardContent className="space-y-4">
-                  <div className="space-y-2">
-                    <div className="flex justify-between text-sm">
-                      <span className="text-muted-foreground font-medium">Estimated Readiness:</span>
-                      <span className="font-bold text-primary">{testScore}%</span>
-                    </div>
-                    <Progress value={testScore} className="h-2.5 rounded-full" />
-                  </div>
-                  <p className="text-xs text-muted-foreground leading-relaxed">
-                    Score calculated from mock theory results, instructor lesson ratings, and practiced UK Highway Code competencies.
-                  </p>
-                </CardContent>
-              </Card>
-
-              {/* Card 2: Upcoming Lesson */}
-              <Card className="rounded-2xl border-border/70 bg-card shadow-sm">
-                <CardHeader className="pb-3">
-                  <CardTitle className="text-base font-semibold flex items-center gap-2">
-                    <Calendar className="h-4 w-4 text-primary" /> Next Lesson
-                  </CardTitle>
-                </CardHeader>
-                <CardContent>
-                  {nextBooking ? (
-                    <div className="space-y-3">
-                      <div>
-                        <div className="text-lg font-bold text-foreground">
-                          {format(new Date(nextBooking.booking_date), "EEEE, dd MMM yyyy")}
-                        </div>
-                        <div className="flex items-center gap-2 text-xs text-muted-foreground mt-1">
-                          <Clock className="h-3.5 w-3.5" /> {nextBooking.booking_time} ({nextBooking.duration} mins)
-                        </div>
+            {/* ═══════════ TAB: OVERVIEW ═══════════ */}
+            {activeTab === "overview" && (
+              <div className="space-y-6">
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+                  {/* Card 1: Student Overview */}
+                  <Card className="rounded-2xl border-border/70 bg-card shadow-sm">
+                    <CardHeader className="pb-3">
+                      <div className="flex items-center justify-between">
+                        <CardTitle className="text-base font-semibold flex items-center gap-2">
+                          <Award className="h-4 w-4 text-primary" /> DVSA Test Readiness
+                        </CardTitle>
+                        <Badge variant={testScore >= 80 ? "success" : "warning"} className="text-xs">
+                          {testScore >= 80 ? "Test Ready" : "In Training"}
+                        </Badge>
                       </div>
-                      <div className="text-xs p-2.5 rounded-xl bg-secondary/50 border border-border/60">
-                        <span className="font-semibold text-foreground">Instructor:</span> {nextBooking.instructor_name}
+                    </CardHeader>
+                    <CardContent className="space-y-4">
+                      <div className="space-y-2">
+                        <div className="flex justify-between text-sm">
+                          <span className="text-muted-foreground font-medium">Estimated Readiness:</span>
+                          <span className="font-bold text-primary">{testScore}%</span>
+                        </div>
+                        <Progress value={testScore} className="h-2.5 rounded-full" />
                       </div>
-                    </div>
-                  ) : (
-                    <div className="text-center py-6">
-                      <p className="text-xs text-muted-foreground">No upcoming lessons scheduled.</p>
-                      <p className="text-[11px] text-muted-foreground mt-1">
-                        Encourage your learner to book their next slot with their instructor.
+                      <p className="text-xs text-muted-foreground leading-relaxed">
+                        Calculated from official instructor ratings across UK Highway Code competencies.
                       </p>
-                    </div>
-                  )}
-                </CardContent>
-              </Card>
+                    </CardContent>
+                  </Card>
 
-              {/* Card 3: Safeguarding & ICO Status */}
-              <Card className="rounded-2xl border-border/70 bg-card shadow-sm">
-                <CardHeader className="pb-3">
-                  <div className="flex items-center justify-between">
-                    <CardTitle className="text-base font-semibold flex items-center gap-2">
-                      <ShieldCheck className="h-4 w-4 text-primary" /> ICO Safeguarding
-                    </CardTitle>
-                    <Badge variant={selectedStudent?.consent_granted ? "success" : "destructive"} className="text-xs">
-                      {selectedStudent?.consent_granted ? "Consent Active" : "Consent Required"}
-                    </Badge>
-                  </div>
-                </CardHeader>
-                <CardContent className="space-y-4">
-                  <p className="text-xs text-muted-foreground leading-relaxed">
-                    UK Data Protection Act 2018 & Age Appropriate Design Code compliance for 17-year-old drivers.
-                  </p>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => setRevokeDialogOpen(true)}
-                    className="w-full text-xs rounded-xl"
-                  >
-                    Manage Legal Consent
-                  </Button>
-                </CardContent>
-              </Card>
-            </div>
+                  {/* Card 2: Upcoming Lesson */}
+                  <Card className="rounded-2xl border-border/70 bg-card shadow-sm">
+                    <CardHeader className="pb-3">
+                      <CardTitle className="text-base font-semibold flex items-center gap-2">
+                        <Calendar className="h-4 w-4 text-primary" /> Next Lesson
+                      </CardTitle>
+                    </CardHeader>
+                    <CardContent>
+                      {nextBooking ? (
+                        <div className="space-y-3">
+                          <div>
+                            <div className="text-lg font-bold text-foreground">
+                              {format(new Date(nextBooking.booking_date), "EEEE, dd MMM yyyy")}
+                            </div>
+                            <div className="flex items-center gap-2 text-xs text-muted-foreground mt-1">
+                              <Clock className="h-3.5 w-3.5" /> {nextBooking.booking_time} ({nextBooking.duration} mins)
+                            </div>
+                          </div>
+                          <div className="text-xs p-2.5 rounded-xl bg-secondary/50 border border-border/60">
+                            <span className="font-semibold text-foreground">Instructor:</span> {nextBooking.instructor_name}
+                          </div>
+                        </div>
+                      ) : (
+                        <div className="text-center py-6">
+                          <p className="text-xs text-muted-foreground">No upcoming lessons scheduled.</p>
+                          <p className="text-[11px] text-muted-foreground mt-1">
+                            Encourage your learner to book their next slot with their instructor.
+                          </p>
+                        </div>
+                      )}
+                    </CardContent>
+                  </Card>
 
-            {/* Split Content: Recent Lessons & Instructor Notes */}
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-              {/* Recent Bookings */}
+                  {/* Card 3: Safeguarding & ICO Status */}
+                  <Card className="rounded-2xl border-border/70 bg-card shadow-sm">
+                    <CardHeader className="pb-3">
+                      <div className="flex items-center justify-between">
+                        <CardTitle className="text-base font-semibold flex items-center gap-2">
+                          <ShieldCheck className="h-4 w-4 text-primary" /> ICO Safeguarding
+                        </CardTitle>
+                        <Badge variant={selectedStudent?.consent_granted ? "success" : "destructive"} className="text-xs">
+                          {selectedStudent?.consent_granted ? "Consent Active" : "Consent Required"}
+                        </Badge>
+                      </div>
+                    </CardHeader>
+                    <CardContent className="space-y-4">
+                      <p className="text-xs text-muted-foreground leading-relaxed">
+                        UK Data Protection Act 2018 & Age Appropriate Design Code compliance for young learner drivers.
+                      </p>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => setRevokeDialogOpen(true)}
+                        className="w-full text-xs rounded-xl"
+                      >
+                        Manage Legal Consent
+                      </Button>
+                    </CardContent>
+                  </Card>
+                </div>
+
+                {/* Embedded Progress Tracker */}
+                {selectedStudent && (
+                  <LearningProgressTracker studentId={selectedStudent.student_id} readOnly />
+                )}
+              </div>
+            )}
+
+            {/* ═══════════ TAB: SKILLS & COMPETENCIES ═══════════ */}
+            {activeTab === "skills" && selectedStudent && (
+              <div className="space-y-4">
+                <SkillChecklist studentId={selectedStudent.student_id} readOnly />
+              </div>
+            )}
+
+            {/* ═══════════ TAB: LESSONS & SCHEDULE ═══════════ */}
+            {activeTab === "bookings" && (
               <Card className="rounded-2xl border-border/70 bg-card shadow-sm">
                 <CardHeader>
                   <CardTitle className="text-base font-bold flex items-center gap-2">
@@ -521,12 +548,12 @@ const ParentDashboard = () => {
                               {format(new Date(booking.booking_date), "dd MMM yyyy")} at {booking.booking_time}
                             </div>
                             <div className="text-[11px] text-muted-foreground mt-0.5 truncate">
-                              Instructor: {booking.instructor_name} · {booking.duration} mins
+                              Instructor: {booking.instructor_name} · {booking.duration}h
                             </div>
                           </div>
                           <Badge
                             variant={
-                              booking.status === "confirmed"
+                              booking.status === "confirmed" || booking.status === "completed"
                                 ? "success"
                                 : booking.status === "cancelled"
                                 ? "destructive"
@@ -542,12 +569,14 @@ const ParentDashboard = () => {
                   )}
                 </CardContent>
               </Card>
+            )}
 
-              {/* Instructor Notes & Skill Progress */}
+            {/* ═══════════ TAB: INSTRUCTOR FEEDBACK & NOTES ═══════════ */}
+            {activeTab === "notes" && (
               <Card className="rounded-2xl border-border/70 bg-card shadow-sm">
                 <CardHeader>
                   <CardTitle className="text-base font-bold flex items-center gap-2">
-                    <FileText className="h-4 w-4 text-primary" /> Instructor Notes & Feedback
+                    <FileText className="h-4 w-4 text-primary" /> Certified Instructor Notes & Feedback
                   </CardTitle>
                   <CardDescription className="text-xs">
                     Post-lesson feedback recorded by the Approved Driving Instructor (ADI).
@@ -564,21 +593,80 @@ const ParentDashboard = () => {
                   ) : (
                     <div className="space-y-4">
                       {lessonNotes.map((note) => (
-                        <div key={note.id} className="p-4 rounded-xl bg-secondary/40 border border-border/50">
-                          <div className="flex items-center justify-between mb-2">
-                            <span className="text-xs font-semibold text-primary">Lesson Feedback</span>
+                        <div key={note.id} className="p-4 rounded-xl bg-secondary/40 border border-border/50 space-y-2">
+                          <div className="flex items-center justify-between border-b border-border/30 pb-2">
+                            <span className="text-xs font-bold text-primary">Lesson Record</span>
                             <span className="text-[11px] text-muted-foreground">
                               {format(new Date(note.created_at), "dd MMM yyyy")}
                             </span>
                           </div>
-                          <p className="text-xs text-foreground leading-relaxed whitespace-pre-wrap">{note.notes}</p>
+
+                          {note.objectives && (
+                            <div>
+                              <span className="text-[10px] font-bold text-foreground uppercase">Objectives:</span>
+                              <p className="text-xs text-foreground mt-0.5">{note.objectives}</p>
+                            </div>
+                          )}
+
+                          <div>
+                            <span className="text-[10px] font-bold text-muted-foreground uppercase">Instructor Observations:</span>
+                            <p className="text-xs text-foreground leading-relaxed whitespace-pre-wrap mt-0.5">
+                              {note.instructor_feedback || note.content || note.notes}
+                            </p>
+                          </div>
+
+                          {note.skills_completed && note.skills_completed.length > 0 && (
+                            <div className="flex items-center gap-1.5 flex-wrap pt-1">
+                              <span className="text-[10px] font-semibold text-emerald-600">Mastered:</span>
+                              {note.skills_completed.map((s) => (
+                                <Badge key={s} className="text-[9px] bg-emerald-500/15 text-emerald-700 border-emerald-500/20">
+                                  {s}
+                                </Badge>
+                              ))}
+                            </div>
+                          )}
+
+                          {note.areas_for_improvement && (
+                            <div className="p-2 rounded-lg bg-amber-500/10 border border-amber-500/20 text-xs">
+                              <strong className="text-amber-800 dark:text-amber-400">Practice Needed:</strong> {note.areas_for_improvement}
+                            </div>
+                          )}
+
+                          {note.homework_recommendations && (
+                            <p className="text-[11px] text-muted-foreground">
+                              📝 <strong>Home Practice:</strong> {note.homework_recommendations}
+                            </p>
+                          )}
                         </div>
                       ))}
                     </div>
                   )}
                 </CardContent>
               </Card>
-            </div>
+            )}
+
+            {/* ═══════════ TAB: SAFEGUARDING ═══════════ */}
+            {activeTab === "safeguarding" && (
+              <Card className="rounded-2xl border-border/70 bg-card shadow-sm max-w-2xl">
+                <CardHeader>
+                  <CardTitle className="text-base font-bold flex items-center gap-2">
+                    <ShieldCheck className="h-4 w-4 text-primary" /> Legal Consent & Safeguarding
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-4 text-xs leading-relaxed">
+                  <p>
+                    Under the UK Data Protection Act 2018 and the ICO Children's Code, parents/guardians can monitor driving lesson progress, attendance, and instructor notes for under-18 learners with active consent.
+                  </p>
+                  <div className="p-3 rounded-xl bg-secondary/50 border border-border/50">
+                    <div className="font-semibold text-foreground">Consent Status: {selectedStudent?.consent_granted ? "Granted & Active" : "Pending"}</div>
+                    <div className="text-muted-foreground mt-0.5">Granted on: {selectedStudent?.consent_granted_at ? format(new Date(selectedStudent.consent_granted_at), "dd MMM yyyy") : "N/A"}</div>
+                  </div>
+                  <Button variant="outline" size="sm" onClick={() => setRevokeDialogOpen(true)} className="rounded-xl">
+                    Revoke Parental Link
+                  </Button>
+                </CardContent>
+              </Card>
+            )}
             {/* Preferences Tab */}
             {activeTab === "preferences" && (
               <Card className="rounded-2xl border-border/70 bg-card shadow-sm max-w-2xl">

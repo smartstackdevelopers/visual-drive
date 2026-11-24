@@ -36,6 +36,7 @@ import CancellationBoard from "@/components/CancellationBoard";
 import TestSwapBoard from "@/components/TestSwapBoard";
 import RescheduleBookingDialog from "@/components/RescheduleBookingDialog";
 import DashboardShell from "@/components/dashboard/DashboardShell";
+import { lessonApi, type LessonNote } from "@/lib/api-client";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -166,6 +167,9 @@ const StudentDashboard = () => {
   const [myInstructors, setMyInstructors] = useState<MyInstructor[]>([]);
   const [courseBookings, setCourseBookings] = useState<any[]>([]);
   const [payingBookingId, setPayingBookingId] = useState<string | null>(null);
+  const [lessonNotes, setLessonNotes] = useState<LessonNote[]>([]);
+  const [commentInputs, setCommentInputs] = useState<Record<string, string>>({});
+  const [savingCommentId, setSavingCommentId] = useState<string | null>(null);
 
   useEffect(() => {
     const urlParams = new URLSearchParams(window.location.search);
@@ -325,12 +329,41 @@ const StudentDashboard = () => {
   };
 
   const fetchProgress = async () => {
-    const { data } = await supabase.from("progress_updates").select("*").eq("student_id", user!.id).order("created_at", { ascending: false });
-    if (data) {
-      const instructorIds = [...new Set(data.map((p: any) => p.instructor_id))];
+    if (!user) return;
+    const [progRes, notesRes] = await Promise.all([
+      supabase.from("progress_updates").select("*").eq("student_id", user.id).order("created_at", { ascending: false }),
+      supabase.from("lesson_notes").select("*").eq("student_id", user.id).order("created_at", { ascending: false }),
+    ]);
+
+    if (progRes.data) {
+      const instructorIds = [...new Set(progRes.data.map((p: any) => p.instructor_id))];
       const { data: profiles } = await supabase.from("profiles_safe").select("user_id, full_name").in("user_id", instructorIds);
-      const nameMap = new Map(profiles?.map((p) => [p.user_id, p.full_name]) || []);
-      setProgressUpdates(data.map((p: any) => ({ ...p, instructor_name: nameMap.get(p.instructor_id) || "Instructor" })));
+      const nameMap = new Map(profiles?.map((p: any) => [p.user_id, p.full_name]) || []);
+      setProgressUpdates(progRes.data.map((p: any) => ({ ...p, instructor_name: nameMap.get(p.instructor_id) || "Instructor" })));
+    }
+
+    if (notesRes.data) {
+      const instructorIds = [...new Set(notesRes.data.map((n: any) => n.instructor_id))];
+      const { data: profiles } = await supabase.from("profiles_safe").select("user_id, full_name").in("user_id", instructorIds);
+      const nameMap = new Map(profiles?.map((p: any) => [p.user_id, p.full_name]) || []);
+      setLessonNotes(notesRes.data.map((n: any) => ({ ...n, instructor_name: nameMap.get(n.instructor_id) || "Instructor" })));
+    }
+  };
+
+  const handleSaveLearnerComment = async (noteId: string) => {
+    const comment = commentInputs[noteId]?.trim();
+    if (!comment) return;
+    setSavingCommentId(noteId);
+    try {
+      const res = await lessonApi.addLearnerComment(noteId, comment);
+      if (res.success) {
+        toast({ title: "Comment Saved ✅", description: "Your reflection has been attached to this lesson note." });
+        setLessonNotes((prev) => prev.map((n) => (n.id === noteId ? { ...n, learner_comments: comment } : n)));
+      } else {
+        toast({ title: "Error", description: res.error, variant: "destructive" });
+      }
+    } finally {
+      setSavingCommentId(null);
     }
   };
 
@@ -1009,49 +1042,154 @@ const StudentDashboard = () => {
           {/* ═══════════ PROGRESS ═══════════ */}
           {section === "progress" && (
             <div className="space-y-6">
-              <h2 className="font-display text-xl font-bold flex items-center gap-2"><Target className="h-5 w-5 text-primary" /> Learning Progress</h2>
+              <h2 className="font-display text-xl font-bold flex items-center gap-2">
+                <Target className="h-5 w-5 text-primary" /> Learning Progress & Driving Records
+              </h2>
               <LearningProgressTracker />
-              <SkillChecklist masteredSkills={masteredSkills} />
+              <SkillChecklist />
 
-              <div>
-                <h3 className="font-semibold text-sm mb-3 flex items-center gap-2">
-                  <TrendingUp className="h-4 w-4 text-primary" /> Instructor Notes
+              {/* Digital Lesson Notes Section */}
+              <div className="space-y-4">
+                <h3 className="font-semibold text-sm flex items-center gap-2">
+                  <FileText className="h-4 w-4 text-primary" /> Certified Digital Lesson Notes
                 </h3>
-                {progressUpdates.length === 0 ? (
+
+                {lessonNotes.length === 0 && progressUpdates.length === 0 ? (
                   <Card className="border-dashed border-border/50">
                     <CardContent className="py-12 text-center">
                       <TrendingUp className="h-10 w-10 text-muted-foreground/20 mx-auto mb-3" />
-                      <p className="text-sm text-muted-foreground">No progress updates yet</p>
-                      <p className="text-xs text-muted-foreground/70 mt-1">Your instructor will add updates after lessons</p>
+                      <p className="text-sm text-muted-foreground">No lesson records yet</p>
+                      <p className="text-xs text-muted-foreground/70 mt-1">Your instructor will publish digital notes after each completed lesson</p>
                     </CardContent>
                   </Card>
                 ) : (
-                  <div className="relative">
-                    <div className="absolute left-5 top-0 bottom-0 w-px bg-gradient-to-b from-primary/30 via-primary/10 to-transparent" />
-                    <div className="space-y-4">
-                      {progressUpdates.map((p, i) => (
-                        <motion.div key={p.id} initial={{ opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: i * 0.05 }} className="relative pl-12">
-                          <div className="absolute left-3 top-4 h-4 w-4 rounded-full bg-primary/20 border-2 border-primary flex items-center justify-center">
-                            <div className="h-1.5 w-1.5 rounded-full bg-primary" />
+                  <div className="space-y-4">
+                    {lessonNotes.map((note) => (
+                      <Card key={note.id} className="border-border/50 bg-card rounded-2xl shadow-xs overflow-hidden">
+                        <CardContent className="p-4 sm:p-5 space-y-3">
+                          <div className="flex items-center justify-between gap-2 border-b border-border/30 pb-2.5">
+                            <div className="flex items-center gap-2">
+                              <span className="text-sm font-bold text-foreground">{note.instructor_name || "Instructor"}</span>
+                              <Badge variant="outline" className="text-[10px] h-5 bg-background">
+                                {format(new Date(note.created_at), "dd MMM yyyy")}
+                              </Badge>
+                            </div>
+                            <span className="text-[11px] text-muted-foreground">Lesson Record</span>
                           </div>
-                          <Card className="bg-card border-border/40 hover:shadow-sm transition-all">
-                            <CardContent className="p-4">
-                              <div className="flex items-center justify-between flex-wrap gap-2 mb-2">
-                                <div className="flex items-center gap-2">
-                                  <div className="h-6 w-6 rounded-full bg-gradient-to-br from-primary/20 to-primary/5 flex items-center justify-center">
-                                    <span className="text-[9px] font-bold text-primary">{p.instructor_name?.split(" ").map((n: string) => n[0]).join("").slice(0, 2)}</span>
-                                  </div>
-                                  <span className="font-medium text-sm">{p.instructor_name}</span>
-                                  {p.lesson_number && <Badge variant="outline" className="text-[10px] h-5">Lesson {p.lesson_number}</Badge>}
-                                </div>
-                                <span className="text-[11px] text-muted-foreground">{format(new Date(p.created_at), "MMM d, yyyy")}</span>
+
+                          {note.objectives && (
+                            <div>
+                              <span className="text-[10px] font-bold text-primary uppercase tracking-wider">Objectives:</span>
+                              <p className="text-xs text-foreground mt-0.5">{note.objectives}</p>
+                            </div>
+                          )}
+
+                          <div>
+                            <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider">Instructor Feedback:</span>
+                            <p className="text-xs text-foreground mt-0.5 whitespace-pre-wrap leading-relaxed">
+                              {note.instructor_feedback || note.content}
+                            </p>
+                          </div>
+
+                          {note.skills_practised && note.skills_practised.length > 0 && (
+                            <div>
+                              <span className="text-[10px] font-semibold text-muted-foreground uppercase">Skills Practised:</span>
+                              <div className="flex flex-wrap gap-1 mt-1">
+                                {note.skills_practised.map((s) => (
+                                  <Badge key={s} variant="secondary" className="text-[10px] py-0 px-2 bg-secondary/80">
+                                    {s}
+                                  </Badge>
+                                ))}
                               </div>
-                              <p className="text-sm text-muted-foreground leading-relaxed">{p.content}</p>
-                            </CardContent>
-                          </Card>
-                        </motion.div>
-                      ))}
-                    </div>
+                            </div>
+                          )}
+
+                          {note.skills_completed && note.skills_completed.length > 0 && (
+                            <div>
+                              <span className="text-[10px] font-semibold text-emerald-600 uppercase flex items-center gap-1">
+                                <CheckCircle className="h-3 w-3" /> Competencies Signed Off:
+                              </span>
+                              <div className="flex flex-wrap gap-1 mt-1">
+                                {note.skills_completed.map((s) => (
+                                  <Badge key={s} className="text-[10px] py-0 px-2 bg-emerald-500/15 text-emerald-700 border-emerald-500/20">
+                                    {s}
+                                  </Badge>
+                                ))}
+                              </div>
+                            </div>
+                          )}
+
+                          {note.areas_for_improvement && (
+                            <div className="p-2.5 rounded-xl bg-amber-500/10 border border-amber-500/20 text-xs">
+                              <span className="font-semibold text-amber-800 dark:text-amber-400">Areas For Improvement:</span>{" "}
+                              <span className="text-foreground">{note.areas_for_improvement}</span>
+                            </div>
+                          )}
+
+                          {note.next_lesson_objectives && (
+                            <div className="text-xs text-primary font-medium flex items-center gap-1.5">
+                              <span>Next Lesson Focus: {note.next_lesson_objectives}</span>
+                            </div>
+                          )}
+
+                          {note.homework_recommendations && (
+                            <p className="text-xs text-muted-foreground">
+                              📝 <strong className="text-foreground">Practice & Theory:</strong> {note.homework_recommendations}
+                            </p>
+                          )}
+
+                          {/* Pupil Comment / Reflection Section */}
+                          <div className="mt-2 pt-3 border-t border-border/30 space-y-2">
+                            <span className="text-[11px] font-bold text-foreground flex items-center gap-1.5">
+                              <MessageSquare className="h-3.5 w-3.5 text-primary" /> Your Lesson Reflection:
+                            </span>
+
+                            {note.learner_comments ? (
+                              <div className="p-3 rounded-xl bg-secondary/30 border border-border/40 text-xs text-foreground italic">
+                                "{note.learner_comments}"
+                              </div>
+                            ) : (
+                              <div className="flex gap-2">
+                                <Input
+                                  placeholder="Add your own comments or reflections on this lesson..."
+                                  value={commentInputs[note.id] || ""}
+                                  onChange={(e) => setCommentInputs({ ...commentInputs, [note.id]: e.target.value })}
+                                  className="h-8 text-xs rounded-xl bg-secondary/30 border-border/50"
+                                />
+                                <Button
+                                  size="sm"
+                                  className="h-8 px-3 text-xs rounded-xl font-semibold shrink-0"
+                                  onClick={() => handleSaveLearnerComment(note.id)}
+                                  disabled={savingCommentId === note.id || !commentInputs[note.id]?.trim()}
+                                >
+                                  {savingCommentId === note.id ? "Saving..." : "Add Reflection"}
+                                </Button>
+                              </div>
+                            )}
+                          </div>
+                        </CardContent>
+                      </Card>
+                    ))}
+
+                    {/* Historical Updates fallback */}
+                    {progressUpdates.length > 0 && (
+                      <div className="pt-2">
+                        <h4 className="text-xs font-bold text-muted-foreground uppercase tracking-wider mb-2">
+                          Historical Log Updates
+                        </h4>
+                        <div className="space-y-2">
+                          {progressUpdates.map((p) => (
+                            <div key={p.id} className="p-3 rounded-xl border border-border/40 bg-secondary/20 text-xs space-y-1">
+                              <div className="flex items-center justify-between text-muted-foreground text-[10px]">
+                                <span>{p.instructor_name} {p.lesson_number ? `· Lesson ${p.lesson_number}` : ""}</span>
+                                <span>{format(new Date(p.created_at), "dd MMM yyyy")}</span>
+                              </div>
+                              <p className="text-foreground">{p.content}</p>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
                   </div>
                 )}
               </div>

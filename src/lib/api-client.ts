@@ -1676,6 +1676,36 @@ export const aiApi = {
       return { data: null, error: normalizeApiError(err), success: false };
     }
   },
+
+  async summarizeLearnerProgress(studentId?: string): Promise<ApiResponse<any>> {
+    try {
+      const { data, error } = await supabase.functions.invoke("central-ai", {
+        body: { action: "summarize-learner-progress", studentId },
+      });
+      if (error) throw error;
+      return { data: data?.data || data, error: null, success: true };
+    } catch (err) {
+      return { data: null, error: normalizeApiError(err), success: false };
+    }
+  },
+
+  async draftLessonFeedback(params: {
+    studentId: string;
+    lessonNumber?: number;
+    skillsCovered?: string[];
+    strengths?: string;
+    areasForImprovement?: string;
+  }): Promise<ApiResponse<any>> {
+    try {
+      const { data, error } = await supabase.functions.invoke("central-ai", {
+        body: { action: "draft-lesson-feedback", ...params },
+      });
+      if (error) throw error;
+      return { data: data?.draft || data, error: null, success: true };
+    } catch (err) {
+      return { data: null, error: normalizeApiError(err), success: false };
+    }
+  },
 };
 
 /**
@@ -1858,7 +1888,18 @@ export interface LessonNote {
   content: string;
   skills_covered: string[];
   homework?: string | null;
+  objectives?: string | null;
+  skills_practised?: string[] | null;
+  skills_completed?: string[] | null;
+  areas_for_improvement?: string | null;
+  instructor_feedback?: string | null;
+  learner_comments?: string | null;
+  homework_recommendations?: string | null;
+  next_lesson_objectives?: string | null;
   created_at: string;
+  updated_at?: string | null;
+  student_name?: string;
+  instructor_name?: string;
 }
 
 export const lessonApi = {
@@ -1877,6 +1918,20 @@ export const lessonApi = {
     }
   },
 
+  async getLessonNoteByBooking(bookingId: string): Promise<ApiResponse<LessonNote | null>> {
+    try {
+      const { data, error } = await supabase
+        .from("lesson_notes")
+        .select("*")
+        .eq("booking_id", bookingId)
+        .maybeSingle();
+      if (error) throw error;
+      return { data: (data || null) as LessonNote | null, error: null, success: true };
+    } catch (err) {
+      return { data: null, error: normalizeApiError(err), success: false };
+    }
+  },
+
   async createLessonNote(params: {
     booking_id: string;
     instructor_id: string;
@@ -1884,6 +1939,14 @@ export const lessonApi = {
     content: string;
     skills_covered?: string[];
     homework?: string;
+    objectives?: string;
+    skills_practised?: string[];
+    skills_completed?: string[];
+    areas_for_improvement?: string;
+    instructor_feedback?: string;
+    learner_comments?: string;
+    homework_recommendations?: string;
+    next_lesson_objectives?: string;
   }): Promise<ApiResponse<LessonNote>> {
     try {
       const { data, error } = await supabase
@@ -1894,8 +1957,56 @@ export const lessonApi = {
           student_id: params.student_id,
           content: params.content,
           skills_covered: params.skills_covered || [],
-          homework: params.homework || null,
+          homework: params.homework || params.homework_recommendations || null,
+          objectives: params.objectives || null,
+          skills_practised: params.skills_practised || params.skills_covered || [],
+          skills_completed: params.skills_completed || [],
+          areas_for_improvement: params.areas_for_improvement || null,
+          instructor_feedback: params.instructor_feedback || params.content,
+          learner_comments: params.learner_comments || null,
+          homework_recommendations: params.homework_recommendations || params.homework || null,
+          next_lesson_objectives: params.next_lesson_objectives || null,
+          updated_at: new Date().toISOString(),
         } as any)
+        .select()
+        .single();
+      if (error) throw error;
+      return { data: data as LessonNote, error: null, success: true };
+    } catch (err) {
+      return { data: null, error: normalizeApiError(err), success: false };
+    }
+  },
+
+  async updateLessonNote(
+    noteId: string,
+    params: Partial<LessonNote>
+  ): Promise<ApiResponse<LessonNote>> {
+    try {
+      const { data, error } = await supabase
+        .from("lesson_notes")
+        .update({
+          ...params,
+          updated_at: new Date().toISOString(),
+        } as any)
+        .eq("id", noteId)
+        .select()
+        .single();
+      if (error) throw error;
+      return { data: data as LessonNote, error: null, success: true };
+    } catch (err) {
+      return { data: null, error: normalizeApiError(err), success: false };
+    }
+  },
+
+  async addLearnerComment(noteId: string, comment: string): Promise<ApiResponse<LessonNote>> {
+    try {
+      const { data, error } = await supabase
+        .from("lesson_notes")
+        .update({
+          learner_comments: comment,
+          updated_at: new Date().toISOString(),
+        } as any)
+        .eq("id", noteId)
         .select()
         .single();
       if (error) throw error;
@@ -2167,9 +2278,28 @@ export interface SkillProgressRecord {
   student_id: string;
   instructor_id: string;
   skill_name: string;
+  competency_area?: string | null;
   rating: number;
+  status?: "not_started" | "learning" | "needs_improvement" | "competent" | "requires_further_practice";
   notes?: string | null;
+  evidence_notes?: string | null;
+  last_assessed_at?: string;
+  booking_id?: string | null;
+  school_id?: string | null;
   updated_at: string;
+}
+
+export interface LearningMilestoneRecord {
+  id: string;
+  student_id: string;
+  school_id?: string | null;
+  milestone_key: string;
+  title: string;
+  description?: string | null;
+  achieved_at: string;
+  certified_by?: string | null;
+  metadata?: Record<string, any>;
+  created_at: string;
 }
 
 export const progressApi = {
@@ -2191,8 +2321,12 @@ export const progressApi = {
     student_id: string;
     instructor_id: string;
     skill_name: string;
+    competency_area?: string;
     rating: number;
+    status?: "not_started" | "learning" | "needs_improvement" | "competent" | "requires_further_practice";
     notes?: string;
+    evidence_notes?: string;
+    booking_id?: string;
   }): Promise<ApiResponse<void>> {
     try {
       const { error } = await supabase.from("skill_progress").upsert(
@@ -2200,14 +2334,65 @@ export const progressApi = {
           student_id: params.student_id,
           instructor_id: params.instructor_id,
           skill_name: params.skill_name,
+          competency_area: params.competency_area || null,
           rating: params.rating,
+          status: params.status || (params.rating >= 4 ? "competent" : params.rating === 3 ? "requires_further_practice" : params.rating === 2 ? "needs_improvement" : "learning"),
           notes: params.notes || null,
+          evidence_notes: params.evidence_notes || null,
+          booking_id: params.booking_id || null,
+          last_assessed_at: new Date().toISOString(),
           updated_at: new Date().toISOString(),
         },
         { onConflict: "student_id,instructor_id,skill_name" }
       );
       if (error) throw error;
       return { data: null, error: null, success: true };
+    } catch (err) {
+      return { data: null, error: normalizeApiError(err), success: false };
+    }
+  },
+
+  async getMilestones(studentId: string): Promise<ApiResponse<LearningMilestoneRecord[]>> {
+    try {
+      const { data, error } = await supabase
+        .from("learning_milestones")
+        .select("*")
+        .eq("student_id", studentId)
+        .order("achieved_at", { ascending: true });
+      if (error) throw error;
+      return { data: (data || []) as LearningMilestoneRecord[], error: null, success: true };
+    } catch (err) {
+      return { data: null, error: normalizeApiError(err), success: false };
+    }
+  },
+
+  async recordMilestone(params: {
+    student_id: string;
+    milestone_key: string;
+    title: string;
+    description?: string;
+    certified_by?: string;
+    metadata?: Record<string, any>;
+  }): Promise<ApiResponse<LearningMilestoneRecord>> {
+    try {
+      const { data, error } = await supabase
+        .from("learning_milestones")
+        .upsert(
+          {
+            student_id: params.student_id,
+            milestone_key: params.milestone_key,
+            title: params.title,
+            description: params.description || null,
+            certified_by: params.certified_by || null,
+            metadata: params.metadata || {},
+            achieved_at: new Date().toISOString(),
+          },
+          { onConflict: "student_id,milestone_key" }
+        )
+        .select()
+        .single();
+      if (error) throw error;
+      return { data: data as LearningMilestoneRecord, error: null, success: true };
     } catch (err) {
       return { data: null, error: normalizeApiError(err), success: false };
     }

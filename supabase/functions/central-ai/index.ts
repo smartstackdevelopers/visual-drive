@@ -648,6 +648,141 @@ Deno.serve(async (req) => {
       );
     }
 
+    // ─── ACTION: SUMMARIZE LEARNER PROGRESS ──────────────────────────────────
+    if (action === "summarize-learner-progress") {
+      const targetStudentId = body.studentId || user.id;
+
+      // Access verification
+      const isSelf = targetStudentId === user.id;
+      let isAuthorized = isSelf;
+
+      if (!isSelf) {
+        // Check if user is instructor with booking with student
+        const { data: bkg } = await supabase
+          .from("bookings")
+          .select("id")
+          .eq("instructor_id", user.id)
+          .eq("student_id", targetStudentId)
+          .limit(1);
+        if (bkg && bkg.length > 0) isAuthorized = true;
+
+        // Check if user is parent with active consent
+        if (!isAuthorized) {
+          const { data: psl } = await supabase
+            .from("parent_student_links")
+            .select("id")
+            .eq("parent_id", user.id)
+            .eq("student_id", targetStudentId)
+            .eq("consent_granted", true)
+            .eq("status", "active")
+            .limit(1);
+          if (psl && psl.length > 0) isAuthorized = true;
+        }
+
+        // Check if user is admin
+        if (!isAuthorized) {
+          const { data: roles } = await supabase
+            .from("user_roles")
+            .select("role")
+            .eq("user_id", user.id);
+          const roleList = roles?.map((r: any) => r.role) || [];
+          if (roleList.includes("admin") || roleList.includes("super_admin")) {
+            isAuthorized = true;
+          }
+        }
+      }
+
+      if (!isAuthorized) {
+        return new Response(
+          JSON.stringify({ error: "Unauthorized access to learner progress" }),
+          { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        );
+      }
+
+      // Fetch actual database records
+      const [skillsRes, bookingsRes, notesRes] = await Promise.all([
+        supabase.from("skill_progress").select("*").eq("student_id", targetStudentId),
+        supabase.from("bookings").select("id, status, booking_date").eq("student_id", targetStudentId),
+        supabase.from("lesson_notes").select("*").eq("student_id", targetStudentId).order("created_at", { ascending: false }).limit(5),
+      ]);
+
+      const skills = skillsRes.data || [];
+      const bookings = bookingsRes.data || [];
+      const notes = notesRes.data || [];
+
+      const completedLessons = bookings.filter((b: any) => b.status === "completed").length;
+      const upcomingLessons = bookings.filter((b: any) => b.status === "confirmed" || b.status === "pending").length;
+
+      const competentSkills = skills.filter((s: any) => s.status === "competent" || (s.rating && s.rating >= 4));
+      const weakSkills = skills.filter((s: any) => s.status === "needs_improvement" || s.status === "requires_further_practice" || (s.rating && s.rating > 0 && s.rating <= 2));
+
+      const weakSkillNames = weakSkills.map((s: any) => s.skill_name);
+      const suggestedRevisions = weakSkillNames.length > 0 
+        ? weakSkillNames.map((name: string) => `Highway Code study on ${name}`)
+        : ["Highway Code Rule 126 (Stopping distances)", "Rule 185-187 (Roundabout signals and lane discipline)"];
+
+      const recommendedDrills = weakSkillNames.length > 0
+        ? weakSkillNames.map((name: string) => `Dedicated 20-minute practice session on ${name}`)
+        : ["Independent navigation using road signs", "Manoeuvre refinement with 360 observations"];
+
+      const summary = {
+        studentId: targetStudentId,
+        totalCompletedLessons: completedLessons,
+        upcomingLessonsCount: upcomingLessons,
+        competentCount: competentSkills.length,
+        needsImprovementCount: weakSkills.length,
+        weakAreas: weakSkillNames,
+        suggestedRevisionTopics: suggestedRevisions,
+        recommendedPractice: recommendedDrills,
+        aiSummary: `Learner has completed ${completedLessons} lessons with ${competentSkills.length} competencies certified competent. ${
+          weakSkillNames.length > 0 
+            ? `Key priority areas for upcoming lessons: ${weakSkillNames.join(", ")}.`
+            : "Steady progress observed across core road routines."
+        }`,
+        isSuggestion: true,
+        requiresInstructorReview: true,
+        disclaimer: "AI-generated learning summary for revision guidance. Practical competencies must be officially assessed by an Approved Driving Instructor (ADI).",
+      };
+
+      return new Response(
+        JSON.stringify({ success: true, data: summary }),
+        { headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+
+    // ─── ACTION: DRAFT LESSON FEEDBACK ────────────────────────────────────────
+    if (action === "draft-lesson-feedback") {
+      const { studentId, lessonNumber, skillsCovered = [], strengths = "", areasForImprovement = "" } = body;
+
+      // Access verification: must be instructor or admin
+      const { data: roles } = await supabase.from("user_roles").select("role").eq("user_id", user.id);
+      const userRoles = roles?.map((r: any) => r.role) || [];
+      const isInstructorOrAdmin = userRoles.includes("instructor") || userRoles.includes("admin") || userRoles.includes("super_admin");
+
+      if (!isInstructorOrAdmin) {
+        return new Response(
+          JSON.stringify({ error: "Only qualified instructors or administrators can generate lesson feedback drafts." }),
+          { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        );
+      }
+
+      const coveredList = skillsCovered.length > 0 ? skillsCovered.join(", ") : "General road driving and vehicle control";
+      const draft = {
+        objectives: `Lesson ${lessonNumber || ""}: Consolidation of ${coveredList}.`,
+        feedback: `Great focus today on ${coveredList}. ${strengths ? `Strong demonstration of ${strengths}. ` : ""}${
+          areasForImprovement ? `Needs further practice on: ${areasForImprovement}. Remember early mirror checks before changing speed or direction.` : "Maintain consistent 360-degree observation."
+        }`,
+        homework: `Review Highway Code guidance covering ${coveredList}. Practice cockpit drill and hazard anticipation before next session.`,
+        nextLessonObjectives: areasForImprovement ? `Targeted practice on ${areasForImprovement} with introduction of higher-speed junction routines.` : `Progress to independent driving and complex junctions.`,
+        disclaimer: "AI draft suggestion for instructor convenience. You must review, edit, and certify this record before finalizing.",
+      };
+
+      return new Response(
+        JSON.stringify({ success: true, draft }),
+        { headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+
     // ─── ACTION: ESCALATE SUPPORT / CREATE TICKET ────────────────────────────
     if (action === "escalate-support") {
       const {
