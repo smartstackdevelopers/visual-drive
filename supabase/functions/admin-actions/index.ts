@@ -3,6 +3,7 @@ import Stripe from "https://esm.sh/stripe@18.5.0";
 import { createClient } from "npm:@supabase/supabase-js@2.57.2";
 import { requireAdminOrSuperAdmin, requireSuperAdmin, requireAAL2IfEnrolled } from "../_shared/rbac.ts";
 import { authenticateUser } from "../_shared/auth.ts";
+import { logTenantAudit } from "../_shared/tenant.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -590,7 +591,7 @@ serve(async (req) => {
       }
 
       case "update-school": {
-        const { schoolId, name, description, website, phone, email, brand_color } = params;
+        const { schoolId, name, description, website, phone, email, brand_color, slug, status, settings, subscription_tier, instructor_quota } = params;
         const updateData: any = {};
         if (name !== undefined) updateData.name = name;
         if (description !== undefined) updateData.description = description;
@@ -598,6 +599,11 @@ serve(async (req) => {
         if (phone !== undefined) updateData.phone = phone;
         if (email !== undefined) updateData.email = email;
         if (brand_color !== undefined) updateData.brand_color = brand_color;
+        if (slug !== undefined) updateData.slug = slug;
+        if (status !== undefined) updateData.status = status;
+        if (settings !== undefined) updateData.settings = settings;
+        if (subscription_tier !== undefined) updateData.subscription_tier = subscription_tier;
+        if (instructor_quota !== undefined) updateData.instructor_quota = instructor_quota;
         updateData.updated_at = new Date().toISOString();
 
         const { error } = await supabase
@@ -606,6 +612,14 @@ serve(async (req) => {
           .eq("id", schoolId);
         if (error) throw error;
         await logActivity("update-school", "school", schoolId, updateData);
+        await logTenantAudit(supabase, {
+          schoolId,
+          actorId: user.id,
+          action: "admin-update-tenant-settings",
+          targetType: "school",
+          targetId: schoolId,
+          details: updateData,
+        });
         result = { success: true };
         break;
       }

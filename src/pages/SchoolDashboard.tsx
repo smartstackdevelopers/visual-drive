@@ -175,7 +175,16 @@ const SchoolDashboard = () => {
 
   // Settings form
   const [settingsForm, setSettingsForm] = useState({
-    name: "", description: "", website: "", phone: "", email: "", brand_color: "#6366f1",
+    name: "",
+    description: "",
+    website: "",
+    phone: "",
+    email: "",
+    brand_color: "#6366f1",
+    slug: "",
+    auto_assign: false,
+    cancellation_notice_hours: "24",
+    deposit_pct: "20",
   });
 
   // Schedule filter
@@ -192,7 +201,7 @@ const SchoolDashboard = () => {
       .limit(1);
 
     if (schools && schools.length > 0) {
-      const s = schools[0] as School;
+      const s = schools[0] as any;
       setSchool(s);
       setSettingsForm({
         name: s.name,
@@ -201,6 +210,10 @@ const SchoolDashboard = () => {
         phone: s.phone || "",
         email: s.email || "",
         brand_color: s.brand_color || "#6366f1",
+        slug: s.slug || "",
+        auto_assign: Boolean(s.settings?.auto_assign),
+        cancellation_notice_hours: String(s.settings?.cancellation_notice_hours ?? 24),
+        deposit_pct: String(s.settings?.deposit_pct ?? 20),
       });
 
       // Fetch instructors
@@ -410,12 +423,19 @@ const SchoolDashboard = () => {
         phone: settingsForm.phone || null,
         email: settingsForm.email || null,
         brand_color: settingsForm.brand_color,
+        slug: settingsForm.slug ? settingsForm.slug.toLowerCase().trim().replace(/[^a-z0-9-]/g, "-") : null,
+        settings: {
+          auto_assign: settingsForm.auto_assign,
+          cancellation_notice_hours: parseInt(settingsForm.cancellation_notice_hours, 10) || 24,
+          deposit_pct: parseInt(settingsForm.deposit_pct, 10) || 20,
+          currency: "gbp",
+        },
       })
       .eq("id", school.id);
     if (error) {
       toast({ title: "Error", description: error.message, variant: "destructive" });
     } else {
-      toast({ title: "Settings saved!" });
+      toast({ title: "Settings saved!", description: "Tenant configuration updated successfully." });
       fetchSchool();
     }
   };
@@ -1560,14 +1580,80 @@ const SchoolDashboard = () => {
                     <label className="text-xs font-medium text-muted-foreground uppercase tracking-wider">Website</label>
                     <Input value={settingsForm.website} onChange={e => setSettingsForm(f => ({ ...f, website: e.target.value }))} className="h-9 text-sm mt-1" />
                   </div>
-                  <div>
-                    <label className="text-xs font-medium text-muted-foreground uppercase tracking-wider">Brand Colour</label>
-                    <div className="flex gap-2 mt-1">
-                      <input type="color" value={settingsForm.brand_color} onChange={e => setSettingsForm(f => ({ ...f, brand_color: e.target.value }))} className="h-9 w-12 rounded border" />
-                      <Input value={settingsForm.brand_color} onChange={e => setSettingsForm(f => ({ ...f, brand_color: e.target.value }))} className="h-9 text-sm font-mono" />
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <label className="text-xs font-medium text-muted-foreground uppercase tracking-wider">Tenant URL Slug</label>
+                      <Input
+                        value={settingsForm.slug}
+                        placeholder="e.g. apex-driving-school"
+                        onChange={e => setSettingsForm(f => ({ ...f, slug: e.target.value }))}
+                        className="h-9 text-sm mt-1 font-mono"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-xs font-medium text-muted-foreground uppercase tracking-wider">Brand Colour</label>
+                      <div className="flex gap-2 mt-1">
+                        <input type="color" value={settingsForm.brand_color} onChange={e => setSettingsForm(f => ({ ...f, brand_color: e.target.value }))} className="h-9 w-12 rounded border" />
+                        <Input value={settingsForm.brand_color} onChange={e => setSettingsForm(f => ({ ...f, brand_color: e.target.value }))} className="h-9 text-sm font-mono" />
+                      </div>
                     </div>
                   </div>
+
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <label className="text-xs font-medium text-muted-foreground uppercase tracking-wider">Cancellation Notice (Hours)</label>
+                      <Input
+                        type="number"
+                        min="1"
+                        max="168"
+                        value={settingsForm.cancellation_notice_hours}
+                        onChange={e => setSettingsForm(f => ({ ...f, cancellation_notice_hours: e.target.value }))}
+                        className="h-9 text-sm mt-1"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-xs font-medium text-muted-foreground uppercase tracking-wider">Booking Deposit (%)</label>
+                      <Input
+                        type="number"
+                        min="0"
+                        max="100"
+                        value={settingsForm.deposit_pct}
+                        onChange={e => setSettingsForm(f => ({ ...f, deposit_pct: e.target.value }))}
+                        className="h-9 text-sm mt-1"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-2 pt-1">
+                    <input
+                      type="checkbox"
+                      id="auto-assign-check"
+                      checked={settingsForm.auto_assign}
+                      onChange={e => setSettingsForm(f => ({ ...f, auto_assign: e.target.checked }))}
+                      className="rounded border-border h-4 w-4 text-primary focus:ring-primary"
+                    />
+                    <label htmlFor="auto-assign-check" className="text-xs font-medium text-foreground cursor-pointer">
+                      Auto-assign new course requests to available instructors
+                    </label>
+                  </div>
+
                   <Button className="h-9 text-sm" onClick={handleSaveSettings}>Save Settings</Button>
+                </CardContent>
+              </Card>
+
+              <Card className="border-border/50">
+                <CardHeader className="pb-3">
+                  <CardTitle className="text-sm flex items-center justify-between">
+                    <span>Tenant Security & Isolation</span>
+                    <Badge variant="outline" className="text-[10px] bg-emerald-500/10 text-emerald-500 border-emerald-500/30">
+                      RLS Active
+                    </Badge>
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-2 text-xs text-muted-foreground">
+                  <p><strong>Tenant ID:</strong> <code className="text-[10px] font-mono select-all text-foreground">{school?.id}</code></p>
+                  <p><strong>Isolation Level:</strong> PostgreSQL Row-Level Security (Strict)</p>
+                  <p><strong>Data Boundary:</strong> Cross-tenant queries are blocked at the database engine layer.</p>
                 </CardContent>
               </Card>
 
