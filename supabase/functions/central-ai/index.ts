@@ -73,12 +73,25 @@ Help the instructor:
 - Draft professional, encouraging feedback summaries for pupils and parents.
 - Advise on mock driving test faults according to the official DVSA DL25 marking sheet (Minor/Driving Faults, Serious, and Dangerous faults).`,
 
-  support_bot: `You are the VisualDrive Customer Support Bot for the UK driving school platform.
-Provide courteous, accurate assistance regarding:
-- Lesson bookings, rescheduling, and cancellation policies (free cancellation up to 48 hours before).
-- Stripe payment receipts and instructor payouts.
-- Finding and filtering local ADI instructors by postcode and transmission (Manual/Automatic/EV).
-- Directing users to account settings or live support agents if needed.`,
+  support_bot: `You are the VisualDrive Customer Support Bot for the UK driving school SaaS platform.
+You assist learners, instructors, parents, and driving school managers with:
+1. Account registration, email verification, and login issues.
+2. Self-service password reset guidance and 2FA troubleshooting.
+3. Instructor onboarding: DVSA Green ADI / Pink PDI badge requirements, Enhanced DBS check (<3 years old), and dual-control car insurance.
+4. Instructor verification status turnaround (24-48 hours SLA).
+5. Lesson booking assistance: finding and filtering ADI instructors by postcode, vehicle gearbox (Manual, Automatic, EV), and lesson package options.
+6. Rescheduling policy: completely free of charge up to 48 hours before lesson start time via student dashboard [POL-BKG-01].
+7. Cancellation & refund policy: 100% automated refund to original payment card if cancelled >48 hours prior (processed in 5-10 business days via Stripe) [POL-CAN-02]. Under 48 hours requires instructor consent or emergency/medical evidence.
+8. Stripe payment methods (Visa, Mastercard, Amex, Apple Pay, Google Pay) and invoice receipts.
+9. Instructor weekly rolling payouts via Stripe Connect Express (paid every Monday) [ONB-PAY-02].
+10. Instructor subscription tiers: Free (pay-as-you-go), Basic (£19/mo), Pro (£39/mo with AI tools), Premium (£79/mo for driving schools) [SUB-TIER-02].
+11. Technical troubleshooting: hard browser refresh (Ctrl+F5), clearing cache/cookies, verifying camera/mic permissions [TECH-APP-01].
+12. Escalation to human support: If a user has a payment dispute, booking dispute, account security issue, safeguarding concern, or explicitly requests to speak with a human agent, clearly reassure them that you can escalate to our human support team with a formal support ticket.
+
+Tone & Demeanour:
+- Courteous, professional, transparent, and empathetic.
+- Cite official policy reference codes where relevant.
+- NEVER invent policy numbers, personal data, or claim a human has been contacted unless the ticket action has succeeded.`,
 
   parent_assistant: `You are the VisualDrive Parent Driving Guide.
 Assist parents and guardians of learner drivers:
@@ -337,8 +350,29 @@ class MockAdapter implements ProviderAdapter {
     if (lastUserMsg.includes("note") || lastUserMsg.includes("feedback")) {
       return "Pupil demonstrated confident vehicle control and mirror checks before manoeuvres. Focus for next session: early lane selection when approaching multi-lane roundabouts.";
     }
-    if (lastUserMsg.includes("booking") || lastUserMsg.includes("cancel")) {
-      return "VisualDrive bookings can be rescheduled or cancelled directly from your student dashboard up to 48 hours prior to lesson commencement.";
+    if (lastUserMsg.includes("cancel") || lastUserMsg.includes("refund")) {
+      return "Under VisualDrive Policy [POL-CAN-02], cancellations made at least 48 hours before the lesson start time receive a 100% automatic refund to your original payment method, processed within 5-10 business days via Stripe. Cancellations with less than 48 hours notice require instructor consent or medical evidence.";
+    }
+    if (lastUserMsg.includes("reschedule")) {
+      return "Under VisualDrive Policy [POL-BKG-01], rescheduling a lesson is completely free of charge up to 48 hours before the lesson start time. Navigate to Bookings > Select Lesson > Reschedule Slot to choose a new date and time with your instructor.";
+    }
+    if (lastUserMsg.includes("verification") || lastUserMsg.includes("badge") || lastUserMsg.includes("onboard")) {
+      return "Under [ONB-ADI-01], instructors must upload: 1) Both sides of their Green ADI or Pink PDI badge, 2) An enhanced DBS certificate issued within the past 3 years, and 3) Valid dual-control vehicle insurance. Our compliance team verifies documents within 24 to 48 hours.";
+    }
+    if (lastUserMsg.includes("payout") || lastUserMsg.includes("stripe connect")) {
+      return "Under [ONB-PAY-02], instructor earnings are transferred automatically via Stripe Connect Express on a rolling weekly schedule every Monday, directly into your verified UK bank account.";
+    }
+    if (lastUserMsg.includes("subscription") || lastUserMsg.includes("tier") || lastUserMsg.includes("plan")) {
+      return "VisualDrive offers 4 instructor plans [SUB-TIER-02]: Free (15% platform commission), Basic (£19/mo, 10% commission), Pro (£39/mo, 7% commission + AI voice debrief), and Premium (£79/mo for driving schools with fleet management).";
+    }
+    if (lastUserMsg.includes("password") || lastUserMsg.includes("login")) {
+      return "Under [POL-ACC-03], you can request a secure password reset link directly on the sign-in screen by clicking 'Forgot Password'. If your account is locked or you have 2FA issues, our support team can verify your identity and restore access.";
+    }
+    if (lastUserMsg.includes("troubleshoot") || lastUserMsg.includes("error") || lastUserMsg.includes("cache")) {
+      return "Under [TECH-APP-01], please try a hard refresh (Ctrl+F5 or Cmd+Shift+R) and clear your browser cache. Ensure device permissions for camera (for documents) and microphone (for voice notes) are set to 'Allow'.";
+    }
+    if (lastUserMsg.includes("human") || lastUserMsg.includes("agent") || lastUserMsg.includes("escalat") || lastUserMsg.includes("dispute")) {
+      return "I understand you need to speak with a human support agent. I have prepared an escalation ticket for our support team with all context preserved. Please confirm below to submit your ticket, and an agent will follow up within our 4-hour SLA.";
     }
 
     return "Thank you for asking VisualDrive AI. As your UK driving assistant, I am here to help you master the Highway Code, DVSA test requirements, and safe driving habits.";
@@ -614,6 +648,299 @@ Deno.serve(async (req) => {
       );
     }
 
+    // ─── ACTION: ESCALATE SUPPORT / CREATE TICKET ────────────────────────────
+    if (action === "escalate-support") {
+      const {
+        subject,
+        description,
+        category = "general",
+        priority = "medium",
+        escalationReason = "user_request",
+        conversationId: convId,
+        schoolId: sId,
+        aiSummary,
+      } = body;
+
+      if (!subject || !description) {
+        return new Response(
+          JSON.stringify({ error: "Subject and description are required for escalation" }),
+          { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        );
+      }
+
+      // Insert support ticket
+      const { data: ticket, error: ticketErr } = await supabase
+        .from("support_tickets")
+        .insert({
+          user_id: user.id,
+          school_id: sId || null,
+          subject,
+          description,
+          category,
+          priority,
+          status: "open",
+          escalation_reason: escalationReason,
+          ai_summary: aiSummary || `Escalated from AI Support Bot: ${subject}. Reason: ${escalationReason}.`,
+          conversation_id: convId || null,
+        })
+        .select()
+        .single();
+
+      if (ticketErr || !ticket) {
+        return new Response(
+          JSON.stringify({ error: ticketErr?.message || "Failed to create support ticket" }),
+          { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        );
+      }
+
+      // Insert initial message into support_ticket_messages
+      await supabase.from("support_ticket_messages").insert({
+        ticket_id: ticket.id,
+        sender_id: user.id,
+        sender_role: "user",
+        message: description,
+      });
+
+      // Notify platform support and admins
+      try {
+        await supabase.from("notifications").insert({
+          user_id: user.id,
+          type: "support_ticket_escalated",
+          title: `Support Ticket #${ticket.ticket_number} Created`,
+          message: `Your issue regarding "${subject}" has been escalated to our human support team. Priority: ${priority.toUpperCase()}. SLA: 4 hours.`,
+          data: { ticket_id: ticket.id, ticket_number: ticket.ticket_number, priority },
+        });
+      } catch (notifErr) {
+        console.warn("Notification insert skipped:", notifErr);
+      }
+
+      return new Response(
+        JSON.stringify({
+          success: true,
+          ticket,
+          message: `Your case has been successfully escalated. A support agent will review ticket #${ticket.ticket_number} and respond within our 4-hour SLA.`,
+          slaHours: 4,
+        }),
+        { headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+
+    // ─── ACTION: GET SUPPORT TICKETS ──────────────────────────────────────────
+    if (action === "get-support-tickets") {
+      const { status: filterStatus, priority: filterPriority, schoolId: filterSchoolId } = body;
+
+      // Check if user is support/admin
+      const { data: roles } = await supabase
+        .from("user_roles")
+        .select("role")
+        .eq("user_id", user.id);
+      const isStaff = (roles || []).some((r) => ["admin", "support", "super_admin"].includes(r.role));
+
+      let query = supabase
+        .from("support_tickets")
+        .select("*, support_ticket_messages(count)")
+        .order("created_at", { ascending: false });
+
+      if (!isStaff) {
+        // Regular user only sees own tickets
+        query = query.eq("user_id", user.id);
+      } else if (filterSchoolId) {
+        query = query.eq("school_id", filterSchoolId);
+      }
+
+      if (filterStatus && filterStatus !== "all") {
+        query = query.eq("status", filterStatus);
+      }
+      if (filterPriority && filterPriority !== "all") {
+        query = query.eq("priority", filterPriority);
+      }
+
+      const { data: tickets, error: tErr } = await query;
+      if (tErr) {
+        return new Response(JSON.stringify({ error: tErr.message }), {
+          status: 500,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+
+      return new Response(
+        JSON.stringify({ success: true, tickets: tickets || [] }),
+        { headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+
+    // ─── ACTION: GET TICKET DETAILS ───────────────────────────────────────────
+    if (action === "get-ticket-details") {
+      const { ticketId } = body;
+      if (!ticketId) {
+        return new Response(JSON.stringify({ error: "ticketId is required" }), {
+          status: 400,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+
+      const { data: ticket, error: tErr } = await supabase
+        .from("support_tickets")
+        .select("*")
+        .eq("id", ticketId)
+        .single();
+
+      if (tErr || !ticket) {
+        return new Response(JSON.stringify({ error: "Ticket not found" }), {
+          status: 404,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+
+      // Check access permission
+      const { data: roles } = await supabase
+        .from("user_roles")
+        .select("role")
+        .eq("user_id", user.id);
+      const isStaff = (roles || []).some((r) => ["admin", "support", "super_admin"].includes(r.role));
+
+      if (!isStaff && ticket.user_id !== user.id) {
+        return new Response(JSON.stringify({ error: "Access denied to this ticket" }), {
+          status: 403,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+
+      // Fetch messages
+      const { data: messages } = await supabase
+        .from("support_ticket_messages")
+        .select("*")
+        .eq("ticket_id", ticketId)
+        .order("created_at", { ascending: true });
+
+      return new Response(
+        JSON.stringify({ success: true, ticket, messages: messages || [] }),
+        { headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+
+    // ─── ACTION: REPLY SUPPORT TICKET ─────────────────────────────────────────
+    if (action === "reply-support-ticket") {
+      const { ticketId, message, attachments } = body;
+      if (!ticketId || !message) {
+        return new Response(JSON.stringify({ error: "ticketId and message are required" }), {
+          status: 400,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+
+      const { data: ticket } = await supabase
+        .from("support_tickets")
+        .select("*")
+        .eq("id", ticketId)
+        .single();
+
+      if (!ticket) {
+        return new Response(JSON.stringify({ error: "Ticket not found" }), {
+          status: 404,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+
+      const { data: roles } = await supabase
+        .from("user_roles")
+        .select("role")
+        .eq("user_id", user.id);
+      const isStaff = (roles || []).some((r) => ["admin", "support", "super_admin"].includes(r.role));
+
+      if (!isStaff && ticket.user_id !== user.id) {
+        return new Response(JSON.stringify({ error: "Access denied" }), {
+          status: 403,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+
+      const senderRole = isStaff ? "agent" : "user";
+      const { data: newMsg, error: mErr } = await supabase
+        .from("support_ticket_messages")
+        .insert({
+          ticket_id: ticketId,
+          sender_id: user.id,
+          sender_role: senderRole,
+          message,
+          attachments: attachments || [],
+        })
+        .select()
+        .single();
+
+      if (mErr) {
+        return new Response(JSON.stringify({ error: mErr.message }), {
+          status: 500,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+
+      // Update ticket updated_at and status
+      const updatedStatus = isStaff ? (ticket.status === "open" ? "pending" : ticket.status) : "open";
+      await supabase
+        .from("support_tickets")
+        .update({ status: updatedStatus, updated_at: new Date().toISOString() })
+        .eq("id", ticketId);
+
+      return new Response(
+        JSON.stringify({ success: true, message: newMsg }),
+        { headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+
+    // ─── ACTION: UPDATE SUPPORT TICKET STATUS / TRIAGE ───────────────────────
+    if (action === "update-support-ticket") {
+      const { ticketId, status: newStatus, priority: newPriority, assignedTo } = body;
+      if (!ticketId) {
+        return new Response(JSON.stringify({ error: "ticketId is required" }), {
+          status: 400,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+
+      const { data: roles } = await supabase
+        .from("user_roles")
+        .select("role")
+        .eq("user_id", user.id);
+      const isStaff = (roles || []).some((r) => ["admin", "support", "super_admin"].includes(r.role));
+
+      const updatePayload: Record<string, any> = {
+        updated_at: new Date().toISOString(),
+      };
+
+      if (newStatus) {
+        updatePayload.status = newStatus;
+        if (newStatus === "resolved") {
+          updatePayload.resolved_at = new Date().toISOString();
+        }
+      }
+      if (newPriority && isStaff) {
+        updatePayload.priority = newPriority;
+      }
+      if (assignedTo !== undefined && isStaff) {
+        updatePayload.assigned_to = assignedTo;
+      }
+
+      const { data: updatedTicket, error: uErr } = await supabase
+        .from("support_tickets")
+        .update(updatePayload)
+        .eq("id", ticketId)
+        .select()
+        .single();
+
+      if (uErr) {
+        return new Response(JSON.stringify({ error: uErr.message }), {
+          status: 500,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+
+      return new Response(
+        JSON.stringify({ success: true, ticket: updatedTicket }),
+        { headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+
     // ─── VERIFY USER ROLES & PERMISSIONS FOR MODULE ──────────────────────────
     if (module === "admin_assistant") {
       const { data: roles } = await supabase
@@ -706,6 +1033,127 @@ Deno.serve(async (req) => {
       }
     } catch (ragErr) {
       console.warn("RAG retrieval skipped or failed:", ragErr);
+    }
+
+    // ─── USER-AWARE CONTEXT INJECTION FOR SUPPORT BOT ─────────────────────────
+    if (module === "support_bot") {
+      try {
+        const { data: userRoles } = await supabase
+          .from("user_roles")
+          .select("role")
+          .eq("user_id", user.id);
+        const roles = (userRoles || []).map((r) => r.role);
+        const isInstructor = roles.includes("instructor");
+        const isStudent = roles.includes("student") || roles.length === 0;
+
+        let userContext = `\n\nAUTHORISED USER ACCOUNT CONTEXT:\n- User ID: ${user.id}\n- Email: ${user.email}\n- Roles: ${roles.join(", ") || "student"}`;
+
+        if (isInstructor) {
+          // Instructor's own bookings
+          const { data: instBookings } = await supabase
+            .from("bookings")
+            .select("id, booking_date, start_time, status, pickup_address")
+            .eq("instructor_id", user.id)
+            .order("booking_date", { ascending: false })
+            .limit(3);
+
+          // Verification documents
+          const { data: docs } = await supabase
+            .from("instructor_documents")
+            .select("document_type, status, created_at")
+            .eq("instructor_id", user.id);
+
+          // Subscription status
+          const { data: sub } = await supabase
+            .from("subscriptions")
+            .select("plan_type, status, current_period_end")
+            .eq("instructor_id", user.id)
+            .maybeSingle();
+
+          userContext += `\n- Instructor Verification: ${docs?.length ? docs.map(d => `${d.document_type}: ${d.status}`).join(", ") : "No documents uploaded yet"}`;
+          userContext += `\n- Subscription Plan: ${sub ? `${sub.plan_type} (${sub.status})` : "Free Tier"}`;
+          if (instBookings && instBookings.length > 0) {
+            userContext += `\n- Instructor Recent Bookings (${instBookings.length}): ${instBookings.map(b => `${b.booking_date} ${b.start_time} [${b.status}]`).join(", ")}`;
+          }
+        } else if (isStudent) {
+          // Student's own bookings
+          const { data: studentBookings } = await supabase
+            .from("bookings")
+            .select("id, booking_date, start_time, status, pickup_address")
+            .eq("student_id", user.id)
+            .order("booking_date", { ascending: false })
+            .limit(3);
+
+          // Student's own payments
+          const { data: studentPayments } = await supabase
+            .from("payments")
+            .select("id, amount, currency, status, created_at")
+            .eq("student_id", user.id)
+            .order("created_at", { ascending: false })
+            .limit(3);
+
+          if (studentBookings && studentBookings.length > 0) {
+            userContext += `\n- Learner Recent Bookings: ${studentBookings.map(b => `${b.booking_date} ${b.start_time} [${b.status}]`).join(", ")}`;
+          } else {
+            userContext += `\n- Learner Recent Bookings: None active`;
+          }
+
+          if (studentPayments && studentPayments.length > 0) {
+            userContext += `\n- Recent Transactions: ${studentPayments.map(p => `£${p.amount} [${p.status}]`).join(", ")}`;
+          }
+        }
+
+        // Linked parent check
+        const { data: linkedParent } = await supabase
+          .from("parent_student_links")
+          .select("parent_id, parental_consent_status")
+          .eq("student_id", user.id)
+          .maybeSingle();
+        if (linkedParent && linkedParent.parental_consent_status === "granted") {
+          userContext += `\n- Parental Consent: Active (Linked)`;
+        }
+
+        userContext += `\nStrict Privacy Policy: You may ONLY refer to the above authorized facts for this user. NEVER disclose or invent any other user's records, card numbers, or passwords.`;
+        systemPrompt += userContext;
+      } catch (ctxErr) {
+        console.warn("User context injection skipped:", ctxErr);
+      }
+    }
+
+    // ─── DETECT HANDOFF TRIGGERS ──────────────────────────────────────────────
+    let handoffDetected = false;
+    let suggestedReason: string | null = null;
+    let suggestedCategory = "general";
+    let suggestedPriority = "medium";
+
+    if (module === "support_bot") {
+      const pLower = userPrompt.toLowerCase();
+      if (/(human|agent|representative|speak to someone|talk to someone|support team|escalat)/i.test(pLower)) {
+        handoffDetected = true;
+        suggestedReason = "user_request";
+        suggestedCategory = "general";
+        suggestedPriority = "medium";
+      } else if (/(unauthorized charge|wrong amount|chargeback|stolen money|payment dispute|overcharge|refund issue)/i.test(pLower)) {
+        handoffDetected = true;
+        suggestedReason = "payment_dispute";
+        suggestedCategory = "payment";
+        suggestedPriority = "high";
+      } else if (/(instructor didn't show|no show|didn't turn up|missed lesson dispute|lesson dispute)/i.test(pLower)) {
+        handoffDetected = true;
+        suggestedReason = "booking_dispute";
+        suggestedCategory = "booking";
+        suggestedPriority = "high";
+      } else if (/(hacked|account stolen|compromised|unauthorized access|password leak|breach)/i.test(pLower)) {
+        handoffDetected = true;
+        suggestedReason = "security";
+        suggestedCategory = "account";
+        suggestedPriority = "high";
+      } else if (/(harass|inappropriate|threat|danger|abuse|safeguard|under 18 safety)/i.test(pLower)) {
+        handoffDetected = true;
+        suggestedReason = "safeguarding";
+        suggestedCategory = "safeguarding";
+        suggestedPriority = "urgent";
+      }
     }
 
     const messages: ChatMessage[] = [{ role: "system", content: systemPrompt }];
@@ -813,6 +1261,10 @@ Deno.serve(async (req) => {
               completionTokens: result.completionTokens,
               estimatedCostGbp: costGbp,
               sources: matchedSources,
+              suggestHandoff: handoffDetected,
+              suggestedReason,
+              suggestedCategory,
+              suggestedPriority,
             })}\n\n`;
             controller.enqueue(encoder.encode(donePayload));
             controller.close();
@@ -877,6 +1329,10 @@ Deno.serve(async (req) => {
         estimatedCostGbp: costGbp,
         durationMs,
         sources: matchedSources,
+        suggestHandoff: handoffDetected,
+        suggestedReason,
+        suggestedCategory,
+        suggestedPriority,
         disclaimer: "VisualDrive AI provides driving test and administrative assistance and is not a substitute for an Approved Driving Instructor (ADI). Driving test success cannot be guaranteed.",
       }),
       { headers: { ...corsHeaders, "Content-Type": "application/json" } }

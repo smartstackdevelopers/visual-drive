@@ -32,6 +32,7 @@ import EmailDashboard from "@/components/EmailDashboard";
 import DarkModeToggle from "@/components/DarkModeToggle";
 import DashboardShell from "@/components/dashboard/DashboardShell";
 import LaunchPlatformButton from "@/components/LaunchPlatformButton";
+import SupportTicketDashboard from "@/components/SupportTicketDashboard";
 
 type Section = "dashboard" | "users" | "payments" | "analytics" | "support" | "reviews" | "bookings" | "settings" | "verification" | "reports" | "activity" | "disputes" | "emails" | "schools" | "waitlist" | "test-swaps" | "affiliates";
 
@@ -115,7 +116,7 @@ const sidebarItems: { key: Section; label: string; icon: any }[] = [
   { key: "schools", label: "Schools", icon: Building2 },
   { key: "payments", label: "Payments", icon: CreditCard },
   { key: "analytics", label: "Analytics", icon: BarChart3 },
-  { key: "support", label: "Messages", icon: MessageSquare },
+  { key: "support", label: "Support & Triage", icon: MessageSquare },
   { key: "reviews", label: "Reviews", icon: Star },
   { key: "disputes", label: "Disputes", icon: AlertTriangle },
   { key: "settings", label: "Settings", icon: Settings },
@@ -138,6 +139,7 @@ const AdminPanel = () => {
   const [loading, setLoading] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
+  const [supportSubTab, setSupportSubTab] = useState<"tickets" | "messages">("tickets");
 
   // Waitlist state
   const [waitlist, setWaitlist] = useState<WaitlistEntry[]>([]);
@@ -1459,47 +1461,82 @@ const AdminPanel = () => {
             </div>
           )}
 
-          {/* ========== MESSAGES ========== */}
+          {/* ========== SUPPORT & TRIAGE ========== */}
           {section === "support" && (
             <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-5">
               <div className="flex items-center justify-between flex-wrap gap-3">
-                <h2 className="font-display text-xl font-bold">Messages</h2>
-                <div className="flex gap-2">
-                  <Button variant="outline" size="sm" onClick={loadMessages} disabled={loading}>
-                    <RotateCcw className="h-3.5 w-3.5 mr-1.5" /> Refresh
+                <div>
+                  <h2 className="font-display text-xl font-bold">Customer Support & Triage</h2>
+                  <p className="text-xs text-muted-foreground mt-0.5">
+                    Manage AI-escalated support tickets, customer inquiries, and direct communication
+                  </p>
+                </div>
+                <div className="flex gap-2 bg-secondary/60 p-1 rounded-lg">
+                  <Button
+                    variant={supportSubTab === "tickets" ? "default" : "ghost"}
+                    size="sm"
+                    className="text-xs h-8"
+                    onClick={() => setSupportSubTab("tickets")}
+                  >
+                    Support Tickets
                   </Button>
-                  <Button size="sm" onClick={() => { setMessageDialog(true); setMessageRecipient(""); setMessageContent(""); }}>
-                    <Send className="h-3.5 w-3.5 mr-1.5" /> New
+                  <Button
+                    variant={supportSubTab === "messages" ? "default" : "ghost"}
+                    size="sm"
+                    className="text-xs h-8"
+                    onClick={() => {
+                      setSupportSubTab("messages");
+                      loadMessages();
+                    }}
+                  >
+                    Direct Messages
                   </Button>
                 </div>
               </div>
 
-              <div className="space-y-2.5">
-                {messages.length === 0 && <p className="text-muted-foreground text-center py-16 text-sm">No messages yet</p>}
-                {messages.map(m => (
-                  <Card key={m.id} className="border-border/50 bg-card/80 backdrop-blur-sm hover:shadow-sm transition-shadow">
-                    <CardContent className="py-3.5 px-4">
-                      <div className="flex items-start justify-between gap-4">
-                        <div className="flex items-start gap-3 min-w-0 flex-1">
-                          <div className="h-8 w-8 rounded-full bg-gradient-to-br from-primary/20 to-primary/5 flex items-center justify-center shrink-0 mt-0.5">
-                            <MessageSquare className="h-3.5 w-3.5 text-primary" />
-                          </div>
-                          <div className="min-w-0">
-                            <div className="flex items-center gap-2 mb-0.5">
-                              <p className="text-sm font-medium">
-                                {messageProfiles[m.sender_id] || "Unknown"} → {messageProfiles[m.receiver_id] || "Unknown"}
-                              </p>
-                              {!m.read && <Badge variant="destructive" className="text-[9px] h-4">Unread</Badge>}
+              {supportSubTab === "tickets" && (
+                <SupportTicketDashboard isStaff={true} />
+              )}
+
+              {supportSubTab === "messages" && (
+                <div className="space-y-4">
+                  <div className="flex justify-end gap-2">
+                    <Button variant="outline" size="sm" onClick={loadMessages} disabled={loading}>
+                      <RotateCcw className="h-3.5 w-3.5 mr-1.5" /> Refresh
+                    </Button>
+                    <Button size="sm" onClick={() => { setMessageDialog(true); setMessageRecipient(""); setMessageContent(""); }}>
+                      <Send className="h-3.5 w-3.5 mr-1.5" /> New Message
+                    </Button>
+                  </div>
+
+                  <div className="space-y-2.5">
+                    {messages.length === 0 && <p className="text-muted-foreground text-center py-16 text-sm">No messages yet</p>}
+                    {messages.map(m => (
+                      <Card key={m.id} className="border-border/50 bg-card/80 backdrop-blur-sm hover:shadow-sm transition-shadow">
+                        <CardContent className="py-3.5 px-4">
+                          <div className="flex items-start justify-between gap-4">
+                            <div className="flex items-start gap-3 min-w-0 flex-1">
+                              <div className="h-8 w-8 rounded-full bg-gradient-to-br from-primary/20 to-primary/5 flex items-center justify-center shrink-0 mt-0.5">
+                                <MessageSquare className="h-3.5 w-3.5 text-primary" />
+                              </div>
+                              <div className="min-w-0">
+                                <div className="flex items-center gap-2 mb-0.5">
+                                  <p className="text-sm font-medium">
+                                    {messageProfiles[m.sender_id] || "Unknown"} → {messageProfiles[m.receiver_id] || "Unknown"}
+                                  </p>
+                                  {!m.read && <Badge variant="destructive" className="text-[9px] h-4">Unread</Badge>}
+                                </div>
+                                <p className="text-xs text-muted-foreground line-clamp-2">{m.content}</p>
+                              </div>
                             </div>
-                            <p className="text-xs text-muted-foreground line-clamp-2">{m.content}</p>
+                            <p className="text-[10px] text-muted-foreground shrink-0 mt-0.5">{format(new Date(m.created_at), "dd MMM HH:mm")}</p>
                           </div>
-                        </div>
-                        <p className="text-[10px] text-muted-foreground shrink-0 mt-0.5">{format(new Date(m.created_at), "dd MMM HH:mm")}</p>
-                      </div>
-                    </CardContent>
-                  </Card>
-                ))}
-              </div>
+                        </CardContent>
+                      </Card>
+                    ))}
+                  </div>
+                </div>
+              )}
             </motion.div>
           )}
 

@@ -1083,7 +1083,54 @@ export interface AIChatResponse {
   completionTokens: number;
   estimatedCostGbp: number;
   durationMs?: number;
+  sources?: Array<{ rule: string; topic: string; reference: string }>;
+  suggestHandoff?: boolean;
+  suggestedReason?: string | null;
+  suggestedCategory?: string;
+  suggestedPriority?: string;
   disclaimer?: string;
+}
+
+export interface SupportTicket {
+  id: string;
+  ticket_number: string;
+  school_id?: string | null;
+  user_id: string;
+  subject: string;
+  description: string;
+  category: "booking" | "payment" | "account" | "instructor_verification" | "dispute" | "technical" | "safeguarding" | "subscription" | "general";
+  priority: "low" | "medium" | "high" | "urgent";
+  status: "open" | "assigned" | "pending" | "resolved" | "closed";
+  escalation_reason?: "user_request" | "payment_dispute" | "booking_dispute" | "security" | "safeguarding" | "unresolved_ai" | "repeated_failure" | "other" | null;
+  assigned_to?: string | null;
+  ai_summary?: string | null;
+  conversation_id?: string | null;
+  metadata?: Record<string, any>;
+  created_at: string;
+  updated_at: string;
+  resolved_at?: string | null;
+  support_ticket_messages?: { count: number }[];
+}
+
+export interface SupportTicketMessage {
+  id: string;
+  ticket_id: string;
+  sender_id: string;
+  sender_role: "user" | "agent" | "system" | "ai";
+  message: string;
+  attachments?: string[];
+  created_at: string;
+}
+
+export interface EscalateSupportParams {
+  conversationId?: string;
+  subject: string;
+  description: string;
+  category?: string;
+  priority?: string;
+  escalationReason?: string;
+  schoolId?: string;
+  aiSummary?: string;
 }
 
 export interface AIConversation {
@@ -1355,6 +1402,86 @@ export const aiApi = {
       });
       if (error) throw error;
       return { data: data || [], error: null, success: true };
+    } catch (err) {
+      return { data: null, error: normalizeApiError(err), success: false };
+    }
+  },
+
+  /**
+   * Escalate an issue to human customer support and generate a formal support ticket
+   */
+  async escalateSupport(params: EscalateSupportParams): Promise<ApiResponse<{ ticket: SupportTicket; message: string; slaHours: number }>> {
+    try {
+      const { data, error } = await supabase.functions.invoke("central-ai", {
+        body: { action: "escalate-support", ...params },
+      });
+      if (error) throw error;
+      return { data, error: null, success: true };
+    } catch (err) {
+      return { data: null, error: normalizeApiError(err), success: false };
+    }
+  },
+
+  /**
+   * Fetch support tickets (role-scoped for user or support staff)
+   */
+  async getSupportTickets(filter?: { status?: string; priority?: string; schoolId?: string }): Promise<ApiResponse<SupportTicket[]>> {
+    try {
+      const { data, error } = await supabase.functions.invoke("central-ai", {
+        body: { action: "get-support-tickets", ...filter },
+      });
+      if (error) throw error;
+      return { data: data.tickets || [], error: null, success: true };
+    } catch (err) {
+      return { data: null, error: normalizeApiError(err), success: false };
+    }
+  },
+
+  /**
+   * Fetch ticket details and chronological message conversation
+   */
+  async getTicketDetails(ticketId: string): Promise<ApiResponse<{ ticket: SupportTicket; messages: SupportTicketMessage[] }>> {
+    try {
+      const { data, error } = await supabase.functions.invoke("central-ai", {
+        body: { action: "get-ticket-details", ticketId },
+      });
+      if (error) throw error;
+      return { data, error: null, success: true };
+    } catch (err) {
+      return { data: null, error: normalizeApiError(err), success: false };
+    }
+  },
+
+  /**
+   * Post a reply to an existing support ticket
+   */
+  async replyTicket(ticketId: string, message: string, attachments?: string[]): Promise<ApiResponse<{ message: SupportTicketMessage }>> {
+    try {
+      const { data, error } = await supabase.functions.invoke("central-ai", {
+        body: { action: "reply-support-ticket", ticketId, message, attachments },
+      });
+      if (error) throw error;
+      return { data, error: null, success: true };
+    } catch (err) {
+      return { data: null, error: normalizeApiError(err), success: false };
+    }
+  },
+
+  /**
+   * Update support ticket triage status, priority, or assignee
+   */
+  async updateTicketStatus(params: {
+    ticketId: string;
+    status?: string;
+    priority?: string;
+    assignedTo?: string;
+  }): Promise<ApiResponse<{ ticket: SupportTicket }>> {
+    try {
+      const { data, error } = await supabase.functions.invoke("central-ai", {
+        body: { action: "update-support-ticket", ...params },
+      });
+      if (error) throw error;
+      return { data, error: null, success: true };
     } catch (err) {
       return { data: null, error: normalizeApiError(err), success: false };
     }

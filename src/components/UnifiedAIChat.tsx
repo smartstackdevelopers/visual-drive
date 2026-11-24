@@ -3,7 +3,7 @@ import {
   Brain, Send, Sparkles, RefreshCw, Square, MessageSquare, Plus, Trash2,
   ChevronDown, ShieldAlert, CheckCircle2, User, Bot, HelpCircle,
   GraduationCap, Briefcase, HeartHandshake, Shield, Settings2, Coins,
-  ThumbsUp, ThumbsDown, BookOpen, CalendarCheck
+  ThumbsUp, ThumbsDown, BookOpen, CalendarCheck, LifeBuoy, AlertCircle
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -12,6 +12,10 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue
 } from "@/components/ui/select";
+import {
+  Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogFooter
+} from "@/components/ui/dialog";
+import { Textarea } from "@/components/ui/textarea";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/hooks/use-toast";
 import { aiApi, type AiModule, type AIConversation } from "@/lib/api-client";
@@ -24,6 +28,11 @@ interface Message {
   tokens?: number;
   costGbp?: number;
   sources?: Array<{ rule: string; topic: string; reference: string }>;
+  suggestHandoff?: boolean;
+  suggestedReason?: string | null;
+  suggestedCategory?: string;
+  suggestedPriority?: string;
+  escalatedTicketNumber?: string;
 }
 
 interface Props {
@@ -114,6 +123,18 @@ export const UnifiedAIChat = ({
   const [input, setInput] = useState("");
   const [isGenerating, setIsGenerating] = useState(false);
   const [usageStats, setUsageStats] = useState<{ totalTokens: number; totalCostGbp: number } | null>(null);
+
+  // Human Escalation state
+  const [escalationDialogOpen, setEscalationDialogOpen] = useState(false);
+  const [escalationForm, setEscalationForm] = useState({
+    subject: "",
+    description: "",
+    category: "general",
+    priority: "medium",
+    escalationReason: "user_request",
+  });
+  const [escalating, setEscalating] = useState(false);
+  const [activeTicket, setActiveTicket] = useState<{ number: string; priority: string; status: string } | null>(null);
 
   const abortControllerRef = useRef<AbortController | null>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
@@ -238,6 +259,10 @@ export const UnifiedAIChat = ({
                       tokens: (meta.promptTokens || 0) + (meta.completionTokens || 0),
                       costGbp: meta.estimatedCostGbp,
                       sources: meta.sources || [],
+                      suggestHandoff: meta.suggestHandoff,
+                      suggestedReason: meta.suggestedReason,
+                      suggestedCategory: meta.suggestedCategory,
+                      suggestedPriority: meta.suggestedPriority,
                     }
                   : m
               )
@@ -266,6 +291,10 @@ export const UnifiedAIChat = ({
                         tokens: (fallbackRes.data?.promptTokens || 0) + (fallbackRes.data?.completionTokens || 0),
                         costGbp: fallbackRes.data?.estimatedCostGbp,
                         sources: (fallbackRes.data as any)?.sources || [],
+                        suggestHandoff: fallbackRes.data?.suggestHandoff,
+                        suggestedReason: fallbackRes.data?.suggestedReason,
+                        suggestedCategory: fallbackRes.data?.suggestedCategory,
+                        suggestedPriority: fallbackRes.data?.suggestedPriority,
                       }
                     : m
                 )
@@ -350,6 +379,57 @@ export const UnifiedAIChat = ({
     });
   };
 
+  const handleEscalate = async () => {
+    if (!escalationForm.subject.trim() || !escalationForm.description.trim() || escalating) return;
+    setEscalating(true);
+    try {
+      const res = await aiApi.escalateSupport({
+        conversationId: activeConversationId || undefined,
+        subject: escalationForm.subject.trim(),
+        description: escalationForm.description.trim(),
+        category: escalationForm.category,
+        priority: escalationForm.priority,
+        escalationReason: escalationForm.escalationReason,
+        schoolId,
+        aiSummary: `Escalated from Support Bot. Reason: ${escalationForm.escalationReason}. Subject: ${escalationForm.subject}.`,
+      });
+
+      if (res.success && res.data) {
+        const t = res.data.ticket;
+        setActiveTicket({ number: t.ticket_number, priority: t.priority, status: t.status });
+        setEscalationDialogOpen(false);
+
+        // Append confirmation to chat
+        const confirmMsg: Message = {
+          id: `esc-${Date.now()}`,
+          sender: "ai",
+          text: `🛡️ **Case Escalated to Human Support (Ticket #${t.ticket_number})**\n\n` +
+            `• **Category:** ${t.category.replace("_", " ").toUpperCase()}\n` +
+            `• **Priority:** ${t.priority.toUpperCase()}\n` +
+            `• **Target SLA:** Under 4 hours\n\n` +
+            `Your case and conversation history have been forwarded to our live support team. An agent will contact you shortly.`,
+          timestamp: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+          escalatedTicketNumber: t.ticket_number,
+        };
+        setMessages((prev) => [...prev, confirmMsg]);
+        toast({
+          title: `Ticket #${t.ticket_number} Created`,
+          description: "Our human support team has been notified.",
+        });
+      } else {
+        throw new Error(res.error?.message || "Failed to escalate ticket");
+      }
+    } catch (err: any) {
+      toast({
+        title: "Escalation Failed",
+        description: err.message || "Please try again or email support@visualdrive.co.uk",
+        variant: "destructive",
+      });
+    } finally {
+      setEscalating(false);
+    }
+  };
+
   const meta = MODULE_META[activeModule];
   const IconComponent = meta.icon;
 
@@ -428,6 +508,28 @@ export const UnifiedAIChat = ({
               </Button>
             )}
 
+            {activeModule === "support_bot" && (
+              <Button
+                variant="secondary"
+                size="sm"
+                className="h-8 px-2.5 text-xs gap-1 hidden sm:flex text-amber-700 dark:text-amber-300 border border-amber-300/40 bg-amber-500/10 hover:bg-amber-500/20"
+                onClick={() => {
+                  setEscalationForm({
+                    subject: input.trim() || "Customer Support Assistance",
+                    description: messages.filter((m) => m.sender === "user").pop()?.text || "I need assistance from a human support agent.",
+                    category: "general",
+                    priority: "medium",
+                    escalationReason: "user_request",
+                  });
+                  setEscalationDialogOpen(true);
+                }}
+                title="Escalate to Human Support"
+              >
+                <LifeBuoy className="h-3.5 w-3.5 text-amber-600" />
+                Human Support
+              </Button>
+            )}
+
             <Button
               variant="outline"
               size="sm"
@@ -444,6 +546,19 @@ export const UnifiedAIChat = ({
 
       {/* Messages Stream Area */}
       <CardContent className="flex-1 overflow-y-auto p-4 space-y-3.5 bg-background/50">
+        {/* Active Support Ticket Banner */}
+        {activeTicket && (
+          <div className="bg-emerald-500/10 border border-emerald-500/30 text-emerald-800 dark:text-emerald-200 px-3.5 py-2.5 rounded-lg text-xs flex items-center justify-between gap-2 shadow-sm">
+            <div className="flex items-center gap-2 font-medium">
+              <CheckCircle2 className="h-4 w-4 text-emerald-600 shrink-0" />
+              <span>
+                Active Case: <strong>#{activeTicket.number}</strong> ({activeTicket.priority.toUpperCase()} priority)
+              </span>
+            </div>
+            <span className="text-[11px] opacity-80 shrink-0">Human SLA &lt; 4h</span>
+          </div>
+        )}
+
         {messages.map((m) => (
           <div
             key={m.id}
@@ -486,6 +601,33 @@ export const UnifiedAIChat = ({
                         {s.rule}
                       </Badge>
                     ))}
+                  </div>
+                )}
+
+                {/* Inline Human Escalation Suggestion */}
+                {m.suggestHandoff && !activeTicket && (
+                  <div className="mt-2.5 pt-2 border-t border-amber-500/20 flex items-center justify-between gap-2 flex-wrap bg-amber-500/10 p-2.5 rounded-lg">
+                    <div className="text-[11px] text-amber-800 dark:text-amber-200 flex items-center gap-1.5">
+                      <AlertCircle className="h-3.5 w-3.5 shrink-0 text-amber-600" />
+                      <span>This inquiry may require human agent intervention ({m.suggestedReason?.replace("_", " ")}).</span>
+                    </div>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      className="h-7 text-xs border-amber-500/40 text-amber-800 dark:text-amber-200 hover:bg-amber-500/20"
+                      onClick={() => {
+                        setEscalationForm({
+                          subject: `Escalation: ${m.suggestedReason?.replace("_", " ") || "Support Inquiry"}`,
+                          description: messages.filter((msg) => msg.sender === "user").pop()?.text || "Customer requested human review.",
+                          category: m.suggestedCategory || "general",
+                          priority: m.suggestedPriority || "medium",
+                          escalationReason: m.suggestedReason || "user_request",
+                        });
+                        setEscalationDialogOpen(true);
+                      }}
+                    >
+                      <LifeBuoy className="h-3 w-3 mr-1" /> Escalate to Human Support
+                    </Button>
                   </div>
                 )}
               </div>
@@ -604,6 +746,102 @@ export const UnifiedAIChat = ({
           )}
         </div>
       </div>
+
+      {/* ─── HUMAN ESCALATION DIALOG ────────────────────────────────────────── */}
+      <Dialog open={escalationDialogOpen} onOpenChange={setEscalationDialogOpen}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2 text-base">
+              <LifeBuoy className="h-5 w-5 text-amber-600" /> Escalate to Human Support
+            </DialogTitle>
+            <DialogDescription className="text-xs">
+              Create a formal support ticket. Our team will review your conversation history and respond within 4 hours.
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="space-y-3 py-2 text-xs">
+            <div className="space-y-1">
+              <label className="font-semibold text-muted-foreground">Subject</label>
+              <Input
+                value={escalationForm.subject}
+                onChange={(e) => setEscalationForm({ ...escalationForm, subject: e.target.value })}
+                placeholder="Brief summary of your issue"
+                className="h-8 text-xs"
+              />
+            </div>
+
+            <div className="grid grid-cols-2 gap-2">
+              <div className="space-y-1">
+                <label className="font-semibold text-muted-foreground">Category</label>
+                <Select
+                  value={escalationForm.category}
+                  onValueChange={(val) => setEscalationForm({ ...escalationForm, category: val })}
+                >
+                  <SelectTrigger className="h-8 text-xs">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="booking">Lesson Booking</SelectItem>
+                    <SelectItem value="payment">Payment / Refund</SelectItem>
+                    <SelectItem value="dispute">Dispute</SelectItem>
+                    <SelectItem value="safeguarding">Safeguarding</SelectItem>
+                    <SelectItem value="account">Account / Login</SelectItem>
+                    <SelectItem value="instructor_verification">Instructor Verification</SelectItem>
+                    <SelectItem value="technical">Technical Issue</SelectItem>
+                    <SelectItem value="general">General</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+
+              <div className="space-y-1">
+                <label className="font-semibold text-muted-foreground">Priority</label>
+                <Select
+                  value={escalationForm.priority}
+                  onValueChange={(val) => setEscalationForm({ ...escalationForm, priority: val })}
+                >
+                  <SelectTrigger className="h-8 text-xs">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="urgent">Urgent</SelectItem>
+                    <SelectItem value="high">High</SelectItem>
+                    <SelectItem value="medium">Medium</SelectItem>
+                    <SelectItem value="low">Low</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+
+            <div className="space-y-1">
+              <label className="font-semibold text-muted-foreground">Issue Details</label>
+              <Textarea
+                value={escalationForm.description}
+                onChange={(e) => setEscalationForm({ ...escalationForm, description: e.target.value })}
+                placeholder="Describe your issue or what help is needed..."
+                className="h-24 text-xs resize-none"
+              />
+            </div>
+          </div>
+
+          <DialogFooter>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setEscalationDialogOpen(false)}
+              disabled={escalating}
+            >
+              Cancel
+            </Button>
+            <Button
+              size="sm"
+              onClick={handleEscalate}
+              disabled={!escalationForm.subject.trim() || !escalationForm.description.trim() || escalating}
+            >
+              {escalating ? "Submitting Ticket..." : "Submit Support Ticket"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </Card>
   );
 };
