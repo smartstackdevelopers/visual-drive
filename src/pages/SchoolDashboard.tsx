@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import {
@@ -6,7 +6,9 @@ import {
   Plus, Mail, Trash2, UserCheck, UserX, ChevronRight, BarChart3, Clock,
   AlertTriangle, Phone, Globe, Palette, BookOpen, Check, ShieldAlert, CreditCard,
   Search, Star, TrendingUp, DollarSign, MapPin, MessageSquare, Eye, RefreshCw,
+  Download, FileDown, ShieldCheck, Receipt,
 } from "lucide-react";
+import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, CartesianGrid } from "recharts";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -51,7 +53,16 @@ interface SchoolInstructor {
   instructor_id: string;
   status: string;
   joined_at: string;
-  profile?: { full_name: string; hourly_rate: number | null; location: string | null; avatar_url?: string | null; pass_rate?: number | null; experience_years?: number | null; transmission_type?: string | null };
+  profile?: {
+    full_name: string;
+    hourly_rate: number | null;
+    location: string | null;
+    avatar_url?: string | null;
+    pass_rate?: number | null;
+    experience_years?: number | null;
+    transmission_type?: string | null;
+    verification_status?: string | null;
+  };
 }
 
 interface Invitation {
@@ -90,7 +101,7 @@ interface SearchResult {
   transmission_type: string | null;
 }
 
-type Section = "overview" | "instructors" | "courses" | "schedule" | "disputes" | "requests" | "reviews" | "revenue" | "settings";
+type Section = "overview" | "instructors" | "courses" | "schedule" | "requests" | "reviews" | "revenue" | "reports" | "disputes" | "settings";
 
 interface SchoolCourse {
   id: string;
@@ -204,7 +215,7 @@ const SchoolDashboard = () => {
         if (ids.length > 0) {
           const { data: profiles } = await supabase
             .from("profiles_public")
-            .select("user_id, full_name, hourly_rate, location, avatar_url, pass_rate, experience_years, transmission_type")
+            .select("user_id, full_name, hourly_rate, location, avatar_url, pass_rate, experience_years, transmission_type, verification_status")
             .in("user_id", ids);
           const profileMap = new Map((profiles || []).map((p: any) => [p.user_id, p]));
           setInstructors(members.map((m: any) => ({ ...m, profile: profileMap.get(m.instructor_id) })));
@@ -542,14 +553,64 @@ const SchoolDashboard = () => {
   const filteredRequests = requestFilter === "all" ? courseRequests : courseRequests.filter(r => r.status === requestFilter);
   const pendingCourseBookings = courseBookings.filter(b => b.status === "pending" || b.status === "confirmed" || b.status === "instructor_assigned");
 
+  const monthlyRevenueData = useMemo(() => {
+    const monthsMap: Record<string, { month: string; revenue: number; bookings: number }> = {};
+    const now = new Date();
+    for (let i = 5; i >= 0; i--) {
+      const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+      const key = format(d, "MMM yyyy");
+      monthsMap[key] = { month: format(d, "MMM"), revenue: 0, bookings: 0 };
+    }
+    allBookings.forEach((b: any) => {
+      if (b.status === "confirmed" || b.status === "completed") {
+        const key = format(new Date(b.booking_date), "MMM yyyy");
+        if (monthsMap[key]) {
+          monthsMap[key].revenue += Number(b.price || 0);
+          monthsMap[key].bookings += 1;
+        }
+      }
+    });
+    return Object.values(monthsMap);
+  }, [allBookings]);
+
+  const exportFleetReportCSV = () => {
+    if (activeInstructors.length === 0 && allBookings.length === 0) {
+      toast({ title: "No data to export", description: "Your school does not have any active instructors or bookings yet." });
+      return;
+    }
+    const headers = ["Instructor Name", "DVSA ADI Status", "Transmission", "Completed Lessons", "School Fleet Revenue (£)", "Pass Rate (%)"];
+    const rows = activeInstructors.map(inst => {
+      const instBookings = allBookings.filter(b => b.instructor_id === inst.instructor_id && (b.status === "confirmed" || b.status === "completed"));
+      const instRev = instBookings.reduce((sum, b) => sum + Number(b.price || 0), 0);
+      return [
+        `"${inst.profile?.full_name || 'Instructor'}"`,
+        `"${inst.profile?.verification_status === 'verified' ? 'DVSA Approved ADI' : 'Verification Pending'}"`,
+        `"${inst.profile?.transmission_type || 'Manual & Automatic'}"`,
+        instBookings.length,
+        instRev.toFixed(2),
+        inst.profile?.pass_rate ? `${inst.profile.pass_rate}%` : "N/A"
+      ].join(",");
+    });
+    const csvContent = "data:text/csv;charset=utf-8," + [headers.join(","), ...rows].join("\n");
+    const encodedUri = encodeURI(csvContent);
+    const link = document.createElement("a");
+    link.setAttribute("href", encodedUri);
+    link.setAttribute("download", `visualdrive-school-fleet-report-${format(new Date(), "yyyy-MM-dd")}.csv`);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    toast({ title: "Fleet report exported", description: "CSV report downloaded successfully." });
+  };
+
   const sidebarItems: { key: Section; icon: any; label: string; badge?: number }[] = [
     { key: "overview", icon: Home, label: "Overview" },
     { key: "instructors", icon: Users, label: "Instructors", badge: instructors.length },
     { key: "courses", icon: BookOpen, label: "Courses", badge: courses.length },
     { key: "requests", icon: MessageSquare, label: "Course Bookings", badge: pendingCourseBookings.length },
     { key: "schedule", icon: Calendar, label: "Schedule", badge: confirmedBookings.length },
-    { key: "reviews", icon: Star, label: "Reviews", badge: reviews.length },
     { key: "revenue", icon: TrendingUp, label: "Revenue" },
+    { key: "reports", icon: BarChart3, label: "Reports & Analytics" },
+    { key: "reviews", icon: Star, label: "Reviews", badge: reviews.length },
     { key: "disputes", icon: Shield, label: "Disputes", badge: disputes.filter(d => d.status === "open").length },
     { key: "settings", icon: Settings, label: "Settings" },
   ];
@@ -683,53 +744,46 @@ const SchoolDashboard = () => {
               )}
 
               {/* Stats Grid */}
-              <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-                <Card className="border-border/50 hover:shadow-sm transition-shadow">
-                  <CardContent className="p-4">
-                    <div className="flex items-center justify-between mb-2">
-                      <div className="h-9 w-9 rounded-xl bg-primary/10 flex items-center justify-center">
-                        <Users className="h-4 w-4 text-primary" />
-                      </div>
-                      <Badge variant="secondary" className="text-[9px]">{invitations.filter(i => i.status === "pending").length} pending</Badge>
+              <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+                <Card className="rounded-2xl border border-border/70 bg-card p-5 shadow-sm hover:shadow-md transition-all">
+                  <div className="flex items-center justify-between mb-2">
+                    <div className="h-10 w-10 rounded-xl bg-primary/10 flex items-center justify-center">
+                      <Users className="h-5 w-5 text-primary" />
                     </div>
-                    <p className="text-2xl font-bold">{activeInstructors.length}</p>
-                    <p className="text-[11px] text-muted-foreground">Active Instructors</p>
-                  </CardContent>
+                    <Badge variant="secondary" className="text-[10px] font-medium">{invitations.filter(i => i.status === "pending").length} pending</Badge>
+                  </div>
+                  <p className="text-2xl sm:text-3xl font-extrabold tracking-tight">{activeInstructors.length}</p>
+                  <p className="text-xs text-muted-foreground font-medium mt-0.5">Active Instructors</p>
                 </Card>
-                <Card className="border-border/50 hover:shadow-sm transition-shadow">
-                  <CardContent className="p-4">
-                    <div className="flex items-center justify-between mb-2">
-                      <div className="h-9 w-9 rounded-xl bg-green-500/10 flex items-center justify-center">
-                        <Calendar className="h-4 w-4 text-green-500" />
-                      </div>
-                      <span className="text-[10px] text-muted-foreground">+{last7DaysBookings} this week</span>
+                <Card className="rounded-2xl border border-border/70 bg-card p-5 shadow-sm hover:shadow-md transition-all">
+                  <div className="flex items-center justify-between mb-2">
+                    <div className="h-10 w-10 rounded-xl bg-emerald-500/10 flex items-center justify-center">
+                      <Calendar className="h-5 w-5 text-emerald-500" />
                     </div>
-                    <p className="text-2xl font-bold">{confirmedBookings.length}</p>
-                    <p className="text-[11px] text-muted-foreground">Upcoming Lessons</p>
-                  </CardContent>
+                    <span className="text-[10px] text-emerald-600 font-semibold bg-emerald-500/10 px-2 py-0.5 rounded-full">+{last7DaysBookings} this wk</span>
+                  </div>
+                  <p className="text-2xl sm:text-3xl font-extrabold tracking-tight">{confirmedBookings.length}</p>
+                  <p className="text-xs text-muted-foreground font-medium mt-0.5">Upcoming Lessons</p>
                 </Card>
-                <Card className="border-border/50 hover:shadow-sm transition-shadow">
-                  <CardContent className="p-4">
-                    <div className="flex items-center justify-between mb-2">
-                      <div className="h-9 w-9 rounded-xl bg-amber-500/10 flex items-center justify-center">
-                        <DollarSign className="h-4 w-4 text-amber-500" />
-                      </div>
+                <Card className="rounded-2xl border border-border/70 bg-card p-5 shadow-sm hover:shadow-md transition-all">
+                  <div className="flex items-center justify-between mb-2">
+                    <div className="h-10 w-10 rounded-xl bg-blue-500/10 flex items-center justify-center">
+                      <DollarSign className="h-5 w-5 text-blue-500" />
                     </div>
-                    <p className="text-2xl font-bold">£{thisMonthRevenue.toLocaleString()}</p>
-                    <p className="text-[11px] text-muted-foreground">This Month's Revenue</p>
-                  </CardContent>
+                    <span className="text-[10px] text-muted-foreground">This month</span>
+                  </div>
+                  <p className="text-2xl sm:text-3xl font-extrabold tracking-tight">£{thisMonthRevenue.toLocaleString()}</p>
+                  <p className="text-xs text-muted-foreground font-medium mt-0.5">Monthly Revenue</p>
                 </Card>
-                <Card className="border-border/50 hover:shadow-sm transition-shadow">
-                  <CardContent className="p-4">
-                    <div className="flex items-center justify-between mb-2">
-                      <div className="h-9 w-9 rounded-xl bg-yellow-500/10 flex items-center justify-center">
-                        <Star className="h-4 w-4 text-yellow-500" />
-                      </div>
-                      <span className="text-[10px] text-muted-foreground">{reviews.length} reviews</span>
+                <Card className="rounded-2xl border border-border/70 bg-card p-5 shadow-sm hover:shadow-md transition-all">
+                  <div className="flex items-center justify-between mb-2">
+                    <div className="h-10 w-10 rounded-xl bg-amber-500/10 flex items-center justify-center">
+                      <Star className="h-5 w-5 text-amber-500" />
                     </div>
-                    <p className="text-2xl font-bold">{avgRating}</p>
-                    <p className="text-[11px] text-muted-foreground">Average Rating</p>
-                  </CardContent>
+                    <span className="text-[10px] text-muted-foreground">{reviews.length} reviews</span>
+                  </div>
+                  <p className="text-2xl sm:text-3xl font-extrabold tracking-tight">{avgRating}</p>
+                  <p className="text-xs text-muted-foreground font-medium mt-0.5">Average Rating</p>
                 </Card>
               </div>
 
@@ -853,7 +907,16 @@ const SchoolDashboard = () => {
                                   <span className="text-[10px] text-muted-foreground">£{inst.profile.hourly_rate}/h</span>
                                 )}
                               </div>
-                              <div className="flex items-center gap-2 mt-1 flex-wrap">
+                              <div className="flex items-center gap-2 mt-1.5 flex-wrap">
+                                {inst.profile?.verification_status === "verified" ? (
+                                  <Badge variant="success" className="text-[9px] h-4 gap-1">
+                                    <ShieldCheck className="h-2.5 w-2.5" /> DVSA Approved ADI
+                                  </Badge>
+                                ) : (
+                                  <Badge variant="secondary" className="text-[9px] h-4">
+                                    Pending ADI Check
+                                  </Badge>
+                                )}
                                 {inst.profile?.transmission_type && (
                                   <Badge variant="outline" className="text-[9px] h-4">{inst.profile.transmission_type}</Badge>
                                 )}
@@ -1087,6 +1150,164 @@ const SchoolDashboard = () => {
                     </div>
                   )}
                 </CardContent>
+              </Card>
+            </div>
+          )}
+
+          {/* ═══════════ REPORTS & ANALYTICS ═══════════ */}
+          {section === "reports" && (
+            <div className="space-y-6">
+              <div className="flex items-center justify-between flex-wrap gap-3">
+                <div>
+                  <h2 className="font-display text-xl sm:text-2xl font-bold">Fleet Reports & Analytics</h2>
+                  <p className="text-xs text-muted-foreground mt-0.5">
+                    Track school performance, monthly revenue trends, and export verified records for accounting.
+                  </p>
+                </div>
+                <Button size="sm" variant="outline" className="rounded-xl gap-2" onClick={exportFleetReportCSV}>
+                  <Download className="h-4 w-4" /> Export Fleet Report (.csv)
+                </Button>
+              </div>
+
+              {/* High-Level Fleet KPIs */}
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
+                <Card className="rounded-2xl border border-border/70 bg-card p-5 shadow-sm">
+                  <div className="flex items-center gap-3">
+                    <div className="h-10 w-10 rounded-xl bg-primary/10 flex items-center justify-center">
+                      <TrendingUp className="h-5 w-5 text-primary" />
+                    </div>
+                    <div>
+                      <p className="text-2xl font-bold tracking-tight">£{totalRevenue.toLocaleString()}</p>
+                      <p className="text-[11px] text-muted-foreground uppercase font-medium tracking-wider">Total Fleet Volume</p>
+                    </div>
+                  </div>
+                </Card>
+
+                <Card className="rounded-2xl border border-border/70 bg-card p-5 shadow-sm">
+                  <div className="flex items-center gap-3">
+                    <div className="h-10 w-10 rounded-xl bg-emerald-500/10 flex items-center justify-center">
+                      <Receipt className="h-5 w-5 text-emerald-500" />
+                    </div>
+                    <div>
+                      <p className="text-2xl font-bold tracking-tight">
+                        {allBookings.length > 0 ? `£${(totalRevenue / allBookings.length).toFixed(2)}` : "£0.00"}
+                      </p>
+                      <p className="text-[11px] text-muted-foreground uppercase font-medium tracking-wider">Avg Lesson Booking</p>
+                    </div>
+                  </div>
+                </Card>
+
+                <Card className="rounded-2xl border border-border/70 bg-card p-5 shadow-sm">
+                  <div className="flex items-center gap-3">
+                    <div className="h-10 w-10 rounded-xl bg-blue-500/10 flex items-center justify-center">
+                      <Users className="h-5 w-5 text-blue-500" />
+                    </div>
+                    <div>
+                      <p className="text-2xl font-bold tracking-tight">{activeInstructors.length}</p>
+                      <p className="text-[11px] text-muted-foreground uppercase font-medium tracking-wider">Active Instructors</p>
+                    </div>
+                  </div>
+                </Card>
+              </div>
+
+              {/* Monthly Revenue Chart */}
+              <Card className="rounded-2xl border border-border/70 bg-card shadow-sm">
+                <CardHeader className="pb-2">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <CardTitle className="text-base font-bold">Monthly Fleet Revenue (£)</CardTitle>
+                      <p className="text-xs text-muted-foreground">Rolling 6-month booked and completed lesson revenue</p>
+                    </div>
+                    <Badge variant="outline" className="text-[10px]">GBP (£)</Badge>
+                  </div>
+                </CardHeader>
+                <CardContent className="pt-4">
+                  <div className="h-[260px] w-full">
+                    <ResponsiveContainer width="100%" height="100%">
+                      <BarChart data={monthlyRevenueData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
+                        <CartesianGrid strokeDasharray="3 3" opacity={0.15} vertical={false} />
+                        <XAxis dataKey="month" stroke="hsl(var(--muted-foreground))" fontSize={11} tickLine={false} />
+                        <YAxis stroke="hsl(var(--muted-foreground))" fontSize={11} tickLine={false} tickFormatter={(v) => `£${v}`} />
+                        <Tooltip
+                          contentStyle={{
+                            backgroundColor: "hsl(var(--card))",
+                            borderColor: "hsl(var(--border))",
+                            borderRadius: "0.75rem",
+                            fontSize: "12px",
+                          }}
+                          formatter={(value: any) => [`£${Number(value).toLocaleString()}`, "Revenue"]}
+                        />
+                        <Bar dataKey="revenue" fill="hsl(var(--primary))" radius={[6, 6, 0, 0]} />
+                      </BarChart>
+                    </ResponsiveContainer>
+                  </div>
+                </CardContent>
+              </Card>
+
+              {/* Instructor Performance Matrix */}
+              <Card className="rounded-2xl border border-border/70 bg-card shadow-sm overflow-hidden">
+                <CardHeader className="pb-3 border-b border-border/40">
+                  <CardTitle className="text-base font-bold">Fleet Performance Matrix</CardTitle>
+                </CardHeader>
+                <div className="overflow-x-auto">
+                  <table className="w-full text-xs">
+                    <thead>
+                      <tr className="border-b border-border/40 bg-secondary/30 text-left text-muted-foreground font-medium">
+                        <th className="px-4 py-3">Instructor</th>
+                        <th className="px-4 py-3">DVSA Verification</th>
+                        <th className="px-4 py-3">Transmission</th>
+                        <th className="px-4 py-3 text-center">Lessons</th>
+                        <th className="px-4 py-3 text-center">Pass Rate</th>
+                        <th className="px-4 py-3 text-right">Revenue Generated</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-border/30">
+                      {activeInstructors.length === 0 ? (
+                        <tr>
+                          <td colSpan={6} className="px-4 py-8 text-center text-muted-foreground">
+                            No active fleet instructors to display.
+                          </td>
+                        </tr>
+                      ) : (
+                        activeInstructors.map(inst => {
+                          const instBookings = allBookings.filter(b => b.instructor_id === inst.instructor_id && (b.status === "confirmed" || b.status === "completed"));
+                          const instRevenue = instBookings.reduce((s, b) => s + (b.price || 0), 0);
+                          return (
+                            <tr key={inst.id} className="hover:bg-secondary/40 transition-colors">
+                              <td className="px-4 py-3.5 font-medium flex items-center gap-2">
+                                <div className="h-7 w-7 rounded-lg bg-primary/10 flex items-center justify-center shrink-0">
+                                  <Users className="h-3.5 w-3.5 text-primary" />
+                                </div>
+                                <span>{inst.profile?.full_name || "Instructor"}</span>
+                              </td>
+                              <td className="px-4 py-3.5">
+                                {inst.profile?.verification_status === "verified" ? (
+                                  <Badge variant="success" className="text-[9px] gap-1">
+                                    <ShieldCheck className="h-2.5 w-2.5" /> Verified ADI
+                                  </Badge>
+                                ) : (
+                                  <Badge variant="secondary" className="text-[9px]">Pending</Badge>
+                                )}
+                              </td>
+                              <td className="px-4 py-3.5 text-muted-foreground">
+                                {inst.profile?.transmission_type || "Manual / Auto"}
+                              </td>
+                              <td className="px-4 py-3.5 text-center font-medium">
+                                {instBookings.length}
+                              </td>
+                              <td className="px-4 py-3.5 text-center">
+                                {inst.profile?.pass_rate ? `${inst.profile.pass_rate}%` : "—"}
+                              </td>
+                              <td className="px-4 py-3.5 text-right font-semibold text-foreground">
+                                £{instRevenue.toLocaleString()}
+                              </td>
+                            </tr>
+                          );
+                        })
+                      )}
+                    </tbody>
+                  </table>
+                </div>
               </Card>
             </div>
           )}

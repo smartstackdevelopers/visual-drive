@@ -6,8 +6,10 @@ import {
   TrendingUp, AlertTriangle, RotateCw, Send, CalendarDays, GraduationCap,
   ChevronRight, MapPin, Heart, Star, Target, Home, MoreHorizontal, Users,
   Sparkles, ArrowRight, Wallet, BookOpenCheck, Menu, X, Brain, Bell, Megaphone, ShieldAlert, Settings,
+  Receipt,
 } from "lucide-react";
 import { Repeat } from "lucide-react";
+import { EmptyStateView } from "@/components/ui/StatusState";
 import StudentProfileSettings from "@/components/StudentProfileSettings";
 import BookAgainDialog from "@/components/BookAgainDialog";
 import LessonFeedbackDialog from "@/components/LessonFeedbackDialog";
@@ -120,7 +122,7 @@ interface StudentDispute {
   against: string;
 }
 
-type Section = "home" | "bookings" | "progress" | "theory" | "saved" | "messages" | "disputes" | "find" | "test-centres" | "test-alerts" | "cancellations" | "calendar" | "reflections" | "parents" | "test-swap" | "settings";
+type Section = "home" | "bookings" | "progress" | "theory" | "saved" | "messages" | "disputes" | "find" | "test-centres" | "test-alerts" | "cancellations" | "calendar" | "reflections" | "parents" | "test-swap" | "payments" | "settings";
 
 const StudentDashboard = () => {
   const { user, signOut } = useAuth();
@@ -422,6 +424,7 @@ const StudentDashboard = () => {
   const sidebarItems: { key: Section; icon: any; label: string; badge?: number }[] = [
     { key: "home", icon: Home, label: "Home" },
     { key: "bookings", icon: BookOpen, label: "Bookings" },
+    { key: "payments", icon: Wallet, label: "Payments & Invoices" },
     { key: "calendar", icon: CalendarDays, label: "Calendar" },
     { key: "theory", icon: Brain, label: "Theory" },
     { key: "progress", icon: Target, label: "Progress" },
@@ -509,16 +512,19 @@ const StudentDashboard = () => {
               {/* Stats grid */}
               <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
                 {[
-                  { icon: CalendarDays, label: "Upcoming", value: upcoming.length, color: "bg-gradient-to-br from-blue-500 to-blue-600" },
-                  { icon: GraduationCap, label: "Total Lessons", value: completedLessons, color: "bg-gradient-to-br from-primary to-primary/70" },
-                  { icon: Wallet, label: "Total Spent", value: `£${totalSpent}`, color: "bg-gradient-to-br from-emerald-500 to-emerald-600" },
-                  { icon: MessageSquare, label: "Unread", value: unreadCount, color: "bg-gradient-to-br from-violet-500 to-violet-600" },
+                  { icon: CalendarDays, label: "Upcoming", value: upcoming.length, color: "bg-gradient-to-br from-blue-500 to-blue-600", section: "bookings" as Section },
+                  { icon: GraduationCap, label: "Total Lessons", value: completedLessons, color: "bg-gradient-to-br from-primary to-primary/70", section: "progress" as Section },
+                  { icon: Wallet, label: "Total Spent", value: `£${totalSpent}`, color: "bg-gradient-to-br from-emerald-500 to-emerald-600", section: "payments" as Section },
+                  { icon: MessageSquare, label: "Unread", value: unreadCount, color: "bg-gradient-to-br from-violet-500 to-violet-600", section: "messages" as Section },
                 ].map((s, i) => (
                   <motion.div key={s.label} initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.05, duration: 0.4 }}>
-                    <Card className="border-border/50 bg-card/80 backdrop-blur-sm">
+                    <Card
+                      className="border-border/50 bg-card/80 backdrop-blur-sm cursor-pointer hover:shadow-md hover:border-primary/40 transition-all group"
+                      onClick={() => setSection(s.section)}
+                    >
                       <CardContent className="pt-5 pb-4">
                         <div className="flex items-center gap-3">
-                          <div className={`h-10 w-10 rounded-xl ${s.color} flex items-center justify-center shadow-sm`}>
+                          <div className={`h-10 w-10 rounded-xl ${s.color} flex items-center justify-center shadow-sm group-hover:scale-105 transition-transform`}>
                             <s.icon className="h-5 w-5 text-primary-foreground" />
                           </div>
                           <div>
@@ -1122,6 +1128,122 @@ const StudentDashboard = () => {
           {section === "cancellations" && <CancellationBoard />}
 
           {section === "test-swap" && <TestSwapBoard />}
+
+          {/* ═══════════ PAYMENTS & INVOICES ═══════════ */}
+          {section === "payments" && (
+            <div className="space-y-6">
+              <div className="flex items-center justify-between flex-wrap gap-3">
+                <div>
+                  <h2 className="font-display text-xl sm:text-2xl font-bold">Payments & Receipts</h2>
+                  <p className="text-xs text-muted-foreground mt-0.5">
+                    View your complete lesson payment history, VAT invoices, and receipts.
+                  </p>
+                </div>
+                <Button size="sm" className="rounded-xl gap-1.5" onClick={() => setSection("find")}>
+                  <Search className="h-3.5 w-3.5" /> Book a New Lesson
+                </Button>
+              </div>
+
+              {/* Payments KPI Cards */}
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
+                <Card className="rounded-2xl border border-border/70 bg-card p-5 shadow-sm">
+                  <div className="flex items-center gap-3">
+                    <div className="h-10 w-10 rounded-xl bg-emerald-500/10 flex items-center justify-center">
+                      <Wallet className="h-5 w-5 text-emerald-500" />
+                    </div>
+                    <div>
+                      <p className="text-2xl font-bold tracking-tight">£{totalSpent}</p>
+                      <p className="text-[11px] text-muted-foreground uppercase font-medium tracking-wider">Total Investment</p>
+                    </div>
+                  </div>
+                </Card>
+
+                <Card className="rounded-2xl border border-border/70 bg-card p-5 shadow-sm">
+                  <div className="flex items-center gap-3">
+                    <div className="h-10 w-10 rounded-xl bg-primary/10 flex items-center justify-center">
+                      <GraduationCap className="h-5 w-5 text-primary" />
+                    </div>
+                    <div>
+                      <p className="text-2xl font-bold tracking-tight">{completedLessons}</p>
+                      <p className="text-[11px] text-muted-foreground uppercase font-medium tracking-wider">Lessons Paid & Done</p>
+                    </div>
+                  </div>
+                </Card>
+
+                <Card className="rounded-2xl border border-border/70 bg-card p-5 shadow-sm">
+                  <div className="flex items-center gap-3">
+                    <div className="h-10 w-10 rounded-xl bg-blue-500/10 flex items-center justify-center">
+                      <Clock className="h-5 w-5 text-blue-500" />
+                    </div>
+                    <div>
+                      <p className="text-2xl font-bold tracking-tight">
+                        {completedLessons > 0 ? `£${(totalSpent / completedLessons).toFixed(2)}` : "£0.00"}
+                      </p>
+                      <p className="text-[11px] text-muted-foreground uppercase font-medium tracking-wider">Avg Cost / Lesson</p>
+                    </div>
+                  </div>
+                </Card>
+              </div>
+
+              {/* Payment History List */}
+              {completed.length === 0 ? (
+                <EmptyStateView
+                  icon={Wallet}
+                  title="No payment history yet"
+                  description="When you book and complete driving lessons with verified instructors, your invoices and receipts will appear here."
+                  actionLabel="Find an Instructor"
+                  onAction={() => setSection("find")}
+                />
+              ) : (
+                <div className="space-y-3">
+                  <h3 className="font-semibold text-sm flex items-center gap-2">
+                    <Receipt className="h-4 w-4 text-emerald-500" /> Lesson Receipts ({completed.length})
+                  </h3>
+                  <div className="space-y-2">
+                    {completed.map((b) => (
+                      <Card key={b.id} className="rounded-2xl border border-border/60 bg-card hover:shadow-sm transition-all">
+                        <CardContent className="py-4 px-4 sm:px-5">
+                          <div className="flex items-center justify-between flex-wrap gap-4">
+                            <div className="flex items-center gap-3">
+                              <div className="h-11 w-11 rounded-xl bg-emerald-500/10 flex flex-col items-center justify-center shrink-0">
+                                <span className="text-[10px] font-semibold text-emerald-600 leading-none">{format(new Date(b.booking_date), "MMM")}</span>
+                                <span className="text-base font-bold text-emerald-600 leading-none mt-0.5">{format(new Date(b.booking_date), "dd")}</span>
+                              </div>
+                              <div>
+                                <p className="font-semibold text-sm">{b.instructor_name || "Driving Instructor"}</p>
+                                <p className="text-xs text-muted-foreground mt-0.5">
+                                  {format(new Date(b.booking_date), "EEEE d MMMM yyyy")} at {b.booking_time} · {b.duration} hour lesson
+                                </p>
+                              </div>
+                            </div>
+
+                            <div className="flex items-center gap-3">
+                              <div className="text-right">
+                                <p className="font-display font-bold text-base text-foreground">£{b.price}</p>
+                                <Badge variant="success" className="text-[10px]">Paid in Full</Badge>
+                              </div>
+                              <InvoiceGenerator
+                                booking={{
+                                  bookingId: b.id,
+                                  studentName: profile?.full_name || "Student",
+                                  instructorName: b.instructor_name || "Instructor",
+                                  bookingDate: b.booking_date,
+                                  bookingTime: b.booking_time,
+                                  duration: b.duration,
+                                  price: b.price,
+                                  status: b.status,
+                                }}
+                              />
+                            </div>
+                          </div>
+                        </CardContent>
+                      </Card>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
 
           {/* ═══════════ SETTINGS ═══════════ */}
           {section === "settings" && (
