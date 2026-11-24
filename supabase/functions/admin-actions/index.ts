@@ -30,8 +30,8 @@ serve(async (req) => {
       .from("user_roles")
       .select("role")
       .eq("user_id", user.id)
-      .eq("role", "admin")
-      .single();
+      .in("role", ["admin", "super_admin"])
+      .maybeSingle();
     if (!roleData) throw new Error("Unauthorized: admin role required");
 
     const { action, ...params } = await req.json();
