@@ -32,6 +32,15 @@
     --destructive: 0 78% 50%;
     --destructive-foreground: 0 0% 100%;
 
+    --success: 152 69% 40%;
+    --success-foreground: 0 0% 100%;
+
+    --warning: 38 92% 50%;
+    --warning-foreground: 0 0% 100%;
+
+    --info: 210 90% 48%;
+    --info-foreground: 0 0% 100%;
+
     --border: 215 30% 91%;
     --input: 215 30% 91%;
     --ring: 222 76% 17%;
@@ -80,6 +89,12 @@
     --muted-foreground: 215 15% 70%;
     --accent: 208 100% 60%;
     --accent-foreground: 0 0% 100%;
+    --success: 152 65% 45%;
+    --success-foreground: 0 0% 100%;
+    --warning: 38 90% 55%;
+    --warning-foreground: 0 0% 100%;
+    --info: 208 100% 60%;
+    --info-foreground: 0 0% 100%;
     --border: 240 25% 20%;
     --input: 240 25% 20%;
     --ring: 208 100% 55%;
@@ -236,6 +251,12 @@
   .shadow-card { box-shadow: var(--shadow-card); }
   .shadow-card-hover { box-shadow: var(--shadow-card-hover); }
   .shadow-glow { box-shadow: var(--shadow-glow); }
+  .glass-panel {
+    @apply backdrop-blur-md bg-card/80 border border-border/60 shadow-sm;
+  }
+  .card-premium {
+    @apply rounded-2xl border border-border/60 bg-card p-5 sm:p-6 shadow-[0_1px_3px_rgba(0,0,0,0.04)] transition-all duration-300 hover:border-primary/25 hover:shadow-[0_12px_32px_-8px_rgba(10,85,184,0.12)];
+  }
   .bg-gradient-primary { background-image: var(--gradient-primary); }
   .bg-gradient-soft { background-image: var(--gradient-soft); }
   .hero-gradient { background: var(--hero-gradient); }

@@ -24,7 +24,16 @@ const Navbar = () => {
     document.documentElement.classList.remove("dark");
   }, [location.pathname]);
 
-  const dashboardLink = role === "admin" ? "/admin" : role === "instructor" ? "/instructor-dashboard" : "/student-dashboard";
+  const dashboardLink =
+    role === "admin" || role === "super_admin"
+      ? "/admin"
+      : role === "instructor"
+      ? "/instructor-dashboard"
+      : role === "school_owner"
+      ? "/school-dashboard"
+      : role === "parent"
+      ? "/parent-dashboard"
+      : "/student-dashboard";
 
   return (
     <nav className="fixed top-0 left-0 right-0 z-50 glass border-b border-border/40">

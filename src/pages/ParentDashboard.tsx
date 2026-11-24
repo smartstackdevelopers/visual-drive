@@ -3,14 +3,13 @@ import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { useSEO } from "@/hooks/useSEO";
-import { motion, AnimatePresence } from "framer-motion";
 import {
   Users, Calendar, Clock, Car, Award, ShieldCheck, AlertCircle,
   FileText, CheckCircle2, Link2, ExternalLink, RefreshCw, MessageSquare,
   LogOut, Phone, Mail, ChevronRight, UserCheck, ShieldAlert
 } from "lucide-react";
-import Navbar from "@/components/Navbar";
-import Footer from "@/components/Footer";
+import DashboardShell, { DashboardNavItem } from "@/components/dashboard/DashboardShell";
+import PageHeader from "@/components/dashboard/PageHeader";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -20,6 +19,7 @@ import { Separator } from "@/components/ui/separator";
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter,
 } from "@/components/ui/dialog";
+import { LoadingState, EmptyStateView } from "@/components/ui/StatusState";
 import { format } from "date-fns";
 
 interface LinkedStudent {
@@ -56,94 +56,110 @@ interface LessonNote {
   instructor_name?: string;
 }
 
+const navItems: DashboardNavItem[] = [
+  { key: "overview", label: "Learner Overview", icon: Award },
+  { key: "bookings", label: "Lessons & Schedule", icon: Calendar },
+  { key: "notes", label: "Instructor Feedback", icon: FileText },
+  { key: "safeguarding", label: "ICO Safeguarding", icon: ShieldCheck },
+];
+
 const ParentDashboard = () => {
   useSEO({
-    title: "Parent & Guardian Portal | VisualDrive UK",
-    description: "Monitor your teen's driving lessons, track DVSA test readiness, and manage ICO Children's Code consent.",
-    path: "/parent-dashboard",
-    noIndex: true,
+    title: "Parent & Guardian Dashboard | VisualDrive UK",
+    description: "Monitor your learner driver's progress, lesson schedule, and ICO consent safeguards.",
   });
 
   const { user, signOut } = useAuth();
   const { toast } = useToast();
 
+  const [activeTab, setActiveTab] = useState("overview");
   const [loading, setLoading] = useState(true);
   const [students, setStudents] = useState<LinkedStudent[]>([]);
   const [selectedStudent, setSelectedStudent] = useState<LinkedStudent | null>(null);
+
+  // Student specific data
   const [bookings, setBookings] = useState<StudentBooking[]>([]);
   const [lessonNotes, setLessonNotes] = useState<LessonNote[]>([]);
-  const [testScore, setTestScore] = useState<number>(75);
+  const [testScore, setTestScore] = useState<number>(78);
 
-  // Link dialog
+  // Dialogs
   const [linkDialogOpen, setLinkDialogOpen] = useState(false);
   const [inviteCodeInput, setInviteCodeInput] = useState("");
   const [relationshipInput, setRelationshipInput] = useState("Parent");
   const [linkingLoading, setLinkingLoading] = useState(false);
 
-  // Consent revoke dialog
   const [revokeDialogOpen, setRevokeDialogOpen] = useState(false);
   const [revokingLoading, setRevokingLoading] = useState(false);
 
+  // Fetch Parent's linked students
   const fetchParentData = useCallback(async () => {
     if (!user) return;
     setLoading(true);
 
     try {
-      // 1. Fetch links where parent_id = user.id
-      const { data: linkData, error: linkErr } = await supabase
+      const { data: links, error: linksError } = await supabase
         .from("parent_student_links")
         .select(`
           id,
           student_id,
           status,
           consent_granted,
-          consent_granted_at
+          consent_granted_at,
+          parent_relationship
         `)
-        .eq("parent_id", user.id);
+        .eq("parent_id", user.id)
+        .eq("status", "active");
 
-      if (linkErr) throw linkErr;
+      if (linksError) throw linksError;
 
-      if (!linkData || linkData.length === 0) {
+      if (!links || links.length === 0) {
         setStudents([]);
         setSelectedStudent(null);
         setLoading(false);
         return;
       }
 
-      // 2. Fetch profiles of linked students
-      const studentIds = linkData.map((l) => l.student_id);
-      const { data: profileData } = await supabase
+      // Fetch profile info for each linked student
+      const studentIds = links.map((l) => l.student_id);
+      const { data: profiles, error: profilesError } = await supabase
         .from("profiles")
         .select("user_id, full_name, avatar_url, is_minor, parental_consent_status")
         .in("user_id", studentIds);
 
-      const profileMap = new Map((profileData || []).map((p) => [p.user_id, p]));
+      if (profilesError) throw profilesError;
 
-      const combinedStudents: LinkedStudent[] = linkData.map((link) => {
-        const prof = profileMap.get(link.student_id);
+      const profileMap = new Map((profiles || []).map((p) => [p.user_id, p]));
+
+      const mappedStudents: LinkedStudent[] = links.map((l) => {
+        const p = profileMap.get(l.student_id);
         return {
-          link_id: link.id,
-          student_id: link.student_id,
-          full_name: prof?.full_name || "Student Learner",
-          avatar_url: prof?.avatar_url || null,
-          status: link.status,
-          consent_granted: (link as any).consent_granted ?? true,
-          consent_granted_at: (link as any).consent_granted_at ?? null,
-          is_minor: prof?.is_minor ?? true,
-          parental_consent_status: prof?.parental_consent_status ?? "granted",
+          link_id: l.id,
+          student_id: l.student_id,
+          full_name: p?.full_name || "Learner Driver",
+          avatar_url: p?.avatar_url || null,
+          status: l.status,
+          consent_granted: l.consent_granted,
+          consent_granted_at: l.consent_granted_at,
+          is_minor: p?.is_minor || false,
+          parental_consent_status: p?.parental_consent_status || "not_required",
         };
       });
 
-      setStudents(combinedStudents);
-      const current = combinedStudents[0] || null;
-      setSelectedStudent(current);
+      setStudents(mappedStudents);
 
-      if (current) {
-        await loadStudentDetails(current.student_id);
+      if (mappedStudents.length > 0 && !selectedStudent) {
+        setSelectedStudent(mappedStudents[0]);
+        loadStudentDetails(mappedStudents[0].student_id);
+      } else if (selectedStudent) {
+        loadStudentDetails(selectedStudent.student_id);
       }
     } catch (err: any) {
-      console.error("Error loading parent portal:", err);
-      toast({ title: "Failed to load learner data", description: err.message, variant: "destructive" });
+      console.error("Error fetching parent data:", err);
+      toast({
+        title: "Failed to load learner records",
+        description: err.message,
+        variant: "destructive",
+      });
     } finally {
       setLoading(false);
     }
@@ -151,52 +167,48 @@ const ParentDashboard = () => {
 
   const loadStudentDetails = async (studentId: string) => {
     try {
-      // Fetch upcoming bookings for student
-      const { data: bookingData } = await supabase
+      // 1. Fetch upcoming bookings
+      const { data: bookingsData } = await supabase
         .from("bookings")
         .select("id, booking_date, booking_time, duration, price, status, notes, instructor_id")
         .eq("student_id", studentId)
         .order("booking_date", { ascending: false })
         .limit(10);
 
-      // Fetch instructor details for bookings
-      if (bookingData && bookingData.length > 0) {
-        const instructorIds = [...new Set(bookingData.map((b) => b.instructor_id))];
-        const { data: instructorProfiles } = await supabase
+      if (bookingsData && bookingsData.length > 0) {
+        const instIds = Array.from(new Set(bookingsData.map((b) => b.instructor_id)));
+        const { data: instProfiles } = await supabase
           .from("profiles")
-          .select("user_id, full_name, transmission_type, car_type")
-          .in("user_id", instructorIds);
+          .select("user_id, full_name")
+          .in("user_id", instIds);
 
-        const instructorMap = new Map((instructorProfiles || []).map((i) => [i.user_id, i]));
-        const formattedBookings: StudentBooking[] = bookingData.map((b) => {
-          const inst = instructorMap.get(b.instructor_id);
-          return {
+        const instMap = new Map((instProfiles || []).map((ip) => [ip.user_id, ip.full_name]));
+
+        setBookings(
+          bookingsData.map((b) => ({
             ...b,
-            instructor_name: inst?.full_name || "Driving Instructor",
-            transmission: inst?.transmission_type || "Manual",
-            car_type: inst?.car_type || "Dual-Control Hatchback",
-          };
-        });
-        setBookings(formattedBookings);
+            instructor_name: instMap.get(b.instructor_id) || "Assigned Instructor",
+          }))
+        );
       } else {
         setBookings([]);
       }
 
-      // Fetch student lesson notes
+      // 2. Fetch instructor feedback notes
       const { data: notesData } = await supabase
         .from("lesson_notes")
-        .select("id, created_at, notes")
+        .select("id, created_at, notes, rating, instructor_id")
         .eq("student_id", studentId)
         .order("created_at", { ascending: false })
-        .limit(5);
+        .limit(10);
 
-      setLessonNotes((notesData as LessonNote[]) || []);
+      setLessonNotes(notesData || []);
 
-      // Calculate mock/readiness score
+      // 3. Fetch theory readiness score
       const { data: theoryData } = await supabase
         .from("theory_progress")
         .select("score")
-        .eq("user_id", studentId)
+        .eq("student_id", studentId)
         .order("created_at", { ascending: false })
         .limit(1);
 
@@ -220,7 +232,6 @@ const ParentDashboard = () => {
 
     setLinkingLoading(true);
     try {
-      // Call RPC claim_parent_invite
       const { data, error } = await supabase.rpc("claim_parent_invite", {
         _invite_code: inviteCodeInput.trim(),
         _parent_name: user.user_metadata?.full_name || "Parent",
@@ -283,69 +294,97 @@ const ParentDashboard = () => {
     }
   };
 
-  return (
-    <div className="min-h-screen bg-background flex flex-col">
-      <Navbar />
+  const userInitials = (user?.user_metadata?.full_name || user?.email || "Parent")
+    .split(" ")
+    .map((s: string) => s[0])
+    .join("")
+    .slice(0, 2)
+    .toUpperCase();
 
-      <main className="flex-1 py-10 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto w-full">
-        {/* Header Section */}
-        <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-8">
-          <div>
-            <div className="flex items-center gap-2 mb-1">
-              <Badge variant="outline" className="text-primary border-primary/20 bg-primary/5 text-xs font-semibold">
-                <Users className="h-3 w-3 mr-1" /> UK Guardian Portal
+  const nextBooking = bookings.find((b) => b.status === "confirmed");
+
+  return (
+    <DashboardShell
+      brand={{
+        name: "Visual Drive",
+        tagline: "Guardian Portal",
+      }}
+      navItems={navItems}
+      activeKey={activeTab}
+      onNavChange={setActiveTab}
+      user={{
+        name: user?.user_metadata?.full_name || "Parent / Guardian",
+        initials: userInitials,
+        roleLabel: "UK Guardian",
+      }}
+      currentLabel="Guardian Portal"
+      searchPlaceholder="Search lessons or feedback..."
+      topbarExtras={
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={() => setLinkDialogOpen(true)}
+          className="rounded-xl text-xs gap-1.5"
+        >
+          <Link2 className="h-3.5 w-3.5 text-primary" /> Link Learner
+        </Button>
+      }
+      onSignOut={async () => {
+        await signOut();
+      }}
+    >
+      <div className="space-y-6">
+        <PageHeader
+          breadcrumbs={[
+            { label: "Dashboard", href: "/parent-dashboard" },
+            { label: selectedStudent ? selectedStudent.full_name : "Learner Overview" },
+          ]}
+          title={selectedStudent ? `${selectedStudent.full_name}'s Progress` : "Parent & Guardian Dashboard"}
+          description="Safeguarding, lesson tracking, and ICO Children's Code consent management."
+          badge={
+            <div className="flex items-center gap-2">
+              <Badge variant="outline" className="border-primary/20 bg-primary/5 text-primary text-xs">
+                <Users className="h-3 w-3 mr-1" /> UK Guardian
               </Badge>
               <Badge variant="secondary" className="text-xs">
-                ICO Children's Code Compliant
+                ICO Compliant
               </Badge>
             </div>
-            <h1 className="text-3xl font-extrabold tracking-tight text-foreground">Parent & Guardian Dashboard</h1>
-            <p className="text-muted-foreground text-sm mt-1">
-              Safeguarding and tracking your learner driver's journey to a full UK driving licence.
-            </p>
-          </div>
-
-          <div className="flex items-center gap-3">
-            <Button variant="outline" onClick={() => setLinkDialogOpen(true)} className="rounded-xl">
-              <Link2 className="h-4 w-4 mr-2 text-primary" /> Link Another Learner
+          }
+          actions={
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setLinkDialogOpen(true)}
+              className="rounded-xl"
+            >
+              <Link2 className="h-4 w-4 mr-1.5 text-primary" /> Link Another Learner
             </Button>
-            <Button variant="ghost" onClick={() => signOut()} className="rounded-xl text-muted-foreground hover:text-foreground">
-              <LogOut className="h-4 w-4 mr-2" /> Sign Out
-            </Button>
-          </div>
-        </div>
+          }
+        />
 
         {loading ? (
-          <div className="flex flex-col items-center justify-center min-h-[350px] space-y-4">
-            <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-primary" />
-            <p className="text-sm text-muted-foreground">Loading learner records...</p>
-          </div>
+          <LoadingState message="Loading learner driving records..." minHeight="min-h-[300px]" />
         ) : students.length === 0 ? (
-          /* Empty State: No students linked */
-          <Card className="border-dashed border-2 border-border/80 bg-card/50 text-center p-8 sm:p-12 rounded-2xl">
-            <div className="h-16 w-16 bg-primary/10 rounded-2xl flex items-center justify-center mx-auto mb-4 text-primary">
-              <Users className="h-8 w-8" />
-            </div>
-            <h3 className="text-xl font-bold text-foreground">No Learner Connected Yet</h3>
-            <p className="text-sm text-muted-foreground max-w-md mx-auto mt-2 mb-6">
-              Ask your child or student to open their VisualDrive Student Dashboard &rarr; <strong>Parent Access</strong> and share their 8-character invite code with you.
-            </p>
-            <Button onClick={() => setLinkDialogOpen(true)} size="lg" className="rounded-full shadow-lg">
-              <Link2 className="h-4 w-4 mr-2" /> Enter Student Invite Code
-            </Button>
-          </Card>
+          <EmptyStateView
+            icon={<Users className="h-7 w-7" />}
+            title="No Learner Connected Yet"
+            description="Ask your teen or student to open their VisualDrive Student Dashboard, navigate to Parent Access, and share their 8-character invite code."
+            actionLabel="Enter Student Invite Code"
+            onAction={() => setLinkDialogOpen(true)}
+          />
         ) : (
-          <div className="space-y-8">
+          <div className="space-y-6">
             {/* Student Selector (if multiple) */}
             {students.length > 1 && (
               <div className="flex items-center gap-2 overflow-x-auto pb-2">
-                <span className="text-xs font-semibold text-muted-foreground uppercase mr-2">Learner:</span>
+                <span className="text-xs text-muted-foreground font-medium shrink-0">Viewing Learner:</span>
                 {students.map((stu) => (
                   <Button
                     key={stu.student_id}
                     variant={selectedStudent?.student_id === stu.student_id ? "default" : "outline"}
                     size="sm"
-                    className="rounded-full text-xs"
+                    className="rounded-xl text-xs shrink-0"
                     onClick={() => {
                       setSelectedStudent(stu);
                       loadStudentDetails(stu.student_id);
@@ -358,15 +397,15 @@ const ParentDashboard = () => {
             )}
 
             {/* Top Cards: Learner Progress & ICO Safeguarding Banner */}
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
               {/* Card 1: Student Overview */}
-              <Card className="rounded-2xl border-border bg-card shadow-sm">
+              <Card className="rounded-2xl border-border/70 bg-card shadow-sm">
                 <CardHeader className="pb-3">
                   <div className="flex items-center justify-between">
                     <CardTitle className="text-base font-semibold flex items-center gap-2">
                       <Award className="h-4 w-4 text-primary" /> DVSA Test Readiness
                     </CardTitle>
-                    <Badge variant={testScore >= 80 ? "default" : "secondary"} className="text-xs">
+                    <Badge variant={testScore >= 80 ? "success" : "warning"} className="text-xs">
                       {testScore >= 80 ? "Test Ready" : "In Training"}
                     </Badge>
                   </div>
@@ -386,113 +425,107 @@ const ParentDashboard = () => {
               </Card>
 
               {/* Card 2: Upcoming Lesson */}
-              <Card className="rounded-2xl border-border bg-card shadow-sm">
+              <Card className="rounded-2xl border-border/70 bg-card shadow-sm">
                 <CardHeader className="pb-3">
                   <CardTitle className="text-base font-semibold flex items-center gap-2">
-                    <Calendar className="h-4 w-4 text-primary" /> Next Booked Lesson
+                    <Calendar className="h-4 w-4 text-primary" /> Next Lesson
                   </CardTitle>
                 </CardHeader>
                 <CardContent>
-                  {bookings.filter((b) => b.status === "confirmed" || b.status === "pending").length > 0 ? (
-                    (() => {
-                      const next = bookings.filter((b) => b.status === "confirmed" || b.status === "pending")[0];
-                      return (
-                        <div className="space-y-3">
-                          <div className="flex items-center justify-between">
-                            <span className="text-sm font-bold text-foreground">
-                              {format(new Date(next.booking_date), "EEEE, d MMMM")}
-                            </span>
-                            <Badge variant="outline" className="text-[11px] capitalize">
-                              {next.status}
-                            </Badge>
-                          </div>
-                          <div className="text-xs text-muted-foreground space-y-1">
-                            <div className="flex items-center gap-1.5">
-                              <Clock className="h-3.5 w-3.5 text-primary" /> {next.booking_time} ({next.duration} hr lesson)
-                            </div>
-                            <div className="flex items-center gap-1.5">
-                              <Car className="h-3.5 w-3.5 text-primary" /> {next.instructor_name} ({next.transmission})
-                            </div>
-                          </div>
+                  {nextBooking ? (
+                    <div className="space-y-3">
+                      <div>
+                        <div className="text-lg font-bold text-foreground">
+                          {format(new Date(nextBooking.booking_date), "EEEE, dd MMM yyyy")}
                         </div>
-                      );
-                    })()
+                        <div className="flex items-center gap-2 text-xs text-muted-foreground mt-1">
+                          <Clock className="h-3.5 w-3.5" /> {nextBooking.booking_time} ({nextBooking.duration} mins)
+                        </div>
+                      </div>
+                      <div className="text-xs p-2.5 rounded-xl bg-secondary/50 border border-border/60">
+                        <span className="font-semibold text-foreground">Instructor:</span> {nextBooking.instructor_name}
+                      </div>
+                    </div>
                   ) : (
-                    <div className="text-center py-4">
+                    <div className="text-center py-6">
                       <p className="text-xs text-muted-foreground">No upcoming lessons scheduled.</p>
+                      <p className="text-[11px] text-muted-foreground mt-1">
+                        Encourage your learner to book their next slot with their instructor.
+                      </p>
                     </div>
                   )}
                 </CardContent>
               </Card>
 
-              {/* Card 3: ICO Children's Code Consent Status */}
-              <Card className="rounded-2xl border-border bg-card shadow-sm">
+              {/* Card 3: Safeguarding & ICO Status */}
+              <Card className="rounded-2xl border-border/70 bg-card shadow-sm">
                 <CardHeader className="pb-3">
                   <div className="flex items-center justify-between">
                     <CardTitle className="text-base font-semibold flex items-center gap-2">
-                      <ShieldCheck className="h-4 w-4 text-emerald-500" /> ICO Children's Code
+                      <ShieldCheck className="h-4 w-4 text-primary" /> ICO Safeguarding
                     </CardTitle>
-                    <Badge
-                      variant={selectedStudent?.consent_granted ? "default" : "destructive"}
-                      className="text-xs"
-                    >
-                      {selectedStudent?.consent_granted ? "Consent Active" : "Consent Revoked"}
+                    <Badge variant={selectedStudent?.consent_granted ? "success" : "destructive"} className="text-xs">
+                      {selectedStudent?.consent_granted ? "Consent Active" : "Consent Required"}
                     </Badge>
                   </div>
                 </CardHeader>
-                <CardContent className="space-y-3">
+                <CardContent className="space-y-4">
                   <p className="text-xs text-muted-foreground leading-relaxed">
-                    Parental consent is required under UK law for learners aged 17 and under to book lessons and share location telemetry.
+                    UK Data Protection Act 2018 & Age Appropriate Design Code compliance for 17-year-old drivers.
                   </p>
-                  <div className="pt-1 flex items-center justify-between">
-                    <span className="text-[11px] text-muted-foreground">
-                      {selectedStudent?.consent_granted_at
-                        ? `Approved: ${format(new Date(selectedStudent.consent_granted_at), "dd/MM/yyyy")}`
-                        : "Status: Awaiting approval"}
-                    </span>
-                    <Button
-                      variant={selectedStudent?.consent_granted ? "outline" : "default"}
-                      size="sm"
-                      className="h-8 text-xs rounded-xl"
-                      onClick={() => setRevokeDialogOpen(true)}
-                    >
-                      {selectedStudent?.consent_granted ? "Manage Consent" : "Grant Consent"}
-                    </Button>
-                  </div>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setRevokeDialogOpen(true)}
+                    className="w-full text-xs rounded-xl"
+                  >
+                    Manage Legal Consent
+                  </Button>
                 </CardContent>
               </Card>
             </div>
 
-            {/* Detailed Tabs: Bookings & Lesson Feedback */}
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-              {/* Lesson History */}
-              <Card className="rounded-2xl border-border bg-card shadow-sm">
+            {/* Split Content: Recent Lessons & Instructor Notes */}
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+              {/* Recent Bookings */}
+              <Card className="rounded-2xl border-border/70 bg-card shadow-sm">
                 <CardHeader>
                   <CardTitle className="text-base font-bold flex items-center gap-2">
-                    <Calendar className="h-4 w-4 text-primary" /> Lesson Schedule & Payments
+                    <Clock className="h-4 w-4 text-primary" /> Driving Lessons & Schedule
                   </CardTitle>
                   <CardDescription className="text-xs">
-                    All booked driving sessions and payment statuses.
+                    Completed and upcoming drives verified by the instructor.
                   </CardDescription>
                 </CardHeader>
                 <CardContent>
                   {bookings.length === 0 ? (
-                    <p className="text-xs text-muted-foreground text-center py-6">No lesson history recorded yet.</p>
+                    <div className="text-center py-8">
+                      <p className="text-xs text-muted-foreground">No lessons logged yet.</p>
+                    </div>
                   ) : (
-                    <div className="divide-y divide-border/50">
+                    <div className="space-y-3">
                       {bookings.map((booking) => (
-                        <div key={booking.id} className="py-3 flex items-center justify-between">
-                          <div>
-                            <p className="text-sm font-semibold text-foreground">
-                              {format(new Date(booking.booking_date), "MMM d, yyyy")} &bull; {booking.booking_time}
-                            </p>
-                            <p className="text-xs text-muted-foreground mt-0.5">
-                              Instructor: {booking.instructor_name} &bull; £{booking.price}
-                            </p>
+                        <div
+                          key={booking.id}
+                          className="flex items-center justify-between p-3.5 rounded-xl border border-border/60 bg-secondary/30 hover:bg-secondary/60 transition-colors"
+                        >
+                          <div className="min-w-0">
+                            <div className="text-xs font-semibold text-foreground">
+                              {format(new Date(booking.booking_date), "dd MMM yyyy")} at {booking.booking_time}
+                            </div>
+                            <div className="text-[11px] text-muted-foreground mt-0.5 truncate">
+                              Instructor: {booking.instructor_name} · {booking.duration} mins
+                            </div>
                           </div>
                           <Badge
-                            variant={booking.status === "completed" ? "secondary" : "outline"}
-                            className="capitalize text-xs"
+                            variant={
+                              booking.status === "confirmed"
+                                ? "success"
+                                : booking.status === "cancelled"
+                                ? "destructive"
+                                : "secondary"
+                            }
+                            className="text-[10px] capitalize shrink-0"
                           >
                             {booking.status}
                           </Badge>
@@ -504,7 +537,7 @@ const ParentDashboard = () => {
               </Card>
 
               {/* Instructor Notes & Skill Progress */}
-              <Card className="rounded-2xl border-border bg-card shadow-sm">
+              <Card className="rounded-2xl border-border/70 bg-card shadow-sm">
                 <CardHeader>
                   <CardTitle className="text-base font-bold flex items-center gap-2">
                     <FileText className="h-4 w-4 text-primary" /> Instructor Notes & Feedback
@@ -541,7 +574,7 @@ const ParentDashboard = () => {
             </div>
           </div>
         )}
-      </main>
+      </div>
 
       {/* Dialog: Link Another Learner */}
       <Dialog open={linkDialogOpen} onOpenChange={setLinkDialogOpen}>
@@ -562,7 +595,7 @@ const ParentDashboard = () => {
                 placeholder="e.g. A9B2C3D4"
                 value={inviteCodeInput}
                 onChange={(e) => setInviteCodeInput(e.target.value.toUpperCase())}
-                className="font-mono text-center text-lg tracking-widest uppercase"
+                className="font-mono text-center text-lg tracking-widest uppercase rounded-xl"
                 maxLength={10}
                 required
               />
@@ -574,6 +607,7 @@ const ParentDashboard = () => {
                 placeholder="e.g. Mother, Father, Legal Guardian"
                 value={relationshipInput}
                 onChange={(e) => setRelationshipInput(e.target.value)}
+                className="rounded-xl"
                 required
               />
             </div>
@@ -629,9 +663,7 @@ const ParentDashboard = () => {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-
-      <Footer />
-    </div>
+    </DashboardShell>
   );
 };
 
