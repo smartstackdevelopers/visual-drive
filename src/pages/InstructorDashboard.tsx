@@ -46,6 +46,7 @@ import LearningReflections from "@/components/LearningReflections";
 import SchoolMembership from "@/components/SchoolMembership";
 import StripeConnectPayoutsCard from "@/components/StripeConnectPayoutsCard";
 import InstructorVoiceToNotes from "@/components/InstructorVoiceToNotes";
+import UnifiedAIChat from "@/components/UnifiedAIChat";
 import GDPRPrivacyCentre from "@/components/GDPRPrivacyCentre";
 
 interface Booking {
@@ -1398,9 +1399,10 @@ const InstructorDashboard = () => {
           {/* ═══════════ LESSON PLANS ═══════════ */}
           {!isGated && section === "plans" && <LessonPlanManager />}
 
-          {/* ═══════════ LESSON NOTES ═══════════ */}
+          {/* ═══════════ LESSON NOTES & AI ASSISTANT ═══════════ */}
           {!isGated && section === "notes" && (
             <div className="space-y-6">
+              <UnifiedAIChat defaultModule="instructor_assistant" allowedModules={["instructor_assistant", "support_bot", "learner_tutor"]} />
               <InstructorVoiceToNotes students={students.map((s) => ({ user_id: s.userId, full_name: s.name }))} />
               <LessonNotesManager bookings={bookings} />
             </div>

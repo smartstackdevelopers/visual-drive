@@ -1056,7 +1056,235 @@ export interface StructuredLessonNotes {
   learnerParentMessage: string;
 }
 
+export type AiModule =
+  | "learner_tutor"
+  | "instructor_assistant"
+  | "support_bot"
+  | "parent_assistant"
+  | "admin_assistant";
+
+export interface AIChatRequest {
+  prompt: string;
+  module?: AiModule;
+  provider?: "openai" | "anthropic" | "mock";
+  model?: string;
+  conversationId?: string;
+  schoolId?: string;
+  temperature?: number;
+  maxTokens?: number;
+}
+
+export interface AIChatResponse {
+  answer: string;
+  conversationId?: string;
+  provider: string;
+  model: string;
+  promptTokens: number;
+  completionTokens: number;
+  estimatedCostGbp: number;
+  durationMs?: number;
+  disclaimer?: string;
+}
+
+export interface AIConversation {
+  id: string;
+  user_id: string;
+  school_id?: string | null;
+  module: string;
+  title: string;
+  provider: string;
+  model_name: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface AIMessage {
+  id: string;
+  conversation_id: string;
+  role: "system" | "user" | "assistant";
+  content: string;
+  prompt_tokens?: number;
+  completion_tokens?: number;
+  created_at: string;
+}
+
 export const aiApi = {
+  /**
+   * Central AI chat completion with provider switching and role guardrails
+   */
+  async chat(params: AIChatRequest): Promise<ApiResponse<AIChatResponse>> {
+    try {
+      const { data, error } = await supabase.functions.invoke("central-ai", {
+        body: params,
+      });
+      if (error) throw error;
+      return { data: data as AIChatResponse, error: null, success: true };
+    } catch (err) {
+      return { data: null, error: normalizeApiError(err), success: false };
+    }
+  },
+
+  /**
+   * Central AI streaming chat response over Server-Sent Events (SSE)
+   */
+  async chatStream(
+    params: AIChatRequest,
+    callbacks: {
+      onChunk: (text: string) => void;
+      onDone?: (meta: { conversationId?: string; promptTokens?: number; completionTokens?: number; estimatedCostGbp?: number }) => void;
+      onError?: (err: Error) => void;
+      signal?: AbortSignal;
+    }
+  ): Promise<void> {
+    try {
+      const { data: session } = await supabase.auth.getSession();
+      const token = session?.session?.access_token;
+      const projectId = import.meta.env.VITE_SUPABASE_PROJECT_ID;
+      const edgeFunctionUrl = `https://${projectId}.supabase.co/functions/v1/central-ai?stream=true`;
+
+      const response = await fetch(edgeFunctionUrl, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token || ""}`,
+        },
+        body: JSON.stringify({ ...params, action: "chat-stream" }),
+        signal: callbacks.signal,
+      });
+
+      if (!response.ok) {
+        const errText = await response.text();
+        throw new Error(`AI Streaming error (${response.status}): ${errText}`);
+      }
+
+      const reader = response.body?.getReader();
+      if (!reader) throw new Error("Response body is not readable");
+
+      const decoder = new TextDecoder();
+      let buffer = "";
+
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+
+        buffer += decoder.decode(value, { stream: true });
+        const lines = buffer.split("\n\n");
+        buffer = lines.pop() || "";
+
+        for (const line of lines) {
+          const trimmed = line.trim();
+          if (trimmed.startsWith("data: ")) {
+            try {
+              const parsed = JSON.parse(trimmed.slice(6));
+              if (parsed.chunk) {
+                callbacks.onChunk(parsed.chunk);
+              }
+              if (parsed.done) {
+                callbacks.onDone?.(parsed);
+              }
+              if (parsed.error) {
+                callbacks.onError?.(new Error(parsed.error));
+              }
+            } catch {
+              // ignore partial lines
+            }
+          }
+        }
+      }
+    } catch (err: any) {
+      if (err.name === "AbortError") {
+        return; // user aborted intentionally
+      }
+      callbacks.onError?.(err);
+    }
+  },
+
+  /**
+   * Get all conversations for a user
+   */
+  async getConversations(module?: string): Promise<ApiResponse<AIConversation[]>> {
+    try {
+      let query = supabase
+        .from("ai_conversations")
+        .select("*")
+        .order("updated_at", { ascending: false });
+
+      if (module) {
+        query = query.eq("module", module);
+      }
+
+      const { data, error } = await query;
+      if (error) throw error;
+      return { data: (data || []) as AIConversation[], error: null, success: true };
+    } catch (err) {
+      return { data: null, error: normalizeApiError(err), success: false };
+    }
+  },
+
+  /**
+   * Get messages for a given conversation
+   */
+  async getConversationMessages(conversationId: string): Promise<ApiResponse<AIMessage[]>> {
+    try {
+      const { data, error } = await supabase
+        .from("ai_conversation_messages")
+        .select("*")
+        .eq("conversation_id", conversationId)
+        .order("created_at", { ascending: true });
+
+      if (error) throw error;
+      return { data: (data || []) as AIMessage[], error: null, success: true };
+    } catch (err) {
+      return { data: null, error: normalizeApiError(err), success: false };
+    }
+  },
+
+  /**
+   * Delete a conversation and its messages
+   */
+  async deleteConversation(conversationId: string): Promise<ApiResponse<void>> {
+    try {
+      const { error } = await supabase
+        .from("ai_conversations")
+        .delete()
+        .eq("id", conversationId);
+      if (error) throw error;
+      return { data: null, error: null, success: true };
+    } catch (err) {
+      return { data: null, error: normalizeApiError(err), success: false };
+    }
+  },
+
+  /**
+   * Get user token usage statistics and estimated costs
+   */
+  async getUsageStats(): Promise<ApiResponse<{ totalTokens: number; totalCostGbp: number; logs: any[] }>> {
+    try {
+      const { data, error } = await supabase.functions.invoke("central-ai", {
+        body: { action: "get-usage" },
+      });
+      if (error) throw error;
+      return { data, error: null, success: true };
+    } catch (err) {
+      return { data: null, error: normalizeApiError(err), success: false };
+    }
+  },
+
+  /**
+   * Test connection to OpenAI or Anthropic provider
+   */
+  async testProvider(provider: "openai" | "anthropic"): Promise<ApiResponse<{ success: boolean; message?: string }>> {
+    try {
+      const { data, error } = await supabase.functions.invoke("central-ai", {
+        body: { action: "test-connection", provider },
+      });
+      if (error) throw error;
+      return { data, error: null, success: true };
+    } catch (err) {
+      return { data: null, error: normalizeApiError(err), success: false };
+    }
+  },
+
   async askHighwayCodeTutor(params: AITutorRequest): Promise<ApiResponse<AITutorResponse>> {
     try {
       const { data, error } = await supabase.functions.invoke("ai-highway-code-tutor", {

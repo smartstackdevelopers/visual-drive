@@ -28,6 +28,7 @@ import DisputeDialog from "@/components/DisputeDialog";
 import InvoiceGenerator from "@/components/InvoiceGenerator";
 import ReviewDialog from "@/components/ReviewDialog";
 import StudentTheorySection from "@/components/StudentTheorySection";
+import UnifiedAIChat from "@/components/UnifiedAIChat";
 import DashboardCalendar from "@/components/DashboardCalendar";
 import ChatInterface from "@/components/ChatInterface";
 import TestSlotAlerts from "@/components/TestSlotAlerts";
@@ -698,8 +699,13 @@ const StudentDashboard = () => {
             </div>
           )}
 
-          {/* ═══════════ THEORY ═══════════ */}
-          {section === "theory" && <StudentTheorySection />}
+          {/* ═══════════ THEORY & AI TUTOR ═══════════ */}
+          {section === "theory" && (
+            <div className="space-y-6">
+              <UnifiedAIChat defaultModule="learner_tutor" allowedModules={["learner_tutor", "support_bot"]} />
+              <StudentTheorySection />
+            </div>
+          )}
 
           {/* ═══════════ BOOKINGS ═══════════ */}
           {section === "bookings" && (

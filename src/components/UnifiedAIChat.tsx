@@ -1,0 +1,515 @@
+import { useState, useRef, useEffect } from "react";
+import {
+  Brain, Send, Sparkles, RefreshCw, Square, MessageSquare, Plus, Trash2,
+  ChevronDown, ShieldAlert, CheckCircle2, User, Bot, HelpCircle,
+  GraduationCap, Briefcase, HeartHandshake, Shield, Settings2, Coins
+} from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Badge } from "@/components/ui/badge";
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import {
+  Select, SelectContent, SelectItem, SelectTrigger, SelectValue
+} from "@/components/ui/select";
+import { useAuth } from "@/contexts/AuthContext";
+import { useToast } from "@/hooks/use-toast";
+import { aiApi, type AiModule, type AIConversation } from "@/lib/api-client";
+
+interface Message {
+  id: string;
+  sender: "user" | "ai";
+  text: string;
+  timestamp: string;
+  tokens?: number;
+  costGbp?: number;
+}
+
+interface Props {
+  defaultModule?: AiModule;
+  allowedModules?: AiModule[];
+  schoolId?: string;
+}
+
+const MODULE_META: Record<AiModule, { label: string; icon: any; placeholder: string; prompts: string[] }> = {
+  learner_tutor: {
+    label: "Learner Theory Tutor",
+    icon: GraduationCap,
+    placeholder: "Ask about Highway Code rules, road signs, or stopping distances...",
+    prompts: [
+      "Stopping distances at 30, 50, and 70 mph",
+      "Explain rules for indicating on roundabouts",
+      "Give me a mock theory test question",
+      "What are the DVSA show me tell me questions?",
+    ],
+  },
+  instructor_assistant: {
+    label: "Instructor Assistant",
+    icon: Briefcase,
+    placeholder: "Draft lesson notes, pupil progress reports, or mock test feedback...",
+    prompts: [
+      "Generate structured lesson notes for roundabout practice",
+      "Draft encouraging parent update for today's lesson",
+      "Formulate remedial exercises for poor clutch control",
+      "Explain serious vs minor faults for reverse parking",
+    ],
+  },
+  support_bot: {
+    label: "Platform Support",
+    icon: HelpCircle,
+    placeholder: "Ask about lesson bookings, cancellations, or Stripe payments...",
+    prompts: [
+      "What is the lesson cancellation and refund policy?",
+      "How do I reschedule a driving lesson?",
+      "How do instructor Stripe payouts work?",
+      "How do I find automatic instructors near me?",
+    ],
+  },
+  parent_assistant: {
+    label: "Parent Driving Guide",
+    icon: HeartHandshake,
+    placeholder: "Ask about your child's driving progress and safe private practice...",
+    prompts: [
+      "Tips for accompanying private practice safely",
+      "What are the main causes of test failure to watch out for?",
+      "How many total hours of driving lessons are recommended?",
+      "How does VisualDrive track test readiness scores?",
+    ],
+  },
+  admin_assistant: {
+    label: "Admin Intelligence",
+    icon: Shield,
+    placeholder: "Query platform token usage, school analytics, and revenue...",
+    prompts: [
+      "Summarize platform token consumption today",
+      "Show active instructor verification compliance",
+      "What are our top performing teaching postcodes?",
+    ],
+  },
+};
+
+export const UnifiedAIChat = ({
+  defaultModule = "learner_tutor",
+  allowedModules = ["learner_tutor", "instructor_assistant", "support_bot", "parent_assistant", "admin_assistant"],
+  schoolId,
+}: Props) => {
+  const { user } = useAuth();
+  const { toast } = useToast();
+
+  const [activeModule, setActiveModule] = useState<AiModule>(defaultModule);
+  const [provider, setProvider] = useState<"openai" | "anthropic" | "mock">("openai");
+  const [conversations, setConversations] = useState<AIConversation[]>([]);
+  const [activeConversationId, setActiveConversationId] = useState<string | null>(null);
+
+  const [messages, setMessages] = useState<Message[]>([
+    {
+      id: "initial",
+      sender: "ai",
+      text: "Hello! I am your VisualDrive AI Assistant. Select a module or ask me any question below.",
+      timestamp: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+    },
+  ]);
+
+  const [input, setInput] = useState("");
+  const [isGenerating, setIsGenerating] = useState(false);
+  const [usageStats, setUsageStats] = useState<{ totalTokens: number; totalCostGbp: number } | null>(null);
+
+  const abortControllerRef = useRef<AbortController | null>(null);
+  const messagesEndRef = useRef<HTMLDivElement>(null);
+
+  const scrollToBottom = () => {
+    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+  };
+
+  useEffect(() => {
+    scrollToBottom();
+  }, [messages]);
+
+  // Load conversation history and usage stats
+  useEffect(() => {
+    if (!user) return;
+    void (async () => {
+      const convRes = await aiApi.getConversations(activeModule);
+      if (convRes.success && convRes.data) {
+        setConversations(convRes.data);
+      }
+      const usageRes = await aiApi.getUsageStats();
+      if (usageRes.success && usageRes.data) {
+        setUsageStats({
+          totalTokens: usageRes.data.totalTokens || 0,
+          totalCostGbp: usageRes.data.totalCostGbp || 0,
+        });
+      }
+    })();
+  }, [user, activeModule]);
+
+  // Load messages when selecting a previous conversation
+  const handleSelectConversation = async (convId: string) => {
+    setActiveConversationId(convId);
+    const res = await aiApi.getConversationMessages(convId);
+    if (res.success && res.data) {
+      const formatted: Message[] = res.data.map((m) => ({
+        id: m.id,
+        sender: m.role === "assistant" ? "ai" : "user",
+        text: m.content,
+        timestamp: new Date(m.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+        tokens: (m.prompt_tokens || 0) + (m.completion_tokens || 0),
+      }));
+      setMessages(formatted.length > 0 ? formatted : messages);
+    }
+  };
+
+  const handleNewChat = () => {
+    setActiveConversationId(null);
+    setMessages([
+      {
+        id: `initial-${Date.now()}`,
+        sender: "ai",
+        text: `Starting new conversation in ${MODULE_META[activeModule].label}. How can I assist you?`,
+        timestamp: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+      },
+    ]);
+  };
+
+  const handleStopGeneration = () => {
+    if (abortControllerRef.current) {
+      abortControllerRef.current.abort();
+      abortControllerRef.current = null;
+      setIsGenerating(false);
+      toast({ title: "Generation Stopped", description: "Response generation was cancelled." });
+    }
+  };
+
+  const handleSend = async (textToSend?: string) => {
+    const prompt = (textToSend || input).trim();
+    if (!prompt || isGenerating) return;
+
+    const userMessage: Message = {
+      id: `user-${Date.now()}`,
+      sender: "user",
+      text: prompt,
+      timestamp: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+    };
+
+    setMessages((prev) => [...prev, userMessage]);
+    if (!textToSend) setInput("");
+    setIsGenerating(true);
+
+    const aiMessageId = `ai-${Date.now()}`;
+    const initialAiMessage: Message = {
+      id: aiMessageId,
+      sender: "ai",
+      text: "",
+      timestamp: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+    };
+
+    setMessages((prev) => [...prev, initialAiMessage]);
+
+    const controller = new AbortController();
+    abortControllerRef.current = controller;
+
+    try {
+      // First attempt streaming
+      await aiApi.chatStream(
+        {
+          prompt,
+          module: activeModule,
+          provider,
+          conversationId: activeConversationId || undefined,
+          schoolId,
+        },
+        {
+          signal: controller.signal,
+          onChunk: (chunk) => {
+            setMessages((prev) =>
+              prev.map((m) => (m.id === aiMessageId ? { ...m, text: m.text + chunk } : m))
+            );
+          },
+          onDone: (meta) => {
+            if (meta.conversationId && !activeConversationId) {
+              setActiveConversationId(meta.conversationId);
+            }
+            if (meta.estimatedCostGbp) {
+              setMessages((prev) =>
+                prev.map((m) =>
+                  m.id === aiMessageId
+                    ? {
+                        ...m,
+                        tokens: (meta.promptTokens || 0) + (meta.completionTokens || 0),
+                        costGbp: meta.estimatedCostGbp,
+                      }
+                    : m
+                )
+              );
+            }
+            setIsGenerating(false);
+            abortControllerRef.current = null;
+          },
+          onError: async (streamErr) => {
+            console.warn("Stream error, falling back to standard chat:", streamErr);
+            // Fallback to non-streaming chat
+            const fallbackRes = await aiApi.chat({
+              prompt,
+              module: activeModule,
+              provider,
+              conversationId: activeConversationId || undefined,
+              schoolId,
+            });
+
+            if (fallbackRes.success && fallbackRes.data) {
+              setMessages((prev) =>
+                prev.map((m) =>
+                  m.id === aiMessageId
+                    ? {
+                        ...m,
+                        text: fallbackRes.data?.answer || "No response received",
+                        tokens: (fallbackRes.data?.promptTokens || 0) + (fallbackRes.data?.completionTokens || 0),
+                        costGbp: fallbackRes.data?.estimatedCostGbp,
+                      }
+                    : m
+                )
+              );
+              if (fallbackRes.data.conversationId && !activeConversationId) {
+                setActiveConversationId(fallbackRes.data.conversationId);
+              }
+            } else {
+              throw new Error(fallbackRes.error?.message || "AI service unavailable");
+            }
+            setIsGenerating(false);
+            abortControllerRef.current = null;
+          },
+        }
+      );
+    } catch (err: any) {
+      if (err.name !== "AbortError") {
+        setMessages((prev) =>
+          prev.map((m) =>
+            m.id === aiMessageId
+              ? {
+                  ...m,
+                  text: `An error occurred: ${err.message || "Could not complete request"}. Please try again.`,
+                }
+              : m
+          )
+        );
+      }
+      setIsGenerating(false);
+      abortControllerRef.current = null;
+    }
+  };
+
+  const handleRetry = () => {
+    const lastUserMsg = [...messages].reverse().find((m) => m.sender === "user");
+    if (lastUserMsg) {
+      handleSend(lastUserMsg.text);
+    }
+  };
+
+  const meta = MODULE_META[activeModule];
+  const IconComponent = meta.icon;
+
+  return (
+    <Card className="border-border/60 shadow-sm flex flex-col h-[700px] max-w-4xl mx-auto">
+      {/* Header with Module & Provider Selector */}
+      <CardHeader className="py-3 px-4 border-b border-border/50 bg-secondary/20">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5">
+            <div className="h-8 w-8 rounded-lg bg-primary/10 flex items-center justify-center text-primary">
+              <IconComponent className="h-4 w-4" />
+            </div>
+            <div>
+              <div className="flex items-center gap-2">
+                <CardTitle className="text-sm font-semibold">{meta.label}</CardTitle>
+                <Badge variant="secondary" className="text-[10px] py-0 px-1.5 capitalize">
+                  {provider}
+                </Badge>
+              </div>
+              <CardDescription className="text-[11px]">
+                Powered by VisualDrive 2.0 Central AI Layer
+              </CardDescription>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2">
+            {/* Module Picker */}
+            <Select
+              value={activeModule}
+              onValueChange={(val) => {
+                setActiveModule(val as AiModule);
+                handleNewChat();
+              }}
+            >
+              <SelectTrigger className="h-8 text-xs w-[170px]">
+                <SelectValue placeholder="Select Module" />
+              </SelectTrigger>
+              <SelectContent>
+                {allowedModules.map((m) => {
+                  const mMeta = MODULE_META[m];
+                  return (
+                    <SelectItem key={m} value={m} className="text-xs">
+                      {mMeta.label}
+                    </SelectItem>
+                  );
+                })}
+              </SelectContent>
+            </Select>
+
+            {/* Provider Picker */}
+            <Select
+              value={provider}
+              onValueChange={(val: any) => setProvider(val)}
+            >
+              <SelectTrigger className="h-8 text-xs w-[110px]">
+                <SelectValue placeholder="Provider" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="openai" className="text-xs">OpenAI</SelectItem>
+                <SelectItem value="anthropic" className="text-xs">Anthropic</SelectItem>
+                <SelectItem value="mock" className="text-xs">Offline / Mock</SelectItem>
+              </SelectContent>
+            </Select>
+
+            <Button
+              variant="outline"
+              size="sm"
+              className="h-8 px-2 text-xs"
+              onClick={handleNewChat}
+              title="New Conversation"
+            >
+              <Plus className="h-3.5 w-3.5 mr-1" />
+              New
+            </Button>
+          </div>
+        </div>
+      </CardHeader>
+
+      {/* Messages Stream Area */}
+      <CardContent className="flex-1 overflow-y-auto p-4 space-y-3.5 bg-background/50">
+        {messages.map((m) => (
+          <div
+            key={m.id}
+            className={`flex gap-2.5 max-w-[85%] ${
+              m.sender === "user" ? "ml-auto flex-row-reverse" : "mr-auto"
+            }`}
+          >
+            <div
+              className={`h-7 w-7 rounded-full flex items-center justify-center shrink-0 text-xs ${
+                m.sender === "user"
+                  ? "bg-primary text-primary-foreground"
+                  : "bg-secondary text-foreground border border-border/60"
+              }`}
+            >
+              {m.sender === "user" ? <User className="h-3.5 w-3.5" /> : <Bot className="h-3.5 w-3.5 text-primary" />}
+            </div>
+
+            <div className="space-y-1">
+              <div
+                className={`p-3 rounded-xl text-xs leading-relaxed whitespace-pre-wrap ${
+                  m.sender === "user"
+                    ? "bg-primary text-primary-foreground rounded-tr-none"
+                    : "bg-card border border-border/60 text-foreground rounded-tl-none shadow-sm"
+                }`}
+              >
+                {m.text || (
+                  <span className="flex items-center gap-1.5 text-muted-foreground animate-pulse">
+                    <Sparkles className="h-3 w-3" /> Thinking...
+                  </span>
+                )}
+              </div>
+
+              <div
+                className={`flex items-center gap-2 text-[10px] text-muted-foreground px-1 ${
+                  m.sender === "user" ? "justify-end" : "justify-start"
+                }`}
+              >
+                <span>{m.timestamp}</span>
+                {m.tokens ? <span>• {m.tokens} tokens</span> : null}
+                {m.costGbp ? <span>• £{m.costGbp.toFixed(4)}</span> : null}
+              </div>
+            </div>
+          </div>
+        ))}
+        <div ref={messagesEndRef} />
+      </CardContent>
+
+      {/* Quick Prompts Bar */}
+      <div className="px-4 py-2 border-t border-border/40 bg-secondary/10 flex items-center gap-1.5 overflow-x-auto text-xs no-scrollbar">
+        <span className="text-[11px] font-medium text-muted-foreground shrink-0">Suggestions:</span>
+        {meta.prompts.map((p, idx) => (
+          <button
+            key={idx}
+            disabled={isGenerating}
+            onClick={() => handleSend(p)}
+            className="text-[11px] shrink-0 bg-background hover:bg-secondary/80 border border-border/60 px-2.5 py-1 rounded-full text-foreground/80 hover:text-foreground transition-colors disabled:opacity-50"
+          >
+            {p}
+          </button>
+        ))}
+      </div>
+
+      {/* Input & Control Footer */}
+      <div className="p-3 border-t border-border/60 bg-card">
+        <div className="flex gap-2 items-center">
+          <Input
+            value={input}
+            disabled={isGenerating}
+            onChange={(e) => setInput(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" && !e.shiftKey) {
+                e.preventDefault();
+                handleSend();
+              }
+            }}
+            placeholder={meta.placeholder}
+            className="text-xs h-9 bg-background"
+          />
+
+          {isGenerating ? (
+            <Button
+              size="sm"
+              variant="destructive"
+              className="h-9 px-3 text-xs gap-1"
+              onClick={handleStopGeneration}
+            >
+              <Square className="h-3.5 w-3.5 fill-current" />
+              Stop
+            </Button>
+          ) : (
+            <Button
+              size="sm"
+              className="h-9 px-3 text-xs gap-1"
+              disabled={!input.trim()}
+              onClick={() => handleSend()}
+            >
+              <Send className="h-3.5 w-3.5" />
+              Send
+            </Button>
+          )}
+
+          <Button
+            size="sm"
+            variant="ghost"
+            className="h-9 px-2 text-xs text-muted-foreground"
+            onClick={handleRetry}
+            disabled={isGenerating || messages.length <= 1}
+            title="Retry last response"
+          >
+            <RefreshCw className="h-3.5 w-3.5" />
+          </Button>
+        </div>
+
+        {/* Footer Notice & Cost Tracker */}
+        <div className="flex items-center justify-between text-[10px] text-muted-foreground mt-2 px-1">
+          <span>Official DVSA Highway Code & Platform Knowledge Base. Independent Provider Adapter.</span>
+          {usageStats && (
+            <span className="font-mono flex items-center gap-1">
+              <Coins className="h-3 w-3 text-amber-500" />
+              Today: {usageStats.totalTokens} tokens (~£{usageStats.totalCostGbp})
+            </span>
+          )}
+        </div>
+      </div>
+    </Card>
+  );
+};
+
+export default UnifiedAIChat;
