@@ -1285,6 +1285,81 @@ export const aiApi = {
     }
   },
 
+  /**
+   * Generate personalized 7-14 day study plan based on learner's actual scores and weak areas
+   */
+  async generateStudyPlan(learnerId?: string): Promise<ApiResponse<any>> {
+    try {
+      const { data, error } = await supabase.functions.invoke("central-ai", {
+        body: { action: "generate-study-plan", learnerId },
+      });
+      if (error) throw error;
+      return { data, error: null, success: true };
+    } catch (err) {
+      return { data: null, error: normalizeApiError(err), success: false };
+    }
+  },
+
+  /**
+   * Explain an incorrect mock test answer using official Highway Code rules
+   */
+  async explainMistake(params: {
+    questionId: number;
+    questionText: string;
+    chosenOption: string;
+    correctOption: string;
+    topic: string;
+    schoolId?: string;
+  }): Promise<ApiResponse<{ explanation: string; ruleReference: string; sourceContext: string }>> {
+    try {
+      const { data, error } = await supabase.functions.invoke("central-ai", {
+        body: { action: "explain-mistake", ...params },
+      });
+      if (error) throw error;
+      return { data, error: null, success: true };
+    } catch (err) {
+      return { data: null, error: normalizeApiError(err), success: false };
+    }
+  },
+
+  /**
+   * AI Instructor Assistant for drafting lesson summaries and homework (requires approval)
+   */
+  async instructorAssist(params: {
+    instructorAction: "draft-lesson-summary" | "suggest-lesson-plan" | "draft-homework";
+    studentName: string;
+    notes?: string;
+    lessonNumber?: number;
+  }): Promise<ApiResponse<{ draft: string; status: string; approved: boolean; requiresInstructorApproval: boolean }>> {
+    try {
+      const { data, error } = await supabase.functions.invoke("central-ai", {
+        body: { action: "instructor-assist", ...params },
+      });
+      if (error) throw error;
+      return { data, error: null, success: true };
+    } catch (err) {
+      return { data: null, error: normalizeApiError(err), success: false };
+    }
+  },
+
+  /**
+   * Search RAG Knowledge Base directly
+   */
+  async searchKnowledgeBase(query: string, category?: string, schoolId?: string, limit = 5): Promise<ApiResponse<any[]>> {
+    try {
+      const { data, error } = await supabase.rpc("search_knowledge_base", {
+        p_query: query,
+        p_category: category || null,
+        p_school_id: schoolId || null,
+        p_limit: limit,
+      });
+      if (error) throw error;
+      return { data: data || [], error: null, success: true };
+    } catch (err) {
+      return { data: null, error: normalizeApiError(err), success: false };
+    }
+  },
+
   async askHighwayCodeTutor(params: AITutorRequest): Promise<ApiResponse<AITutorResponse>> {
     try {
       const { data, error } = await supabase.functions.invoke("ai-highway-code-tutor", {

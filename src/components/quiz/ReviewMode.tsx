@@ -1,11 +1,12 @@
 import { useState, useMemo } from "react";
 import { motion } from "framer-motion";
-import { RotateCw, ArrowLeft, CheckCircle, XCircle, Brain } from "lucide-react";
+import { RotateCw, ArrowLeft, CheckCircle, XCircle, Brain, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import RoadSign from "@/components/RoadSign";
 import { ALL_QUESTIONS, type TheoryQuestion } from "@/data/theory-questions";
+import { aiApi } from "@/lib/api-client";
 
 interface ReviewModeProps {
   dueQuestionIds: number[];
@@ -24,6 +25,29 @@ const ReviewMode = ({ dueQuestionIds, onBack, onAnswer, onComplete }: ReviewMode
   const [currentQ, setCurrentQ] = useState(0);
   const [selected, setSelected] = useState<number | null>(null);
   const [showResult, setShowResult] = useState(false);
+  const [aiExplanation, setAiExplanation] = useState<string | null>(null);
+  const [loadingAi, setLoadingAi] = useState(false);
+
+  const handleAskAi = async () => {
+    if (!q || selected === null) return;
+    setLoadingAi(true);
+    try {
+      const res = await aiApi.explainMistake({
+        questionId: q.id,
+        questionText: q.question,
+        chosenOption: q.options[selected] || "Unselected",
+        correctOption: q.options[q.correct] || "",
+        topic: q.topic || "Theory",
+      });
+      if (res.success && res.data?.explanation) {
+        setAiExplanation(res.data.explanation);
+      }
+    } catch (err: any) {
+      setAiExplanation("Could not reach AI Highway Code tutor right now. Please refer to the standard explanation above.");
+    } finally {
+      setLoadingAi(false);
+    }
+  };
 
   if (questions.length === 0) {
     return (
@@ -56,6 +80,7 @@ const ReviewMode = ({ dueQuestionIds, onBack, onAnswer, onComplete }: ReviewMode
       setCurrentQ(currentQ + 1);
       setSelected(null);
       setShowResult(false);
+      setAiExplanation(null);
     } else {
       onComplete();
     }
@@ -103,8 +128,35 @@ const ReviewMode = ({ dueQuestionIds, onBack, onAnswer, onComplete }: ReviewMode
             })}
           </div>
           {showResult && (
-            <div className="rounded-lg bg-secondary/60 p-3 text-sm text-muted-foreground">
-              <span className="font-semibold text-foreground">Explanation: </span>{q.explanation}
+            <div className="space-y-3">
+              <div className="rounded-lg bg-secondary/60 p-3 text-sm text-muted-foreground">
+                <span className="font-semibold text-foreground">Explanation: </span>{q.explanation}
+              </div>
+
+              {selected !== q.correct && (
+                <div className="pt-1">
+                  {!aiExplanation ? (
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      className="text-xs gap-1.5 h-8 text-primary border-primary/40 hover:bg-primary/10"
+                      disabled={loadingAi}
+                      onClick={handleAskAi}
+                    >
+                      <Brain className="h-3.5 w-3.5" />
+                      {loadingAi ? "Consulting AI Highway Code..." : "💡 Ask AI Tutor Why I Was Wrong"}
+                    </Button>
+                  ) : (
+                    <div className="p-3.5 rounded-lg border border-primary/30 bg-primary/5 space-y-2 text-xs">
+                      <div className="flex items-center gap-1.5 font-semibold text-primary">
+                        <Sparkles className="h-3.5 w-3.5" />
+                        AI Highway Code Breakdown
+                      </div>
+                      <p className="text-foreground leading-relaxed whitespace-pre-wrap">{aiExplanation}</p>
+                    </div>
+                  )}
+                </div>
+              )}
             </div>
           )}
         </CardContent>

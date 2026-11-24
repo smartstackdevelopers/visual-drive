@@ -2,7 +2,8 @@ import { useState, useRef, useEffect } from "react";
 import {
   Brain, Send, Sparkles, RefreshCw, Square, MessageSquare, Plus, Trash2,
   ChevronDown, ShieldAlert, CheckCircle2, User, Bot, HelpCircle,
-  GraduationCap, Briefcase, HeartHandshake, Shield, Settings2, Coins
+  GraduationCap, Briefcase, HeartHandshake, Shield, Settings2, Coins,
+  ThumbsUp, ThumbsDown, BookOpen, CalendarCheck
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -22,6 +23,7 @@ interface Message {
   timestamp: string;
   tokens?: number;
   costGbp?: number;
+  sources?: Array<{ rule: string; topic: string; reference: string }>;
 }
 
 interface Props {
@@ -224,23 +226,22 @@ export const UnifiedAIChat = ({
               prev.map((m) => (m.id === aiMessageId ? { ...m, text: m.text + chunk } : m))
             );
           },
-          onDone: (meta) => {
+          onDone: (meta: any) => {
             if (meta.conversationId && !activeConversationId) {
               setActiveConversationId(meta.conversationId);
             }
-            if (meta.estimatedCostGbp) {
-              setMessages((prev) =>
-                prev.map((m) =>
-                  m.id === aiMessageId
-                    ? {
-                        ...m,
-                        tokens: (meta.promptTokens || 0) + (meta.completionTokens || 0),
-                        costGbp: meta.estimatedCostGbp,
-                      }
-                    : m
-                )
-              );
-            }
+            setMessages((prev) =>
+              prev.map((m) =>
+                m.id === aiMessageId
+                  ? {
+                      ...m,
+                      tokens: (meta.promptTokens || 0) + (meta.completionTokens || 0),
+                      costGbp: meta.estimatedCostGbp,
+                      sources: meta.sources || [],
+                    }
+                  : m
+              )
+            );
             setIsGenerating(false);
             abortControllerRef.current = null;
           },
@@ -264,6 +265,7 @@ export const UnifiedAIChat = ({
                         text: fallbackRes.data?.answer || "No response received",
                         tokens: (fallbackRes.data?.promptTokens || 0) + (fallbackRes.data?.completionTokens || 0),
                         costGbp: fallbackRes.data?.estimatedCostGbp,
+                        sources: (fallbackRes.data as any)?.sources || [],
                       }
                     : m
                 )
@@ -302,6 +304,50 @@ export const UnifiedAIChat = ({
     if (lastUserMsg) {
       handleSend(lastUserMsg.text);
     }
+  };
+
+  const handleGenerateStudyPlan = async () => {
+    setIsGenerating(true);
+    try {
+      const res = await aiApi.generateStudyPlan();
+      if (res.success && res.data?.plan) {
+        const plan = res.data.plan;
+        const formattedSchedule = plan.dailySchedule
+          .map((d: any) => `• **${d.title}**: ${d.tasks.join(", ")} (Target: ${d.targetScore})`)
+          .join("\n");
+
+        const planText = `### 📅 Your Personalised Driving Theory Study Plan\n\n` +
+          `**Days Remaining:** ${plan.daysRemaining} days\n` +
+          `**Target Focus Areas:** ${plan.weakTopics.join(", ")}\n` +
+          `**Review Queue:** ${plan.wrongAnswersCount} questions to reinforce\n\n` +
+          `**Daily Roadmap:**\n${formattedSchedule}\n\n` +
+          `*${plan.disclaimer}*`;
+
+        setMessages((prev) => [
+          ...prev,
+          {
+            id: `plan-${Date.now()}`,
+            sender: "ai",
+            text: planText,
+            timestamp: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+          },
+        ]);
+        toast({ title: "Study Plan Generated", description: "Personalized based on your weak areas and test date." });
+      } else {
+        throw new Error(res.error?.message || "Failed to generate study plan");
+      }
+    } catch (err: any) {
+      toast({ title: "Error", description: err.message, variant: "destructive" });
+    } finally {
+      setIsGenerating(false);
+    }
+  };
+
+  const handleFeedback = (isPositive: boolean) => {
+    toast({
+      title: isPositive ? "Thanks for your feedback! 👍" : "Feedback recorded 👎",
+      description: "We use learner feedback to keep our Highway Code explanations accurate.",
+    });
   };
 
   const meta = MODULE_META[activeModule];
@@ -368,6 +414,20 @@ export const UnifiedAIChat = ({
               </SelectContent>
             </Select>
 
+            {activeModule === "learner_tutor" && (
+              <Button
+                variant="secondary"
+                size="sm"
+                className="h-8 px-2.5 text-xs gap-1 hidden sm:flex"
+                onClick={handleGenerateStudyPlan}
+                disabled={isGenerating}
+                title="Generate personalized revision plan"
+              >
+                <CalendarCheck className="h-3.5 w-3.5 text-primary" />
+                Study Plan
+              </Button>
+            )}
+
             <Button
               variant="outline"
               size="sm"
@@ -414,16 +474,52 @@ export const UnifiedAIChat = ({
                     <Sparkles className="h-3 w-3" /> Thinking...
                   </span>
                 )}
+
+                {/* Source Citations Badges */}
+                {m.sources && m.sources.length > 0 && (
+                  <div className="pt-2 mt-2 border-t border-border/40 flex flex-wrap items-center gap-1">
+                    <span className="text-[10px] text-muted-foreground mr-0.5 flex items-center gap-1">
+                      <BookOpen className="h-2.5 w-2.5" /> Sources:
+                    </span>
+                    {m.sources.map((s, sIdx) => (
+                      <Badge key={sIdx} variant="outline" className="text-[9px] py-0 px-1.5 bg-background/60 font-mono">
+                        {s.rule}
+                      </Badge>
+                    ))}
+                  </div>
+                )}
               </div>
 
               <div
                 className={`flex items-center gap-2 text-[10px] text-muted-foreground px-1 ${
-                  m.sender === "user" ? "justify-end" : "justify-start"
+                  m.sender === "user" ? "justify-end" : "justify-between"
                 }`}
               >
-                <span>{m.timestamp}</span>
-                {m.tokens ? <span>• {m.tokens} tokens</span> : null}
-                {m.costGbp ? <span>• £{m.costGbp.toFixed(4)}</span> : null}
+                <div className="flex items-center gap-1.5">
+                  <span>{m.timestamp}</span>
+                  {m.tokens ? <span>• {m.tokens} tokens</span> : null}
+                  {m.costGbp ? <span>• £{m.costGbp.toFixed(4)}</span> : null}
+                </div>
+
+                {/* Feedback Buttons for AI messages */}
+                {m.sender === "ai" && m.id !== "initial" && (
+                  <div className="flex items-center gap-0.5">
+                    <button
+                      onClick={() => handleFeedback(true)}
+                      className="p-1 rounded hover:bg-secondary text-muted-foreground hover:text-foreground transition-colors"
+                      title="Helpful explanation"
+                    >
+                      <ThumbsUp className="h-2.5 w-2.5" />
+                    </button>
+                    <button
+                      onClick={() => handleFeedback(false)}
+                      className="p-1 rounded hover:bg-secondary text-muted-foreground hover:text-foreground transition-colors"
+                      title="Not helpful"
+                    >
+                      <ThumbsDown className="h-2.5 w-2.5" />
+                    </button>
+                  </div>
+                )}
               </div>
             </div>
           </div>

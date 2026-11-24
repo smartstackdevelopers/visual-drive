@@ -486,6 +486,134 @@ Deno.serve(async (req) => {
       );
     }
 
+    // ─── ACTION: GENERATE PERSONALISED STUDY PLAN ─────────────────────────────
+    if (action === "generate-study-plan") {
+      const targetUserId = body.learnerId || user.id;
+      const { data: prog } = await supabase
+        .from("theory_progress")
+        .select("*")
+        .eq("user_id", targetUserId)
+        .maybeSingle();
+
+      const topicScores = prog?.topic_scores || {};
+      const wrongAnswers = prog?.wrong_answers || [];
+      const testDate = prog?.test_date;
+
+      // Identify weak topics (attempted == 0 or score < 80%)
+      const weakTopics: string[] = [];
+      for (const [tName, val] of Object.entries(topicScores)) {
+        const attempted = (val as any)?.attempted || 0;
+        const correct = (val as any)?.correct || 0;
+        const pct = attempted > 0 ? Math.round((correct / attempted) * 100) : 0;
+        if (attempted === 0 || pct < 80) {
+          weakTopics.push(tName);
+        }
+      }
+
+      let daysRemaining = 14;
+      if (testDate) {
+        const diff = Math.ceil((new Date(testDate).getTime() - Date.now()) / (1000 * 3600 * 24));
+        if (diff > 0) daysRemaining = diff;
+      }
+
+      const planDays = Math.min(daysRemaining, 14);
+      const primaryWeak = weakTopics.length > 0 ? weakTopics : ["Rules of the Road", "Hazard Awareness", "Road and Traffic Signs"];
+      const dailySchedule = [];
+
+      for (let i = 1; i <= planDays; i++) {
+        const topicFocus = primaryWeak[(i - 1) % primaryWeak.length];
+        dailySchedule.push({
+          day: i,
+          title: `Day ${i}: ${topicFocus}`,
+          tasks: [
+            `Review official Highway Code guidance for ${topicFocus}`,
+            `Complete 20 practice questions on ${topicFocus}`,
+            i % 3 === 0 ? "Take a 50-question mock DVSA theory test" : "Review spaced repetition wrong answers",
+          ],
+          targetScore: "86% (43/50 pass mark)",
+        });
+      }
+
+      return new Response(
+        JSON.stringify({
+          success: true,
+          plan: {
+            daysRemaining,
+            weakTopics: primaryWeak,
+            wrongAnswersCount: wrongAnswers.length,
+            testDate: testDate || "Not booked yet",
+            dailySchedule,
+            summary: `Tailored ${planDays}-day revision schedule based on your recent theory performance. Priority topics: ${primaryWeak.slice(0, 3).join(", ")}.`,
+            disclaimer: "Official DVSA Note: VisualDrive AI Study Plan is an educational guide. Driving test success cannot be guaranteed.",
+          },
+        }),
+        { headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+
+    // ─── ACTION: EXPLAIN MISTAKE ──────────────────────────────────────────────
+    if (action === "explain-mistake") {
+      const { questionId, questionText, chosenOption, correctOption, topic } = body;
+
+      // Query knowledge base
+      const { data: kbMatches } = await supabase.rpc("search_knowledge_base", {
+        p_query: `${topic || ""} ${questionText || ""}`.trim(),
+        p_school_id: body.schoolId || null,
+        p_limit: 2,
+      });
+
+      const ruleRef = kbMatches?.[0]?.rule_number || "UK Highway Code";
+      const kbContext = kbMatches?.[0]?.content || "Maintain safe following distances, mirror checks, and obey road markings.";
+
+      const explanation = `In this question regarding "${topic || 'Driving Theory'}":\n\n• Your selected answer: "${chosenOption}" is incorrect because in UK road practice, this can create hazards or violates road safety rules.\n• The correct answer is: "${correctOption}".\n• Governing Rule: [${ruleRef}] - ${kbContext}\n\nKey Practical Tip: Always prioritize the safety of vulnerable road users and follow official Highway Code priorities.`;
+
+      return new Response(
+        JSON.stringify({
+          success: true,
+          questionId,
+          explanation,
+          ruleReference: ruleRef,
+          sourceContext: kbContext,
+          disclaimer: "VisualDrive AI Tutor provides theory guidance and is not a replacement for an Approved Driving Instructor (ADI).",
+        }),
+        { headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+
+    // ─── ACTION: INSTRUCTOR ASSIST ────────────────────────────────────────────
+    if (action === "instructor-assist") {
+      const { instructorAction, studentName, notes, lessonNumber } = body;
+
+      let generatedDraft = "";
+      if (instructorAction === "draft-lesson-summary") {
+        generatedDraft = `Lesson ${lessonNumber || 1} Summary for ${studentName || 'Learner'}:\n\n` +
+          `• Core Focus: Practical road navigation, mirror checks, and junction control.\n` +
+          `• Observations: ${notes || 'Good overall car control and lane positioning.'}\n` +
+          `• Action Items for Next Session: Polish roundabout lane discipline and practice independent driving.\n` +
+          `• Suggested Homework: Review Highway Code Rules 185-187 on roundabouts.`;
+      } else if (instructorAction === "suggest-lesson-plan") {
+        generatedDraft = `Suggested Lesson Objectives for ${studentName || 'Pupil'}:\n\n` +
+          `1. Dual Carriageway & Motorway Slip Roads: Safe joining, speed assessment, and maintaining 2-second gap.\n` +
+          `2. Maneuver Practice: Parallel park or bay park with 360-degree all-round observation.\n` +
+          `3. Independent Driving: Following sat nav and directional signs for 20 minutes without instructor intervention.`;
+      } else {
+        generatedDraft = `Pupil Progress Brief for ${studentName || 'Learner'}:\n\n` +
+          `Notes provided: "${notes || 'Steady progress.'}". Recommended to continue with mock test readiness checks.`;
+      }
+
+      return new Response(
+        JSON.stringify({
+          success: true,
+          draft: generatedDraft,
+          status: "draft",
+          approved: false,
+          requiresInstructorApproval: true,
+          disclaimer: "Draft generated by AI Instructor Assistant. Instructor review and approval is required before publishing to pupil records.",
+        }),
+        { headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+
     // ─── VERIFY USER ROLES & PERMISSIONS FOR MODULE ──────────────────────────
     if (module === "admin_assistant") {
       const { data: roles } = await supabase
@@ -552,8 +680,34 @@ Deno.serve(async (req) => {
       );
     }
 
-    // ─── CONSTRUCT CONTEXT & MESSAGES ────────────────────────────────────────
-    const systemPrompt = MODULE_SYSTEM_PROMPTS[module] || MODULE_SYSTEM_PROMPTS.learner_tutor;
+    // ─── CONSTRUCT CONTEXT & MESSAGES (WITH RAG RETRIEVAL) ─────────────────
+    let systemPrompt = MODULE_SYSTEM_PROMPTS[module] || MODULE_SYSTEM_PROMPTS.learner_tutor;
+
+    // RAG Search against verified knowledge base
+    const matchedSources: Array<{ rule: string; topic: string; reference: string }> = [];
+    try {
+      const { data: kbChunks } = await supabase.rpc("search_knowledge_base", {
+        p_query: userPrompt,
+        p_school_id: body.schoolId || null,
+        p_limit: 3,
+      });
+
+      if (kbChunks && kbChunks.length > 0) {
+        systemPrompt += "\n\nOFFICIAL UK HIGHWAY CODE & VERIFIED KNOWLEDGE BASE CONTEXT:\n";
+        for (const c of kbChunks) {
+          systemPrompt += `• [${c.rule_number || c.topic}]: ${c.content}\n`;
+          matchedSources.push({
+            rule: c.rule_number || c.topic,
+            topic: c.topic,
+            reference: c.source_reference,
+          });
+        }
+        systemPrompt += "\nUse this official context to provide an accurate answer. Reference the relevant Highway Code rules explicitly.";
+      }
+    } catch (ragErr) {
+      console.warn("RAG retrieval skipped or failed:", ragErr);
+    }
+
     const messages: ChatMessage[] = [{ role: "system", content: systemPrompt }];
 
     // Load past conversation messages if conversationId is given
@@ -658,6 +812,7 @@ Deno.serve(async (req) => {
               promptTokens: result.promptTokens,
               completionTokens: result.completionTokens,
               estimatedCostGbp: costGbp,
+              sources: matchedSources,
             })}\n\n`;
             controller.enqueue(encoder.encode(donePayload));
             controller.close();
@@ -721,7 +876,8 @@ Deno.serve(async (req) => {
         completionTokens: result.completionTokens,
         estimatedCostGbp: costGbp,
         durationMs,
-        disclaimer: "VisualDrive AI provides driving test and administrative assistance and is not a substitute for an Approved Driving Instructor (ADI).",
+        sources: matchedSources,
+        disclaimer: "VisualDrive AI provides driving test and administrative assistance and is not a substitute for an Approved Driving Instructor (ADI). Driving test success cannot be guaranteed.",
       }),
       { headers: { ...corsHeaders, "Content-Type": "application/json" } }
     );

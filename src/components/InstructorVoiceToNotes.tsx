@@ -21,6 +21,7 @@ export const InstructorVoiceToNotes = ({ students }: { students?: StudentOption[
   const [structuredNotes, setStructuredNotes] = useState<any | null>(null);
   const [copiedMessage, setCopiedMessage] = useState(false);
   const [savingNote, setSavingNote] = useState(false);
+  const [isApproved, setIsApproved] = useState(false);
 
   // Web Speech API recognition setup
   useEffect(() => {
@@ -97,7 +98,8 @@ export const InstructorVoiceToNotes = ({ students }: { students?: StudentOption[
 
       if (error) throw error;
       setStructuredNotes(data.structuredNotes);
-      toast({ title: "AI Notes Generated!", description: "Review and save or share with student & parents." });
+      setIsApproved(false);
+      toast({ title: "AI Notes Generated (Draft)", description: "Review and approve before saving or sharing with pupil." });
     } catch (err: any) {
       toast({ title: "Failed to generate AI notes", description: err.message, variant: "destructive" });
     } finally {
@@ -122,7 +124,8 @@ export const InstructorVoiceToNotes = ({ students }: { students?: StudentOption[
 
       if (error) throw error;
 
-      toast({ title: "Saved to Student Records!", description: "Available for the student and linked parent to see." });
+      setIsApproved(true);
+      toast({ title: "Approved & Published!", description: "Lesson notes verified by instructor and published to student records." });
     } catch (err: any) {
       toast({ title: "Error saving note", description: err.message, variant: "destructive" });
     } finally {
@@ -221,6 +224,15 @@ export const InstructorVoiceToNotes = ({ students }: { students?: StudentOption[
         {/* Structured Results */}
         {structuredNotes && (
           <div className="p-4 rounded-xl bg-secondary/40 border border-border space-y-3 mt-4 text-xs">
+            <div className="flex items-center justify-between pb-2 border-b border-border/60">
+              <span className="font-bold text-foreground">AI Generated Report</span>
+              <Badge
+                variant={isApproved ? "default" : "outline"}
+                className={`text-[10px] ${isApproved ? "bg-emerald-600 text-white" : "text-amber-600 border-amber-500/40"}`}
+              >
+                {isApproved ? "✓ Approved & Published" : "⏳ Draft (Pending Instructor Review)"}
+              </Badge>
+            </div>
             <div>
               <span className="font-bold text-foreground">Summary:</span>
               <p className="text-muted-foreground mt-0.5">{structuredNotes.summary}</p>
@@ -277,7 +289,7 @@ export const InstructorVoiceToNotes = ({ students }: { students?: StudentOption[
                   variant="outline"
                   className="w-full text-xs h-9 rounded-xl border-primary/30 text-primary hover:bg-primary/5"
                 >
-                  <Save className="h-3.5 w-3.5 mr-1.5" /> Save to Student & Parent Records
+                  <Save className="h-3.5 w-3.5 mr-1.5" /> {isApproved ? "Update Published Record" : "Approve & Publish to Student Records"}
                 </Button>
               </div>
             )}
