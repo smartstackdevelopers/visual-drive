@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { User, Phone, MapPin, Calendar, ShieldCheck, Download, Save, CheckCircle2 } from "lucide-react";
+import { User, Phone, MapPin, Calendar, ShieldCheck, Download, Save, CheckCircle2, Upload } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -20,6 +20,8 @@ export default function StudentProfileSettings({ userId, onProfileUpdated }: Stu
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [exporting, setExporting] = useState(false);
+  const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
+  const [avatarUploading, setAvatarUploading] = useState(false);
 
   const [form, setForm] = useState({
     fullName: "",
@@ -36,13 +38,14 @@ export default function StudentProfileSettings({ userId, onProfileUpdated }: Stu
       try {
         const { data, error } = await supabase
           .from("profiles")
-          .select("full_name, phone, postcode, transmission_type, is_minor, parental_consent_status")
+          .select("full_name, phone, postcode, transmission_type, is_minor, parental_consent_status, avatar_url")
           .eq("user_id", userId)
           .single();
 
         if (error) throw error;
 
         if (data) {
+          setAvatarUrl(data.avatar_url || null);
           setForm({
             fullName: data.full_name || "",
             phone: data.phone || "",
@@ -150,6 +153,48 @@ export default function StudentProfileSettings({ userId, onProfileUpdated }: Stu
           </div>
         </CardHeader>
         <CardContent>
+          {/* Avatar Upload */}
+          <div className="flex items-center justify-between flex-wrap gap-4 pb-4 mb-4 border-b border-border/50">
+            <div className="flex items-center gap-3.5">
+              <div className="h-14 w-14 rounded-2xl bg-primary/10 overflow-hidden flex items-center justify-center shrink-0 border border-border/60">
+                {avatarUrl ? (
+                  <img src={avatarUrl} alt="Avatar" className="h-full w-full object-cover" />
+                ) : (
+                  <User className="h-7 w-7 text-primary" />
+                )}
+              </div>
+              <div>
+                <p className="font-semibold text-sm">Profile Picture</p>
+                <p className="text-xs text-muted-foreground">Used on lesson bookings and reviews</p>
+              </div>
+            </div>
+            <label className="cursor-pointer">
+              <input
+                type="file"
+                accept="image/*"
+                className="hidden"
+                disabled={avatarUploading}
+                onChange={async (e) => {
+                  const file = e.target.files?.[0];
+                  if (!file) return;
+                  setAvatarUploading(true);
+                  const res = await apiClient.profile.uploadAvatar(userId, file);
+                  setAvatarUploading(false);
+                  if (res.success && res.data) {
+                    setAvatarUrl(res.data.avatarUrl);
+                    toast({ title: "Photo updated!", description: "Your profile picture has been saved." });
+                    onProfileUpdated?.();
+                  } else {
+                    toast({ title: "Upload failed", description: res.error || "Please try again.", variant: "destructive" });
+                  }
+                }}
+              />
+              <Button type="button" size="sm" variant="outline" className="rounded-xl pointer-events-none" disabled={avatarUploading}>
+                <Upload className="h-3.5 w-3.5 mr-1.5" /> {avatarUploading ? "Uploading..." : "Upload Photo"}
+              </Button>
+            </label>
+          </div>
+
           <form onSubmit={handleSave} className="space-y-4">
             <div>
               <Label className="text-xs font-semibold">Full Legal Name</Label>

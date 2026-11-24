@@ -6,8 +6,9 @@ import {
   BarChart3, LogOut, User, BookOpen, Globe, TrendingUp, AlertTriangle, Send,
   CalendarDays, GraduationCap, ChevronRight, CreditCard, ExternalLink, Shield,
   FileText, MapPin, MoreHorizontal, Home, Sparkles, ArrowRight, Menu, X,
-  Receipt, Mail, Building2, Lock,
+  Receipt, Mail, Building2, Lock, Upload,
 } from "lucide-react";
+import { apiClient } from "@/lib/api-client";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -1445,6 +1446,7 @@ const InstructorDashboard = () => {
 // Inline profile editor component
 function InstructorProfileEditor({ profile, userId, onSave }: { profile: any; userId: string; onSave: () => void }) {
   const { toast } = useToast();
+  const [avatarUploading, setAvatarUploading] = useState(false);
   const [form, setForm] = useState({
     full_name: "", bio: "", phone: "", location: "", hourly_rate: "", experience_years: "", transmission_type: "", car_type: "", pass_rate: "", gender: "",
   });
@@ -1481,6 +1483,49 @@ function InstructorProfileEditor({ profile, userId, onSave }: { profile: any; us
 
   return (
     <div className="space-y-6 max-w-2xl">
+      {/* Avatar / Profile Photo Upload */}
+      <Card className="bg-card border-border/60">
+        <CardContent className="py-5 flex items-center justify-between flex-wrap gap-4">
+          <div className="flex items-center gap-3.5">
+            <div className="h-14 w-14 rounded-2xl bg-primary/10 overflow-hidden flex items-center justify-center shrink-0 border border-border/60">
+              {profile?.avatar_url ? (
+                <img src={profile.avatar_url} alt="Profile" className="h-full w-full object-cover" />
+              ) : (
+                <User className="h-7 w-7 text-primary" />
+              )}
+            </div>
+            <div>
+              <p className="font-semibold text-sm">Profile Headshot</p>
+              <p className="text-xs text-muted-foreground">High-resolution photo visible to students</p>
+            </div>
+          </div>
+          <label className="cursor-pointer">
+            <input
+              type="file"
+              accept="image/*"
+              className="hidden"
+              disabled={avatarUploading}
+              onChange={async (e) => {
+                const file = e.target.files?.[0];
+                if (!file) return;
+                setAvatarUploading(true);
+                const res = await apiClient.profile.uploadAvatar(userId, file);
+                setAvatarUploading(false);
+                if (res.success) {
+                  toast({ title: "Photo updated!", description: "Your profile headshot has been saved." });
+                  onSave();
+                } else {
+                  toast({ title: "Upload failed", description: res.error || "Please try again.", variant: "destructive" });
+                }
+              }}
+            />
+            <Button size="sm" variant="outline" className="rounded-xl pointer-events-none" disabled={avatarUploading}>
+              <Upload className="h-3.5 w-3.5 mr-1.5" /> {avatarUploading ? "Uploading..." : "Upload Photo"}
+            </Button>
+          </label>
+        </CardContent>
+      </Card>
+
       <HolidayModeToggle initialValue={profile?.holiday_mode || false} />
       <ShareProfileLink currentSlug={profile?.custom_slug} userId={userId} />
       <DocumentUpload />
