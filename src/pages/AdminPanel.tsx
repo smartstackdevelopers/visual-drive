@@ -10,6 +10,7 @@ import {
   CheckCircle, XCircle, Eye, KeyRound, Pencil, Plus, Undo2, Bell, Send,
   Calendar, Settings, ShieldCheck, FileDown, Download, Menu, X,
   Home, MoreHorizontal, Sparkles, ArrowRight, Mail, Building2, ClipboardList, Repeat, Link2,
+  Brain, Timer, Trophy,
 } from "lucide-react";
 import TestSwapBoard from "@/components/TestSwapBoard";
 import AffiliatesAdmin from "@/components/AffiliatesAdmin";
@@ -99,6 +100,9 @@ interface Analytics {
   totalStudents: number;
   totalBookings: number;
   recentCharges: { amount: number; created: number; paid: boolean }[];
+  totalMockTests?: number;
+  theoryPassRate?: number;
+  testReadyCount?: number;
 }
 
 interface SupportMessage {
@@ -318,7 +322,38 @@ const AdminPanel = () => {
     setLoading(true);
     try {
       const data = await adminAction("get-analytics");
-      setAnalytics(data);
+
+      // Load Theory & Mock Test Analytics
+      let totalMocks = 0;
+      let passRate = 0;
+      let testReadyLearners = 0;
+
+      try {
+        const { data: mockData } = await supabase
+          .from("theory_mock_attempts")
+          .select("passed, score_percentage");
+
+        totalMocks = mockData?.length || 0;
+        const passedMocks = (mockData || []).filter((m: any) => m.passed).length;
+        passRate = totalMocks > 0 ? Math.round((passedMocks / totalMocks) * 100) : 0;
+
+        const { data: readinessData } = await supabase
+          .from("theory_readiness_scores")
+          .select("readiness_category");
+
+        testReadyLearners = (readinessData || []).filter(
+          (r: any) => r.readiness_category === "test_ready" || r.readiness_category === "approaching_readiness"
+        ).length;
+      } catch (theoryErr) {
+        console.warn("Could not load theory stats for analytics:", theoryErr);
+      }
+
+      setAnalytics({
+        ...data,
+        totalMockTests: totalMocks,
+        theoryPassRate: passRate,
+        testReadyCount: testReadyLearners,
+      });
     } catch (err: any) {
       toast({ title: "Error loading analytics", description: err.message, variant: "destructive" });
     }
@@ -1383,6 +1418,39 @@ const AdminPanel = () => {
                       <p className="text-[11px] text-muted-foreground mt-1">Canceled</p>
                     </div>
                   </div>
+                </CardContent>
+              </Card>
+
+              {/* Theory Learning & Mock Exam Analytics */}
+              <Card className="border-border/50 bg-card/80 backdrop-blur-sm">
+                <CardHeader className="pb-3">
+                  <div className="flex items-center justify-between">
+                    <CardTitle className="text-sm font-semibold flex items-center gap-2">
+                      <Brain className="h-4 w-4 text-primary" /> Theory Learning & Mock Test Performance
+                    </CardTitle>
+                    <Badge variant="outline" className="text-[10px] border-primary/30 text-primary">
+                      Tenant-Isolated Analytics
+                    </Badge>
+                  </div>
+                </CardHeader>
+                <CardContent className="space-y-3">
+                  <div className="grid grid-cols-3 gap-3">
+                    <div className="text-center p-4 rounded-xl bg-primary/10">
+                      <p className="text-2xl font-bold text-primary">{analytics.totalMockTests || 0}</p>
+                      <p className="text-[11px] text-muted-foreground mt-1">Mock Exams Taken</p>
+                    </div>
+                    <div className="text-center p-4 rounded-xl bg-emerald-500/10">
+                      <p className="text-2xl font-bold text-emerald-600">{analytics.theoryPassRate || 0}%</p>
+                      <p className="text-[11px] text-muted-foreground mt-1">Theory Pass Rate (≥86%)</p>
+                    </div>
+                    <div className="text-center p-4 rounded-xl bg-indigo-500/10">
+                      <p className="text-2xl font-bold text-indigo-600">{analytics.testReadyCount || 0}</p>
+                      <p className="text-[11px] text-muted-foreground mt-1">Learners Test-Ready</p>
+                    </div>
+                  </div>
+                  <p className="text-[10px] text-muted-foreground italic">
+                    All analytics are calculated from original learning materials and user mock submissions. Not official DVSA scores.
+                  </p>
                 </CardContent>
               </Card>
 

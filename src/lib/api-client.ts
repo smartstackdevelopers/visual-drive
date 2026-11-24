@@ -1407,16 +1407,35 @@ export const aiApi = {
    * Explain an incorrect mock test answer using official Highway Code rules
    */
   async explainMistake(params: {
-    questionId: number;
-    questionText: string;
-    chosenOption: string;
-    correctOption: string;
-    topic: string;
+    questionId?: number;
+    questionText?: string;
+    question?: string;
+    chosenOption?: string;
+    userAnswer?: string;
+    correctOption?: string;
+    correctAnswer?: string;
+    topic?: string;
+    category?: string;
+    explanation?: string;
     schoolId?: string;
-  }): Promise<ApiResponse<{ explanation: string; ruleReference: string; sourceContext: string }>> {
+  }): Promise<ApiResponse<{ explanation: string; ruleReference?: string; sourceContext?: string }>> {
     try {
+      const qText = params.questionText || params.question || "";
+      const chosen = params.chosenOption || params.userAnswer || "";
+      const correct = params.correctOption || params.correctAnswer || "";
+      const top = params.topic || params.category || "";
+
       const { data, error } = await supabase.functions.invoke("central-ai", {
-        body: { action: "explain-mistake", ...params },
+        body: {
+          action: "explain-mistake",
+          questionId: params.questionId,
+          questionText: qText,
+          chosenOption: chosen,
+          correctOption: correct,
+          topic: top,
+          explanation: params.explanation,
+          schoolId: params.schoolId,
+        },
       });
       if (error) throw error;
       return { data, error: null, success: true };
@@ -1702,6 +1721,38 @@ export const aiApi = {
       });
       if (error) throw error;
       return { data: data?.draft || data, error: null, success: true };
+    } catch (err) {
+      return { data: null, error: normalizeApiError(err), success: false };
+    }
+  },
+
+  async generatePracticeQuestions(params: {
+    topic?: string;
+    count?: number;
+  }): Promise<ApiResponse<any>> {
+    try {
+      const { data, error } = await supabase.functions.invoke("central-ai", {
+        body: { action: "generate-practice-questions", ...params },
+      });
+      if (error) throw error;
+      return { data, error: null, success: true };
+    } catch (err) {
+      return { data: null, error: normalizeApiError(err), success: false };
+    }
+  },
+
+  async recommendTheoryRevisionPlan(params: {
+    studentId?: string;
+    weakTopics?: string[];
+    recentScores?: number[];
+    mockTestScore?: number;
+  }): Promise<ApiResponse<any>> {
+    try {
+      const { data, error } = await supabase.functions.invoke("central-ai", {
+        body: { action: "recommend-theory-revision-plan", ...params },
+      });
+      if (error) throw error;
+      return { data: data?.plan || data, error: null, success: true };
     } catch (err) {
       return { data: null, error: normalizeApiError(err), success: false };
     }
@@ -2413,6 +2464,190 @@ export const progressApi = {
 };
 
 /**
+ * 16b. Theory Tests, Mock Examinations & Readiness Scores APIs
+ */
+export interface MockTestAttempt {
+  id: string;
+  student_id: string;
+  school_id?: string | null;
+  test_type: string;
+  total_questions: number;
+  correct_answers: number;
+  score_percentage: number;
+  passed: boolean;
+  time_taken_seconds: number;
+  category_scores: Record<string, { correct: number; total: number }>;
+  incorrect_questions: Array<{
+    questionId: number;
+    questionText: string;
+    topic: string;
+    selectedOption: string;
+    correctOption: string;
+    explanation: string;
+  }>;
+  flagged_question_ids?: number[];
+  created_at: string;
+}
+
+export interface ReadinessScoreRecord {
+  id: string;
+  student_id: string;
+  school_id?: string | null;
+  overall_score: number;
+  readiness_category:
+    | "early_learning"
+    | "developing"
+    | "making_progress"
+    | "approaching_readiness"
+    | "test_ready"
+    | "further_practice_recommended";
+  factors: {
+    mockPerformance: number;
+    theoryConsistency: number;
+    instructorCompetencies: number;
+    practicalLessons: number;
+  };
+  weak_topics?: string[];
+  instructor_verified?: boolean;
+  verified_by?: string | null;
+  verification_notes?: string | null;
+  calculated_at: string;
+}
+
+export const theoryApi = {
+  async saveMockAttempt(params: {
+    student_id: string;
+    school_id?: string;
+    test_type?: string;
+    total_questions: number;
+    correct_answers: number;
+    score_percentage: number;
+    passed: boolean;
+    time_taken_seconds: number;
+    category_scores: Record<string, { correct: number; total: number }>;
+    incorrect_questions?: Array<{
+      questionId: number;
+      questionText: string;
+      topic: string;
+      selectedOption: string;
+      correctOption: string;
+      explanation: string;
+    }>;
+    flagged_question_ids?: number[];
+  }): Promise<ApiResponse<MockTestAttempt>> {
+    try {
+      const { data, error } = await supabase
+        .from("theory_mock_attempts")
+        .insert({
+          student_id: params.student_id,
+          school_id: params.school_id || null,
+          test_type: params.test_type || "standard_mock",
+          total_questions: params.total_questions,
+          correct_answers: params.correct_answers,
+          score_percentage: params.score_percentage,
+          passed: params.passed,
+          time_taken_seconds: params.time_taken_seconds,
+          category_scores: params.category_scores,
+          incorrect_questions: params.incorrect_questions || [],
+          flagged_question_ids: params.flagged_question_ids || [],
+        } as any)
+        .select()
+        .single();
+      if (error) throw error;
+      return { data: data as MockTestAttempt, error: null, success: true };
+    } catch (err) {
+      return { data: null, error: normalizeApiError(err), success: false };
+    }
+  },
+
+  async getMockAttempts(studentId: string, limit = 20): Promise<ApiResponse<MockTestAttempt[]>> {
+    try {
+      const { data, error } = await supabase
+        .from("theory_mock_attempts")
+        .select("*")
+        .eq("student_id", studentId)
+        .order("created_at", { ascending: false })
+        .limit(limit);
+      if (error) throw error;
+      return { data: (data || []) as MockTestAttempt[], error: null, success: true };
+    } catch (err) {
+      return { data: null, error: normalizeApiError(err), success: false };
+    }
+  },
+
+  async saveReadinessScore(params: {
+    student_id: string;
+    school_id?: string;
+    overall_score: number;
+    readiness_category: string;
+    factors: any;
+    weak_topics?: string[];
+  }): Promise<ApiResponse<ReadinessScoreRecord>> {
+    try {
+      const { data, error } = await supabase
+        .from("theory_readiness_scores")
+        .upsert(
+          {
+            student_id: params.student_id,
+            school_id: params.school_id || null,
+            overall_score: params.overall_score,
+            readiness_category: params.readiness_category,
+            factors: params.factors,
+            weak_topics: params.weak_topics || [],
+            calculated_at: new Date().toISOString(),
+          },
+          { onConflict: "student_id" }
+        )
+        .select()
+        .single();
+      if (error) throw error;
+      return { data: data as ReadinessScoreRecord, error: null, success: true };
+    } catch (err) {
+      return { data: null, error: normalizeApiError(err), success: false };
+    }
+  },
+
+  async getReadinessScore(studentId: string): Promise<ApiResponse<ReadinessScoreRecord | null>> {
+    try {
+      const { data, error } = await supabase
+        .from("theory_readiness_scores")
+        .select("*")
+        .eq("student_id", studentId)
+        .maybeSingle();
+      if (error) throw error;
+      return { data: (data || null) as ReadinessScoreRecord | null, error: null, success: true };
+    } catch (err) {
+      return { data: null, error: normalizeApiError(err), success: false };
+    }
+  },
+
+  async verifyReadinessScore(params: {
+    student_id: string;
+    verified: boolean;
+    notes?: string;
+    verified_by?: string;
+  }): Promise<ApiResponse<ReadinessScoreRecord>> {
+    try {
+      const { data, error } = await supabase
+        .from("theory_readiness_scores")
+        .update({
+          instructor_verified: params.verified,
+          verified_by: params.verified_by || null,
+          verification_notes: params.notes || null,
+          calculated_at: new Date().toISOString(),
+        } as any)
+        .eq("student_id", params.student_id)
+        .select()
+        .single();
+      if (error) throw error;
+      return { data: data as ReadinessScoreRecord, error: null, success: true };
+    } catch (err) {
+      return { data: null, error: normalizeApiError(err), success: false };
+    }
+  },
+};
+
+/**
  * 17. In-App Support & Messaging APIs
  */
 export interface SupportMessage {
@@ -2658,6 +2893,7 @@ export const apiClient = {
   calendarSync: calendarSyncApi,
   document: documentApi,
   progress: progressApi,
+  theory: theoryApi,
   support: supportApi,
   ai: aiApi,
   stripe: stripeApi,

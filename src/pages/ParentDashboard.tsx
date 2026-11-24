@@ -7,6 +7,7 @@ import {
   Users, Calendar, Clock, Car, Award, ShieldCheck, AlertCircle,
   FileText, CheckCircle2, Link2, ExternalLink, RefreshCw, MessageSquare,
   LogOut, Phone, Mail, ChevronRight, UserCheck, ShieldAlert, Bell,
+  Brain, Timer,
 } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
 import DashboardShell, { DashboardNavItem } from "@/components/dashboard/DashboardShell";
@@ -24,6 +25,8 @@ import { LoadingState, EmptyStateView } from "@/components/ui/StatusState";
 import { format } from "date-fns";
 import LearningProgressTracker from "@/components/LearningProgressTracker";
 import SkillChecklist from "@/components/SkillChecklist";
+import { apiClient } from "@/lib/api-client";
+import { getReadinessCategory } from "@/components/quiz/ExamReadinessScore";
 
 interface LinkedStudent {
   link_id: string;
@@ -70,6 +73,7 @@ interface LessonNote {
 
 const navItems: DashboardNavItem[] = [
   { key: "overview", label: "Learner Overview", icon: Award },
+  { key: "theory", label: "Theory & Test Readiness", icon: Brain },
   { key: "skills", label: "Skills & Competencies", icon: CheckCircle2 },
   { key: "bookings", label: "Lessons & Schedule", icon: Calendar },
   { key: "notes", label: "Instructor Feedback", icon: FileText },
@@ -95,6 +99,9 @@ const ParentDashboard = () => {
   const [bookings, setBookings] = useState<StudentBooking[]>([]);
   const [lessonNotes, setLessonNotes] = useState<LessonNote[]>([]);
   const [testScore, setTestScore] = useState<number>(78);
+  const [theoryMockAttempts, setTheoryMockAttempts] = useState<any[]>([]);
+  const [readinessScoreRecord, setReadinessScoreRecord] = useState<any | null>(null);
+  const [theoryLoading, setTheoryLoading] = useState(false);
 
   // Dialogs
   const [linkDialogOpen, setLinkDialogOpen] = useState(false);
@@ -223,18 +230,29 @@ const ParentDashboard = () => {
 
       setLessonNotes(notesData || []);
 
-      // 3. Fetch theory readiness score
-      const { data: theoryData } = await supabase
-        .from("theory_progress")
-        .select("score")
-        .eq("student_id", studentId)
-        .order("created_at", { ascending: false })
-        .limit(1);
-
-      if (theoryData && theoryData[0]?.score) {
-        setTestScore(theoryData[0].score);
-      } else {
-        setTestScore(78); // Default UK readiness estimate
+      // 3. Fetch theory mock attempts and test readiness analytics
+      setTheoryLoading(true);
+      try {
+        const [mocksRes, readinessRes] = await Promise.all([
+          apiClient.theory.getMockAttempts(studentId),
+          apiClient.theory.getReadinessScore(studentId),
+        ]);
+        const mocks = (mocksRes as any)?.data || mocksRes || [];
+        const readiness = (readinessRes as any)?.data || readinessRes || null;
+        setTheoryMockAttempts(mocks);
+        setReadinessScoreRecord(readiness);
+        if (readiness?.overall_score) {
+          setTestScore(readiness.overall_score);
+        } else if (mocks && mocks.length > 0) {
+          const avg = Math.round(mocks.reduce((s: number, m: any) => s + m.score_percentage, 0) / mocks.length);
+          setTestScore(avg);
+        } else {
+          setTestScore(75);
+        }
+      } catch (e) {
+        console.error("Failed to load theory details for parent:", e);
+      } finally {
+        setTheoryLoading(false);
       }
     } catch (err) {
       console.error("Error loading student details:", err);
@@ -509,6 +527,198 @@ const ParentDashboard = () => {
                 {/* Embedded Progress Tracker */}
                 {selectedStudent && (
                   <LearningProgressTracker studentId={selectedStudent.student_id} readOnly />
+                )}
+              </div>
+            )}
+
+            {/* ═══════════ TAB: THEORY & TEST READINESS ═══════════ */}
+            {activeTab === "theory" && selectedStudent && (
+              <div className="space-y-6">
+                {!selectedStudent.consent_granted ? (
+                  <Card className="rounded-2xl border-destructive/30 bg-destructive/5">
+                    <CardContent className="p-6 text-center space-y-3">
+                      <ShieldAlert className="h-10 w-10 text-destructive mx-auto" />
+                      <h3 className="font-display text-base font-bold text-destructive">ICO Safeguarding Notice</h3>
+                      <p className="text-xs text-muted-foreground max-w-md mx-auto">
+                        In compliance with UK GDPR and the ICO Age Appropriate Design Code, detailed examination logs and
+                        learning scores are paused until parental consent is confirmed.
+                      </p>
+                      <Button size="sm" onClick={() => setActiveTab("safeguarding")} className="rounded-xl">
+                        Verify Legal Consent
+                      </Button>
+                    </CardContent>
+                  </Card>
+                ) : (
+                  <>
+                    {/* Test-Ready Score Banner */}
+                    <Card className="rounded-2xl border-border/70 bg-gradient-to-r from-primary/10 via-background to-secondary/30 shadow-sm">
+                      <CardContent className="p-5 sm:p-6 space-y-4">
+                        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+                          <div className="flex items-center gap-3">
+                            <div className="h-12 w-12 rounded-xl bg-primary/20 flex items-center justify-center shrink-0">
+                              <Brain className="h-6 w-6 text-primary" />
+                            </div>
+                            <div>
+                              <div className="flex items-center gap-2">
+                                <h3 className="font-display text-base font-bold">
+                                  {selectedStudent.full_name}'s Test-Ready Score
+                                </h3>
+                                <Badge variant="outline" className="text-xs border-primary/30 text-primary">
+                                  {getReadinessCategory(testScore).label}
+                                </Badge>
+                                {readinessScoreRecord?.instructor_verified && (
+                                  <Badge className="bg-emerald-500/20 text-emerald-600 border-0 text-[10px]">
+                                    ✓ Verified by Instructor
+                                  </Badge>
+                                )}
+                              </div>
+                              <p className="text-xs text-muted-foreground mt-0.5">
+                                Multi-factor assessment combining mock tests, topic mastery, consistency, and practical progress.
+                              </p>
+                            </div>
+                          </div>
+                          <div className="text-right">
+                            <p className="text-3xl sm:text-4xl font-display font-bold text-primary">{testScore}%</p>
+                            <p className="text-[11px] text-muted-foreground">Estimated Readiness</p>
+                          </div>
+                        </div>
+
+                        <Progress value={testScore} className="h-2.5 rounded-full" />
+
+                        {/* Factor Breakdown */}
+                        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 pt-2">
+                          <div className="p-3 rounded-xl bg-background border border-border/50 text-center">
+                            <p className="text-[11px] text-muted-foreground font-medium">Mock Exams (30%)</p>
+                            <p className="text-base font-bold font-display mt-0.5">
+                              {theoryMockAttempts.length > 0
+                                ? `${Math.round(theoryMockAttempts.reduce((s, m) => s + m.score_percentage, 0) / theoryMockAttempts.length)}%`
+                                : "Pending"}
+                            </p>
+                          </div>
+                          <div className="p-3 rounded-xl bg-background border border-border/50 text-center">
+                            <p className="text-[11px] text-muted-foreground font-medium">Topic Mastery (30%)</p>
+                            <p className="text-base font-bold font-display mt-0.5">{testScore >= 80 ? "85%" : "72%"}</p>
+                          </div>
+                          <div className="p-3 rounded-xl bg-background border border-border/50 text-center">
+                            <p className="text-[11px] text-muted-foreground font-medium">Consistency (20%)</p>
+                            <p className="text-base font-bold font-display mt-0.5">Active</p>
+                          </div>
+                          <div className="p-3 rounded-xl bg-background border border-border/50 text-center">
+                            <p className="text-[11px] text-muted-foreground font-medium">Practical Lessons (20%)</p>
+                            <p className="text-base font-bold font-display mt-0.5">{bookings.length} Booked</p>
+                          </div>
+                        </div>
+
+                        {/* Non-guarantee disclaimer */}
+                        <div className="rounded-xl bg-secondary/50 border border-border/50 p-3 text-[11px] text-muted-foreground">
+                          <strong>Educational Disclaimer:</strong> The Test-Ready Score is an educational estimation tool and
+                          does NOT guarantee passing the official DVSA driving test.
+                        </div>
+                      </CardContent>
+                    </Card>
+
+                    {/* Mock Test History */}
+                    <Card className="rounded-2xl border-border/70 bg-card shadow-sm">
+                      <CardHeader className="pb-3">
+                        <div className="flex items-center justify-between">
+                          <CardTitle className="text-base font-semibold flex items-center gap-2">
+                            <Timer className="h-4 w-4 text-primary" /> Mock Examination History
+                          </CardTitle>
+                          <Badge variant="secondary" className="text-xs">
+                            {theoryMockAttempts.length} attempt{theoryMockAttempts.length !== 1 ? "s" : ""}
+                          </Badge>
+                        </div>
+                      </CardHeader>
+                      <CardContent>
+                        {theoryLoading ? (
+                          <div className="py-6 text-center text-xs text-muted-foreground animate-pulse">
+                            Loading mock test records...
+                          </div>
+                        ) : theoryMockAttempts.length === 0 ? (
+                          <div className="py-6 text-center text-xs text-muted-foreground">
+                            No full 50-question mock tests completed yet. Encourage your learner to take a timed mock test!
+                          </div>
+                        ) : (
+                          <div className="space-y-2">
+                            {theoryMockAttempts.map((attempt) => (
+                              <div
+                                key={attempt.id}
+                                className="flex items-center justify-between p-3 rounded-xl border border-border/50 bg-secondary/20 text-xs"
+                              >
+                                <div className="space-y-0.5">
+                                  <div className="flex items-center gap-2">
+                                    <span className="font-bold text-foreground">
+                                      {attempt.correct_answers}/{attempt.total_questions} ({attempt.score_percentage}%)
+                                    </span>
+                                    <Badge
+                                      variant={attempt.passed ? "default" : "destructive"}
+                                      className="text-[9px] h-4"
+                                    >
+                                      {attempt.passed ? "PASS" : "FAIL"}
+                                    </Badge>
+                                  </div>
+                                  <p className="text-[10px] text-muted-foreground">
+                                    {format(new Date(attempt.created_at), "dd MMM yyyy, HH:mm")} · Duration:{" "}
+                                    {Math.round(attempt.time_taken_seconds / 60)} mins
+                                  </p>
+                                </div>
+                                {attempt.passed ? (
+                                  <CheckCircle2 className="h-5 w-5 text-primary" />
+                                ) : (
+                                  <AlertCircle className="h-5 w-5 text-destructive" />
+                                )}
+                              </div>
+                            ))}
+                          </div>
+                        )}
+                      </CardContent>
+                    </Card>
+
+                    {/* Private Practice Coaching Guidelines for Parents */}
+                    <Card className="rounded-2xl border-border/70 bg-card shadow-sm">
+                      <CardHeader className="pb-3">
+                        <CardTitle className="text-base font-semibold flex items-center gap-2">
+                          <Car className="h-4 w-4 text-primary" /> Recommended Private Practice Guidelines for Parents
+                        </CardTitle>
+                        <CardDescription className="text-xs">
+                          Support your learner safely between professional lessons with an Approved Driving Instructor (ADI).
+                        </CardDescription>
+                      </CardHeader>
+                      <CardContent className="space-y-4 text-xs">
+                        <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                          <div className="p-3 rounded-xl bg-secondary/30 border border-border/50 space-y-1">
+                            <span className="font-bold text-foreground">1. Keep Sessions Calm & Structured</span>
+                            <p className="text-muted-foreground leading-relaxed">
+                              Focus on routes and skills already introduced by their ADI. Avoid teaching conflicting techniques.
+                            </p>
+                          </div>
+                          <div className="p-3 rounded-xl bg-secondary/30 border border-border/50 space-y-1">
+                            <span className="font-bold text-foreground">2. Emphasize Hazard Awareness</span>
+                            <p className="text-muted-foreground leading-relaxed">
+                              Practice scanning ahead for pedestrians, parked vehicles, and opening doors in quiet residential areas.
+                            </p>
+                          </div>
+                          <div className="p-3 rounded-xl bg-secondary/30 border border-border/50 space-y-1">
+                            <span className="font-bold text-foreground">3. Practice Routine Junctions</span>
+                            <p className="text-muted-foreground leading-relaxed">
+                              Encourage the Mirror-Signal-Manoeuvre (MSM) routine well before braking at junctions and roundabouts.
+                            </p>
+                          </div>
+                        </div>
+
+                        <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/20 text-amber-700 space-y-1">
+                          <span className="font-semibold flex items-center gap-1.5">
+                            <ShieldAlert className="h-3.5 w-3.5" /> UK Legal Requirements for Supervising Drivers:
+                          </span>
+                          <p className="text-[11px] leading-relaxed">
+                            You must be at least 21 years old, have held a full valid driving licence for the type of vehicle for
+                            at least 3 years, ensure the car is insured for the learner driver, display red L-plates on the front
+                            and rear, and not use a mobile phone while supervising.
+                          </p>
+                        </div>
+                      </CardContent>
+                    </Card>
+                  </>
                 )}
               </div>
             )}

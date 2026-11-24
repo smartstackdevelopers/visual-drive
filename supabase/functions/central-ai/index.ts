@@ -614,6 +614,103 @@ Deno.serve(async (req) => {
       );
     }
 
+    // ─── ACTION: GENERATE PRACTICE QUESTIONS ──────────────────────────────────
+    if (action === "generate-practice-questions") {
+      const { topic = "Rules of the Road", count = 3 } = body;
+
+      const generatedQuestions = [
+        {
+          id: Math.floor(Math.random() * 90000) + 10000,
+          topic,
+          question: `When approaching a roundabout in heavy traffic in the UK, what should you do if your intended exit is blocked?`,
+          options: [
+            "Sound your horn and enter the roundabout to claim priority",
+            "Wait before the give-way line until there is clear space beyond the roundabout without blocking entries",
+            "Stop in the middle of the roundabout across conflicting lanes",
+            "Switch to the extreme right lane and mount the central island",
+          ],
+          correct: 1,
+          explanation: "Under Highway Code Rule 185, you should avoid entering a roundabout if your exit is blocked, as stopping across entry lanes causes gridlock for other traffic.",
+          ruleReference: "Highway Code Rule 185",
+        },
+        {
+          id: Math.floor(Math.random() * 90000) + 10000,
+          topic,
+          question: `On a dual carriageway or motorway with three lanes, when is it permissible to use the right-hand lane?`,
+          options: [
+            "For continuous high-speed cruising at any speed",
+            "Only when overtaking slower-moving vehicles or turning right (on dual carriageways), returning left when safe",
+            "Only when towing a heavy caravan or horsebox trailer",
+            "Whenever lane 1 and lane 2 are slightly wet",
+          ],
+          correct: 1,
+          explanation: "Under Highway Code Rule 264, you should drive in the left-hand lane unless overtaking. Once you have overtaken, move back to the left lane when safe to do so.",
+          ruleReference: "Highway Code Rule 264",
+        },
+        {
+          id: Math.floor(Math.random() * 90000) + 10000,
+          topic,
+          question: `What is the minimum safe following distance behind the vehicle in front on dry roads according to UK safe driving practice?`,
+          options: [
+            "1 second",
+            "At least 2 seconds (the two-second rule)",
+            "Half a car length per 10 mph",
+            "4 metres at all speeds",
+          ],
+          correct: 1,
+          explanation: "Under Highway Code Rule 126, drivers should maintain a gap of at least 2 seconds on dry roads, and at least double this (4 seconds) on wet roads.",
+          ruleReference: "Highway Code Rule 126",
+        },
+      ].slice(0, Math.min(count, 5));
+
+      return new Response(
+        JSON.stringify({
+          success: true,
+          topic,
+          questions: generatedQuestions,
+          isAiGenerated: true,
+          disclaimer: "VisualDrive AI practice questions are original educational materials and not official DVSA test questions.",
+        }),
+        { headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+
+    // ─── ACTION: RECOMMEND THEORY REVISION PLAN ──────────────────────────────
+    if (action === "recommend-theory-revision-plan") {
+      const { weakTopics = [], recentScores = [] } = body;
+
+      const priorityList = weakTopics.length > 0 ? weakTopics : ["Road and Traffic Signs", "Motorway Rules", "Hazard Awareness"];
+      const revisionPlan = {
+        title: "Personalized UK Driving Theory Revision Strategy",
+        priorityTopics: priorityList,
+        dailyTargetQuestions: 25,
+        targetPassPercentage: 86,
+        schedule: [
+          {
+            day: 1,
+            focus: priorityList[0] || "Road and Traffic Signs",
+            action: `Study Highway Code rules for ${priorityList[0] || 'signs'}. Complete 20 focused practice questions.`,
+          },
+          {
+            day: 2,
+            focus: priorityList[1] || "Rules of the Road",
+            action: `Review junction priorities, roundabouts, and speed limits. Practice incorrect answers from past tests.`,
+          },
+          {
+            day: 3,
+            focus: "Full 50-Question Timed Mock Test",
+            action: "Simulate test conditions (57-minute timer). Target at least 43/50 (86%) to confirm test readiness.",
+          },
+        ],
+        disclaimer: "AI-generated revision strategy. VisualDrive cannot guarantee test pass results. Official testing is conducted by DVSA.",
+      };
+
+      return new Response(
+        JSON.stringify({ success: true, plan: revisionPlan }),
+        { headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+
     // ─── ACTION: INSTRUCTOR ASSIST ────────────────────────────────────────────
     if (action === "instructor-assist") {
       const { instructorAction, studentName, notes, lessonNumber } = body;

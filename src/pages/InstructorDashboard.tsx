@@ -6,7 +6,7 @@ import {
   BarChart3, LogOut, User, BookOpen, Globe, TrendingUp, AlertTriangle, Send,
   CalendarDays, GraduationCap, ChevronRight, CreditCard, ExternalLink, Shield,
   FileText, MapPin, MoreHorizontal, Home, Sparkles, ArrowRight, Menu, X, Award,
-  Receipt, Mail, Building2, Lock, Upload,
+  Receipt, Mail, Building2, Lock, Upload, Brain, CheckCircle2, Timer,
 } from "lucide-react";
 import { apiClient, progressApi, aiApi } from "@/lib/api-client";
 import { OFFICIAL_MILESTONES } from "@/data/uk-driving-competencies";
@@ -164,6 +164,66 @@ const InstructorDashboard = () => {
   const [selectedMilestoneKey, setSelectedMilestoneKey] = useState("");
   const [aiStudentAdvice, setAiStudentAdvice] = useState<any | null>(null);
   const [loadingAiAdvice, setLoadingAiAdvice] = useState(false);
+  const [studentTheoryAttempts, setStudentTheoryAttempts] = useState<any[]>([]);
+  const [studentReadinessScore, setStudentReadinessScore] = useState<any | null>(null);
+  const [studentTheoryLoading, setStudentTheoryLoading] = useState(false);
+  const [verifyingReadiness, setVerifyingReadiness] = useState(false);
+  const [readinessNotes, setReadinessNotes] = useState("");
+
+  useEffect(() => {
+    if (!selectedStudent) {
+      setStudentTheoryAttempts([]);
+      setStudentReadinessScore(null);
+      return;
+    }
+    let isSubscribed = true;
+    setStudentTheoryLoading(true);
+    Promise.all([
+      apiClient.theory.getMockAttempts(selectedStudent),
+      apiClient.theory.getReadinessScore(selectedStudent),
+    ])
+      .then(([attemptsRes, readinessRes]) => {
+        if (isSubscribed) {
+          const attemptsList = (attemptsRes as any)?.data || attemptsRes || [];
+          const readinessObj = (readinessRes as any)?.data || readinessRes || null;
+          setStudentTheoryAttempts(attemptsList);
+          setStudentReadinessScore(readinessObj);
+          setStudentTheoryLoading(false);
+        }
+      })
+      .catch((err) => {
+        console.error("Error fetching student theory analytics:", err);
+        if (isSubscribed) setStudentTheoryLoading(false);
+      });
+    return () => {
+      isSubscribed = false;
+    };
+  }, [selectedStudent]);
+
+  const handleVerifyStudentReadiness = async () => {
+    if (!selectedStudent || !studentReadinessScore?.id) return;
+    setVerifyingReadiness(true);
+    try {
+      await apiClient.theory.verifyReadinessScore(studentReadinessScore.id, readinessNotes);
+      setStudentReadinessScore({
+        ...studentReadinessScore,
+        instructor_verified: true,
+        verification_notes: readinessNotes,
+      });
+      toast({
+        title: "Test Readiness Verified",
+        description: "Student's driving test readiness verified successfully.",
+      });
+    } catch (err: any) {
+      toast({
+        title: "Verification Failed",
+        description: err.message,
+        variant: "destructive",
+      });
+    } finally {
+      setVerifyingReadiness(false);
+    }
+  };
 
   // Feature gating: instructors need an active subscription or trial to access premium features
   const hasAccess = subscription.subscribed || subscription.onTrial;
@@ -1247,6 +1307,109 @@ const InstructorDashboard = () => {
                             {certifyingMilestone ? "Certifying..." : "Award Milestone"}
                           </Button>
                         </div>
+                      </div>
+
+                      {/* Pupil Theory & Test-Ready Score Card */}
+                      <div className="rounded-2xl border border-border/50 bg-secondary/30 p-4 space-y-3.5">
+                        <div className="flex items-center justify-between">
+                          <h4 className="text-xs font-bold flex items-center gap-2">
+                            <Brain className="h-4 w-4 text-primary" /> Theory & Test-Readiness Analytics
+                          </h4>
+                          {studentReadinessScore && (
+                            <Badge variant="outline" className="text-[10px] font-semibold border-primary/30 text-primary">
+                              Score: {studentReadinessScore.overall_score}%
+                            </Badge>
+                          )}
+                        </div>
+
+                        {studentTheoryLoading ? (
+                          <div className="py-4 text-center text-xs text-muted-foreground animate-pulse">
+                            Loading theory analytics...
+                          </div>
+                        ) : studentReadinessScore || studentTheoryAttempts.length > 0 ? (
+                          <div className="space-y-3">
+                            <div className="grid grid-cols-3 gap-2 text-center">
+                              <div className="p-2.5 rounded-xl bg-background border border-border/40">
+                                <p className="text-base font-bold font-display">
+                                  {studentReadinessScore ? `${studentReadinessScore.overall_score}%` : "—"}
+                                </p>
+                                <p className="text-[10px] text-muted-foreground capitalize">
+                                  {studentReadinessScore?.readiness_category?.replace(/_/g, " ") || "Status"}
+                                </p>
+                              </div>
+                              <div className="p-2.5 rounded-xl bg-background border border-border/40">
+                                <p className="text-base font-bold font-display">{studentTheoryAttempts.length}</p>
+                                <p className="text-[10px] text-muted-foreground">Mocks Completed</p>
+                              </div>
+                              <div className="p-2.5 rounded-xl bg-background border border-border/40">
+                                <p className="text-base font-bold font-display text-primary">
+                                  {studentTheoryAttempts.length > 0
+                                    ? `${Math.round((studentTheoryAttempts.filter(a => a.passed).length / studentTheoryAttempts.length) * 100)}%`
+                                    : "—"}
+                                </p>
+                                <p className="text-[10px] text-muted-foreground">Mock Pass Rate</p>
+                              </div>
+                            </div>
+
+                            {studentReadinessScore?.weak_topics?.length > 0 && (
+                              <div className="text-xs space-y-1">
+                                <span className="text-[11px] font-semibold text-muted-foreground">Identified Focus Topics:</span>
+                                <div className="flex flex-wrap gap-1">
+                                  {studentReadinessScore.weak_topics.map((wt: string) => (
+                                    <Badge key={wt} variant="secondary" className="text-[9px]">
+                                      {wt}
+                                    </Badge>
+                                  ))}
+                                </div>
+                              </div>
+                            )}
+
+                            {/* Instructor Verification Status & Control */}
+                            <div className="p-3 rounded-xl bg-background border border-border/50 space-y-2">
+                              <div className="flex items-center justify-between text-xs">
+                                <span className="font-semibold flex items-center gap-1.5">
+                                  <Shield className="h-3.5 w-3.5 text-primary" /> ADI Readiness Sign-Off:
+                                </span>
+                                {studentReadinessScore?.instructor_verified ? (
+                                  <Badge className="bg-emerald-500/20 text-emerald-600 border-0 text-[10px]">
+                                    ✓ Verified by Instructor
+                                  </Badge>
+                                ) : (
+                                  <Badge variant="outline" className="text-[10px] text-muted-foreground">
+                                    Pending Instructor Sign-off
+                                  </Badge>
+                                )}
+                              </div>
+                              {studentReadinessScore?.verification_notes && (
+                                <p className="text-[11px] text-muted-foreground italic">
+                                  "{studentReadinessScore.verification_notes}"
+                                </p>
+                              )}
+                              {!studentReadinessScore?.instructor_verified && studentReadinessScore?.id && (
+                                <div className="flex gap-2 pt-1">
+                                  <Input
+                                    placeholder="Add verification notes (e.g. In-car observation approved)..."
+                                    value={readinessNotes}
+                                    onChange={(e) => setReadinessNotes(e.target.value)}
+                                    className="h-8 text-xs rounded-xl"
+                                  />
+                                  <Button
+                                    size="sm"
+                                    onClick={handleVerifyStudentReadiness}
+                                    disabled={verifyingReadiness}
+                                    className="h-8 text-xs rounded-xl shrink-0"
+                                  >
+                                    {verifyingReadiness ? "Saving..." : "Verify Readiness"}
+                                  </Button>
+                                </div>
+                              )}
+                            </div>
+                          </div>
+                        ) : (
+                          <p className="text-xs text-muted-foreground py-2 text-center">
+                            No theory mock exams completed by this student yet.
+                          </p>
+                        )}
                       </div>
 
                       <InstructorSkillUpdate studentId={selectedStudent!} instructorId={user!.id} />
