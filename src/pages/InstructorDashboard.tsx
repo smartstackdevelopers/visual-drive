@@ -43,6 +43,7 @@ import LearningReflections from "@/components/LearningReflections";
 import SchoolMembership from "@/components/SchoolMembership";
 import StripeConnectPayoutsCard from "@/components/StripeConnectPayoutsCard";
 import InstructorVoiceToNotes from "@/components/InstructorVoiceToNotes";
+import GDPRPrivacyCentre from "@/components/GDPRPrivacyCentre";
 
 interface Booking {
   id: string;
@@ -1157,8 +1158,13 @@ const InstructorDashboard = () => {
           {/* ═══════════ REPORTS ═══════════ */}
           {!isGated && section === "reports" && <EarningsReports />}
 
-          {/* ═══════════ PROFILE ═══════════ */}
-          {section === "profile" && <InstructorProfileEditor profile={profile} userId={user!.id} onSave={fetchProfile} />}
+          {/* ═══════════ PROFILE & PRIVACY ═══════════ */}
+          {section === "profile" && (
+            <div className="space-y-6">
+              <InstructorProfileEditor profile={profile} userId={user!.id} onSave={fetchProfile} />
+              <GDPRPrivacyCentre />
+            </div>
+          )}
 
           {/* ═══════════ SUBSCRIPTION ═══════════ */}
           {section === "subscription" && (

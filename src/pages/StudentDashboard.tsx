@@ -15,6 +15,7 @@ import SkillChecklist from "@/components/SkillChecklist";
 import CalendarSync from "@/components/CalendarSync";
 import LearningReflections from "@/components/LearningReflections";
 import ParentAccess from "@/components/ParentAccess";
+import GDPRPrivacyCentre from "@/components/GDPRPrivacyCentre";
 import TheoryProgressWidget from "@/components/TheoryProgressWidget";
 import TestCountdown from "@/components/TestCountdown";
 import DisputeDialog from "@/components/DisputeDialog";
@@ -1059,8 +1060,13 @@ const StudentDashboard = () => {
           {/* ═══════════ REFLECTIONS ═══════════ */}
           {section === "reflections" && <LearningReflections role="student" />}
 
-          {/* ═══════════ PARENT ACCESS ═══════════ */}
-          {section === "parents" && <ParentAccess />}
+          {/* ═══════════ PARENT ACCESS & PRIVACY ═══════════ */}
+          {section === "parents" && (
+            <div className="space-y-6">
+              <ParentAccess />
+              <GDPRPrivacyCentre />
+            </div>
+          )}
 
           {/* ═══════════ TEST CENTRES ═══════════ */}
           {section === "test-centres" && (

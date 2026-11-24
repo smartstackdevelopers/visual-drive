@@ -370,11 +370,14 @@ const AdminPanel = () => {
       (data.settings || []).forEach((s: any) => { settingsMap[s.key] = s.value; });
       setPlatformSettings(settingsMap);
       setSettingsForm({
-        site_name: settingsMap.site_name || "PassDirect",
+        site_name: settingsMap.site_name || "VisualDrive",
         commission_rate: settingsMap.commission_rate || 0,
         instructor_monthly_fee: settingsMap.instructor_monthly_fee || 8.99,
         announcement: settingsMap.announcement || "",
         maintenance_mode: settingsMap.maintenance_mode || false,
+        ai_tutor_enabled: settingsMap.ai_tutor_enabled ?? true,
+        ai_tutor_disclaimer: settingsMap.ai_tutor_disclaimer || "Official DVSA Note: VisualDrive AI Tutor provides theory guidance and is not a replacement for a DVSA Approved Driving Instructor (ADI).",
+        ai_tutor_knowledge_version: settingsMap.ai_tutor_knowledge_version || "UK Highway Code 2026 Edition",
       });
     } catch (err: any) {
       toast({ title: "Error loading settings", description: err.message, variant: "destructive" });
@@ -1866,6 +1869,48 @@ const AdminPanel = () => {
                     <div>
                       <label className="text-xs font-medium mb-1.5 block text-muted-foreground uppercase tracking-wider">Commission Rate (%)</label>
                       <Input type="number" step="0.1" value={settingsForm.commission_rate ?? ""} onChange={e => setSettingsForm(f => ({ ...f, commission_rate: Number(e.target.value) }))} className="bg-secondary/50 border-border/50" />
+                    </div>
+                  </CardContent>
+                </Card>
+
+                {/* AI Bot & Safeguarding Controls (Phase 4.6) */}
+                <Card className="border-border/50 bg-card/80 backdrop-blur-sm">
+                  <CardHeader className="pb-3">
+                    <CardTitle className="text-sm font-semibold flex items-center gap-2">
+                      <Sparkles className="h-4 w-4 text-primary" /> AI Highway Code Bot & Safeguarding Controls
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent className="space-y-4">
+                    <div className="flex items-center justify-between rounded-xl border border-border/50 bg-secondary/30 p-4">
+                      <div>
+                        <label className="text-sm font-medium">AI Highway Code Tutor</label>
+                        <p className="text-[11px] text-muted-foreground">Enable floating AI driving tutor widget for learners</p>
+                      </div>
+                      <Button
+                        variant={settingsForm.ai_tutor_enabled ? "default" : "outline"}
+                        size="sm"
+                        onClick={() => setSettingsForm(f => ({ ...f, ai_tutor_enabled: !f.ai_tutor_enabled }))}
+                      >
+                        {settingsForm.ai_tutor_enabled ? "ENABLED" : "DISABLED"}
+                      </Button>
+                    </div>
+
+                    <div>
+                      <label className="text-xs font-medium mb-1.5 block text-muted-foreground uppercase tracking-wider">Knowledge Base Version</label>
+                      <Input
+                        value={settingsForm.ai_tutor_knowledge_version || ""}
+                        onChange={e => setSettingsForm(f => ({ ...f, ai_tutor_knowledge_version: e.target.value }))}
+                        className="bg-secondary/50 border-border/50"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="text-xs font-medium mb-1.5 block text-muted-foreground uppercase tracking-wider">Mandatory DVSA Safety Disclaimer</label>
+                      <textarea
+                        value={settingsForm.ai_tutor_disclaimer || ""}
+                        onChange={e => setSettingsForm(f => ({ ...f, ai_tutor_disclaimer: e.target.value }))}
+                        className="w-full text-xs p-3 rounded-xl bg-secondary/50 border border-border/50 text-foreground min-h-[70px]"
+                      />
                     </div>
                   </CardContent>
                 </Card>

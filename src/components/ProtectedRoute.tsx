@@ -33,8 +33,8 @@ const ProtectedRoute = ({ children, requiredRole }: ProtectedRouteProps) => {
 
   if (!role) return <Navigate to="/login?account=incomplete" replace />;
 
-  // Admins & Super Admins can access any page
-  if (role === "admin" || role === "super_admin") return <>{children}</>;
+  // Admins, Super Admins & Support staff can access management pages
+  if (role === "admin" || role === "super_admin" || role === "support") return <>{children}</>;
 
   if (requiredRole && role !== requiredRole) {
     if (role === "school_owner") return <Navigate to="/school-dashboard" replace />;
