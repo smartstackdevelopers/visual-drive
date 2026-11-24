@@ -29,6 +29,7 @@ import NotificationsBell from "@/components/NotificationsBell";
 import DarkModeToggle from "@/components/DarkModeToggle";
 import DashboardShell from "@/components/dashboard/DashboardShell";
 import { LoadingState } from "@/components/ui/StatusState";
+import AdvancedBIDashboard from "@/components/AdvancedBIDashboard";
 
 interface School {
   id: string;
@@ -1114,7 +1115,17 @@ const SchoolDashboard = () => {
 
           {/* ═══════════ REVENUE ═══════════ */}
           {section === "revenue" && (
-            <div className="space-y-4">
+            <div className="space-y-6">
+              <AdvancedBIDashboard
+                mode="school_owner"
+                schoolId={school?.id}
+                schoolName={school?.name}
+              />
+
+              <Separator className="my-6 border-border/60" />
+
+              <h3 className="font-display text-lg font-bold">Roster Revenue Breakdown</h3>
+
               <div className="grid grid-cols-2 lg:grid-cols-3 gap-3">
                 <Card className="border-border/50">
                   <CardContent className="p-4 text-center">

@@ -35,6 +35,7 @@ import DashboardShell from "@/components/dashboard/DashboardShell";
 import LaunchPlatformButton from "@/components/LaunchPlatformButton";
 import SupportTicketDashboard from "@/components/SupportTicketDashboard";
 import AdminAIControlPanel from "@/components/AdminAIControlPanel";
+import AdvancedBIDashboard from "@/components/AdvancedBIDashboard";
 import { Cpu } from "lucide-react";
 
 type Section = "dashboard" | "users" | "payments" | "analytics" | "support" | "reviews" | "bookings" | "settings" | "verification" | "reports" | "activity" | "disputes" | "emails" | "schools" | "waitlist" | "test-swaps" | "affiliates" | "ai-controls";
@@ -1382,7 +1383,11 @@ const AdminPanel = () => {
           {/* ========== ANALYTICS ========== */}
           {section === "analytics" && analytics && (
             <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-6">
-              <h2 className="font-display text-xl font-bold">Analytics & Revenue</h2>
+              <AdvancedBIDashboard mode="super_admin" />
+
+              <Separator className="my-6 border-border/60" />
+
+              <h2 className="font-display text-xl font-bold">Historical Snapshot</h2>
 
               <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
                 <StatCard icon={DollarSign} label="Total Revenue" value={formatCurrency(analytics.totalRevenue)} color="bg-gradient-to-br from-emerald-500 to-emerald-600" />
