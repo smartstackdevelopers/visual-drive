@@ -39,6 +39,7 @@ import NotFound from "./pages/NotFound";
 import Unsubscribe from "./pages/Unsubscribe";
 import Referrals from "./pages/Referrals";
 import ParentDashboard from "./pages/ParentDashboard";
+import AIHighwayCodeTutorWidget from "./components/AIHighwayCodeTutorWidget";
 
 
 const queryClient = new QueryClient();
@@ -101,6 +102,7 @@ const App = () => (
             } />
             <Route path="*" element={<NotFound />} />
           </Routes>
+          <AIHighwayCodeTutorWidget />
           <CookieConsent />
         </AuthProvider>
       </BrowserRouter>

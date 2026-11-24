@@ -41,6 +41,8 @@ import FinancialTracker from "@/components/FinancialTracker";
 import CalendarSync from "@/components/CalendarSync";
 import LearningReflections from "@/components/LearningReflections";
 import SchoolMembership from "@/components/SchoolMembership";
+import StripeConnectPayoutsCard from "@/components/StripeConnectPayoutsCard";
+import InstructorVoiceToNotes from "@/components/InstructorVoiceToNotes";
 
 interface Booking {
   id: string;
@@ -1300,13 +1302,23 @@ const InstructorDashboard = () => {
           {!isGated && section === "availability" && <InstructorAvailability instructorId={user!.id} />}
 
           {/* ═══════════ EARNINGS ═══════════ */}
-          {!isGated && section === "earnings" && <EarningsDashboard />}
+          {!isGated && section === "earnings" && (
+            <div className="space-y-6">
+              <StripeConnectPayoutsCard />
+              <EarningsDashboard />
+            </div>
+          )}
 
           {/* ═══════════ LESSON PLANS ═══════════ */}
           {!isGated && section === "plans" && <LessonPlanManager />}
 
           {/* ═══════════ LESSON NOTES ═══════════ */}
-          {!isGated && section === "notes" && <LessonNotesManager bookings={bookings} />}
+          {!isGated && section === "notes" && (
+            <div className="space-y-6">
+              <InstructorVoiceToNotes students={students.map((s) => ({ user_id: s.userId, full_name: s.name }))} />
+              <LessonNotesManager bookings={bookings} />
+            </div>
+          )}
 
           {/* ═══════════ EMAILS ═══════════ */}
           {!isGated && section === "emails" && <EmailDashboard />}
