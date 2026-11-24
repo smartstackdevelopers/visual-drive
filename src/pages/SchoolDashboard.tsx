@@ -30,6 +30,8 @@ import DarkModeToggle from "@/components/DarkModeToggle";
 import DashboardShell from "@/components/dashboard/DashboardShell";
 import { LoadingState } from "@/components/ui/StatusState";
 import AdvancedBIDashboard from "@/components/AdvancedBIDashboard";
+import WhiteLabelSettings from "@/components/WhiteLabelSettings";
+import SchoolOnboardingWizard from "@/components/SchoolOnboardingWizard";
 
 interface School {
   id: string;
@@ -102,7 +104,7 @@ interface SearchResult {
   transmission_type: string | null;
 }
 
-type Section = "overview" | "instructors" | "courses" | "schedule" | "requests" | "reviews" | "revenue" | "reports" | "disputes" | "settings";
+type Section = "overview" | "instructors" | "courses" | "schedule" | "requests" | "reviews" | "revenue" | "reports" | "disputes" | "whitelabel" | "settings";
 
 interface SchoolCourse {
   id: string;
@@ -147,6 +149,7 @@ const SchoolDashboard = () => {
   const [section, setSection] = useState<Section>("overview");
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [inviteDialogOpen, setInviteDialogOpen] = useState(false);
+  const [onboardingOpen, setOnboardingOpen] = useState(false);
   const [inviteMessage, setInviteMessage] = useState("");
   const [courseRequests, setCourseRequests] = useState<CourseRequest[]>([]);
   const [courses, setCourses] = useState<SchoolCourse[]>([]);
@@ -631,6 +634,7 @@ const SchoolDashboard = () => {
     { key: "schedule", icon: Calendar, label: "Schedule", badge: confirmedBookings.length },
     { key: "revenue", icon: TrendingUp, label: "Revenue" },
     { key: "reports", icon: BarChart3, label: "Reports & Analytics" },
+    { key: "whitelabel", icon: Palette, label: "White-Label & Domains" },
     { key: "reviews", icon: Star, label: "Reviews", badge: reviews.length },
     { key: "disputes", icon: Shield, label: "Disputes", badge: disputes.filter(d => d.status === "open").length },
     { key: "settings", icon: Settings, label: "Settings" },
@@ -760,6 +764,37 @@ const SchoolDashboard = () => {
                       <p className="text-xs text-muted-foreground">{trialDaysLeft} day{trialDaysLeft !== 1 ? "s" : ""} remaining</p>
                     </div>
                     <Button size="sm" className="h-8 text-xs" onClick={handleStartCheckout}>Subscribe — £79.99/mo</Button>
+                  </CardContent>
+                </Card>
+              )}
+
+              {/* Onboarding Wizard Banner */}
+              {school && !school.onboarding_completed && (
+                <Card className="border-primary/40 bg-gradient-to-r from-primary/10 via-primary/5 to-transparent shadow-sm">
+                  <CardContent className="py-4 px-4 flex items-center justify-between flex-wrap gap-3">
+                    <div className="flex items-center gap-3">
+                      <div className="h-10 w-10 rounded-xl bg-primary flex items-center justify-center text-primary-foreground font-bold shadow-sm">
+                        <Building2 className="h-5 w-5" />
+                      </div>
+                      <div>
+                        <div className="flex items-center gap-2">
+                          <p className="text-sm font-bold text-foreground">Complete School Setup Wizard</p>
+                          <Badge variant="outline" className="text-[10px] border-primary/40 text-primary font-mono">
+                            Step {school.onboarding_step || 1} of 8
+                          </Badge>
+                        </div>
+                        <p className="text-xs text-muted-foreground mt-0.5">
+                          Configure white-label branding, operating territory, custom domains, and booking policies to go live.
+                        </p>
+                      </div>
+                    </div>
+                    <Button
+                      size="sm"
+                      className="h-8 text-xs font-semibold shadow-sm"
+                      onClick={() => setOnboardingOpen(true)}
+                    >
+                      Resume Setup Wizard <ChevronRight className="h-3.5 w-3.5 ml-1" />
+                    </Button>
                   </CardContent>
                 </Card>
               )}
@@ -1522,6 +1557,16 @@ const SchoolDashboard = () => {
             </div>
           )}
 
+          {/* ═══════════ WHITE-LABEL & DOMAINS ═══════════ */}
+          {section === "whitelabel" && school && (
+            <WhiteLabelSettings
+              school={school}
+              instructorsCount={instructors.length}
+              learnersCount={allBookings.length}
+              onUpdate={fetchSchool}
+            />
+          )}
+
           {/* ═══════════ SETTINGS ═══════════ */}
           {section === "settings" && (
             <div className="space-y-6 max-w-lg">
@@ -1696,6 +1741,25 @@ const SchoolDashboard = () => {
                   <p><strong>Status:</strong> {school?.verification_status}</p>
                   <p><strong>Instructors:</strong> {instructors.length}</p>
                   <p><strong>Total Bookings:</strong> {allBookings.length}</p>
+                </CardContent>
+              </Card>
+
+              <Card className="border-border/50">
+                <CardHeader className="pb-3">
+                  <CardTitle className="text-sm">Setup & Onboarding</CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-3">
+                  <p className="text-xs text-muted-foreground">
+                    Re-run the 8-step onboarding wizard to update business registrations, operating territory, white-label branding, or commercial tier.
+                  </p>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="text-xs"
+                    onClick={() => setOnboardingOpen(true)}
+                  >
+                    Launch Onboarding Wizard
+                  </Button>
                 </CardContent>
               </Card>
             </div>
@@ -1908,6 +1972,23 @@ const SchoolDashboard = () => {
           </div>
         </DialogContent>
       </Dialog>
+
+      {/* School Onboarding Wizard Dialog */}
+      {school && (
+        <Dialog open={onboardingOpen} onOpenChange={setOnboardingOpen}>
+          <DialogContent className="max-w-4xl p-0 overflow-hidden bg-transparent border-none">
+            <SchoolOnboardingWizard
+              schoolId={school.id}
+              initialData={school}
+              onComplete={() => {
+                setOnboardingOpen(false);
+                fetchSchool();
+              }}
+              onClose={() => setOnboardingOpen(false)}
+            />
+          </DialogContent>
+        </Dialog>
+      )}
     </>
   );
 };

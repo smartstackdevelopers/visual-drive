@@ -261,7 +261,19 @@ const AdminPanel = () => {
   const [schoolVerifDialog, setSchoolVerifDialog] = useState<any | null>(null);
   const [schoolVerifStatus, setSchoolVerifStatus] = useState("");
   const [schoolEditDialog, setSchoolEditDialog] = useState<any | null>(null);
-  const [schoolEditForm, setSchoolEditForm] = useState({ name: "", description: "", website: "", phone: "", email: "", brand_color: "" });
+  const [schoolEditForm, setSchoolEditForm] = useState({
+    name: "",
+    description: "",
+    website: "",
+    phone: "",
+    email: "",
+    brand_color: "",
+    subscription_tier: "standard",
+    white_label_enabled: false,
+    custom_domain: "",
+    custom_domain_status: "unverified",
+    status: "active",
+  });
   const [schoolDetailDialog, setSchoolDetailDialog] = useState<any | null>(null);
   const [schoolInstructors, setSchoolInstructors] = useState<any[]>([]);
   const [schoolInstrProfiles, setSchoolInstrProfiles] = useState<Record<string, any>>({});
@@ -550,6 +562,11 @@ const AdminPanel = () => {
       phone: school.phone || "",
       email: school.email || "",
       brand_color: school.brand_color || "#6366f1",
+      subscription_tier: school.subscription_tier || "standard",
+      white_label_enabled: Boolean(school.white_label_enabled),
+      custom_domain: school.custom_domain || "",
+      custom_domain_status: school.custom_domain_status || "unverified",
+      status: school.status || "active",
     });
     setSchoolEditDialog(school);
   };
@@ -557,8 +574,32 @@ const AdminPanel = () => {
   const handleSaveSchoolEdit = async () => {
     if (!schoolEditDialog) return;
     try {
-      await adminAction("update-school", { schoolId: schoolEditDialog.id, ...schoolEditForm });
-      toast({ title: "School updated" });
+      await adminAction("update-school", {
+        schoolId: schoolEditDialog.id,
+        name: schoolEditForm.name,
+        description: schoolEditForm.description,
+        website: schoolEditForm.website,
+        phone: schoolEditForm.phone,
+        email: schoolEditForm.email,
+        brand_color: schoolEditForm.brand_color,
+      });
+
+      // Update Phase 8.2 white-label, domain, tier and status fields directly
+      const { error: schoolUpdateError } = await supabase
+        .from("driving_schools")
+        .update({
+          subscription_tier: schoolEditForm.subscription_tier,
+          white_label_enabled: schoolEditForm.white_label_enabled,
+          custom_domain: schoolEditForm.custom_domain ? schoolEditForm.custom_domain.trim().toLowerCase() : null,
+          custom_domain_status: schoolEditForm.custom_domain_status,
+          status: schoolEditForm.status,
+          ssl_status: schoolEditForm.custom_domain_status === "verified" ? "provisioned" : "pending",
+        })
+        .eq("id", schoolEditDialog.id);
+
+      if (schoolUpdateError) throw schoolUpdateError;
+
+      toast({ title: "School settings and entitlements updated" });
       setSchoolEditDialog(null);
       loadSchools();
     } catch (err: any) {
@@ -1892,26 +1933,41 @@ const AdminPanel = () => {
                             {s.website ? <a href={s.website} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">{s.website.replace(/^https?:\/\//, '').slice(0, 30)}</a> : "—"}
                           </td>
                           <td className="px-4 py-3 hidden md:table-cell">
-                            <div className="space-y-0.5">
-                              <Badge
-                                variant={s.subscription_active ? "default" : "destructive"}
-                                className="cursor-pointer text-[10px]"
-                                onClick={async () => {
-                                  try {
-                                    const newStatus = !s.subscription_active;
-                                    await adminAction("update-school-subscription", {
-                                      schoolId: s.id,
-                                      subscriptionActive: newStatus,
-                                    });
-                                    toast({ title: `School subscription ${newStatus ? "activated" : "deactivated"}` });
-                                    loadSchools();
-                                  } catch (err: any) {
-                                    toast({ title: "Error", description: err.message, variant: "destructive" });
-                                  }
-                                }}
-                              >
-                                {s.subscription_active ? "Active" : "Inactive"}
-                              </Badge>
+                            <div className="space-y-1">
+                              <div className="flex items-center gap-1.5 flex-wrap">
+                                <Badge
+                                  variant={s.subscription_active ? "default" : "destructive"}
+                                  className="cursor-pointer text-[10px]"
+                                  onClick={async () => {
+                                    try {
+                                      const newStatus = !s.subscription_active;
+                                      await adminAction("update-school-subscription", {
+                                        schoolId: s.id,
+                                        subscriptionActive: newStatus,
+                                      });
+                                      toast({ title: `School subscription ${newStatus ? "activated" : "deactivated"}` });
+                                      loadSchools();
+                                    } catch (err: any) {
+                                      toast({ title: "Error", description: err.message, variant: "destructive" });
+                                    }
+                                  }}
+                                >
+                                  {s.subscription_active ? "Active" : "Inactive"}
+                                </Badge>
+                                <Badge variant="outline" className="capitalize text-[10px] font-mono">
+                                  {s.subscription_tier || "standard"}
+                                </Badge>
+                                {s.white_label_enabled && (
+                                  <Badge className="bg-primary/10 text-primary border-primary/20 text-[9px] px-1 py-0">
+                                    WL
+                                  </Badge>
+                                )}
+                              </div>
+                              {s.custom_domain && (
+                                <p className="text-[10px] font-mono text-muted-foreground truncate max-w-[140px]">
+                                  {s.custom_domain} ({s.custom_domain_status || "unverified"})
+                                </p>
+                              )}
                               {s.trial_ends_at && new Date(s.trial_ends_at) > new Date() && !s.subscription_active && (
                                 <p className="text-[10px] text-muted-foreground mt-0.5">Trial · {format(new Date(s.trial_ends_at), "dd MMM")}</p>
                               )}
@@ -2938,6 +2994,69 @@ const AdminPanel = () => {
             <div>
               <label className="text-xs font-medium mb-1 block text-muted-foreground uppercase tracking-wider">Email</label>
               <Input value={schoolEditForm.email} onChange={e => setSchoolEditForm(f => ({ ...f, email: e.target.value }))} className="bg-secondary/50 border-border/50" />
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="text-xs font-medium mb-1 block text-muted-foreground uppercase tracking-wider">Subscription Tier</label>
+                <select
+                  value={schoolEditForm.subscription_tier}
+                  onChange={e => setSchoolEditForm(f => ({ ...f, subscription_tier: e.target.value }))}
+                  className="flex h-10 w-full rounded-md border border-border/50 bg-secondary/50 px-3 py-2 text-xs"
+                >
+                  <option value="starter">Starter (3 inst, 50 learners)</option>
+                  <option value="standard">Standard (10 inst, 250 learners)</option>
+                  <option value="pro">Pro (Unlimited, Domains, BI)</option>
+                  <option value="enterprise">Enterprise (Unlimited, SLA)</option>
+                </select>
+              </div>
+              <div>
+                <label className="text-xs font-medium mb-1 block text-muted-foreground uppercase tracking-wider">Tenant Account Status</label>
+                <select
+                  value={schoolEditForm.status}
+                  onChange={e => setSchoolEditForm(f => ({ ...f, status: e.target.value }))}
+                  className="flex h-10 w-full rounded-md border border-border/50 bg-secondary/50 px-3 py-2 text-xs"
+                >
+                  <option value="active">Active</option>
+                  <option value="suspended">Suspended</option>
+                  <option value="pending">Pending</option>
+                </select>
+              </div>
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="text-xs font-medium mb-1 block text-muted-foreground uppercase tracking-wider">Custom Domain</label>
+                <Input
+                  value={schoolEditForm.custom_domain}
+                  onChange={e => setSchoolEditForm(f => ({ ...f, custom_domain: e.target.value }))}
+                  placeholder="e.g. learn.school.co.uk"
+                  className="bg-secondary/50 border-border/50 font-mono text-xs"
+                />
+              </div>
+              <div>
+                <label className="text-xs font-medium mb-1 block text-muted-foreground uppercase tracking-wider">Domain Status</label>
+                <select
+                  value={schoolEditForm.custom_domain_status}
+                  onChange={e => setSchoolEditForm(f => ({ ...f, custom_domain_status: e.target.value }))}
+                  className="flex h-10 w-full rounded-md border border-border/50 bg-secondary/50 px-3 py-2 text-xs"
+                >
+                  <option value="unverified">Unverified</option>
+                  <option value="pending_verification">Pending Verification</option>
+                  <option value="verified">Verified (Active SSL)</option>
+                  <option value="failed">Failed</option>
+                </select>
+              </div>
+            </div>
+            <div className="flex items-center gap-2 pt-1">
+              <input
+                type="checkbox"
+                id="admin-whitelabel-check"
+                checked={schoolEditForm.white_label_enabled}
+                onChange={e => setSchoolEditForm(f => ({ ...f, white_label_enabled: e.target.checked }))}
+                className="rounded border-border h-4 w-4 text-primary focus:ring-primary"
+              />
+              <label htmlFor="admin-whitelabel-check" className="text-xs font-medium text-foreground cursor-pointer">
+                Enable White-Label portal & email branding entitlement
+              </label>
             </div>
             <div>
               <label className="text-xs font-medium mb-1 block text-muted-foreground uppercase tracking-wider">Brand Colour</label>
