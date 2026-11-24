@@ -36,9 +36,10 @@ import LaunchPlatformButton from "@/components/LaunchPlatformButton";
 import SupportTicketDashboard from "@/components/SupportTicketDashboard";
 import AdminAIControlPanel from "@/components/AdminAIControlPanel";
 import AdvancedBIDashboard from "@/components/AdvancedBIDashboard";
-import { Cpu } from "lucide-react";
+import SystemOperationsDashboard from "@/components/SystemOperationsDashboard";
+import { Cpu, Activity } from "lucide-react";
 
-type Section = "dashboard" | "users" | "payments" | "analytics" | "support" | "reviews" | "bookings" | "settings" | "verification" | "reports" | "activity" | "disputes" | "emails" | "schools" | "waitlist" | "test-swaps" | "affiliates" | "ai-controls";
+type Section = "dashboard" | "users" | "payments" | "analytics" | "support" | "reviews" | "bookings" | "settings" | "verification" | "reports" | "activity" | "disputes" | "emails" | "schools" | "waitlist" | "test-swaps" | "affiliates" | "ai-controls" | "operations";
 
 interface WaitlistEntry {
   id: string;
@@ -125,6 +126,7 @@ const sidebarItems: { key: Section; label: string; icon: any }[] = [
   { key: "analytics", label: "Analytics", icon: BarChart3 },
   { key: "support", label: "Support & Triage", icon: MessageSquare },
   { key: "ai-controls", label: "AI Safety & Controls", icon: Cpu },
+  { key: "operations", label: "Operations & Scaling", icon: Activity },
   { key: "reviews", label: "Reviews", icon: Star },
   { key: "disputes", label: "Disputes", icon: AlertTriangle },
   { key: "settings", label: "Settings", icon: Settings },
@@ -1667,6 +1669,13 @@ const AdminPanel = () => {
                 </p>
               </div>
               <AdminAIControlPanel />
+            </motion.div>
+          )}
+
+          {/* ========== OPERATIONS & SCALING ========== */}
+          {section === "operations" && (
+            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-5">
+              <SystemOperationsDashboard />
             </motion.div>
           )}
 
