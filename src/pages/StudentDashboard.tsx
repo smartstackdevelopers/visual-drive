@@ -5,9 +5,10 @@ import {
   BookOpen, MessageSquare, Search, LogOut, Clock, CheckCircle, XCircle,
   TrendingUp, AlertTriangle, RotateCw, Send, CalendarDays, GraduationCap,
   ChevronRight, MapPin, Heart, Star, Target, Home, MoreHorizontal, Users,
-  Sparkles, ArrowRight, Wallet, BookOpenCheck, Menu, X, Brain, Bell, Megaphone, ShieldAlert,
+  Sparkles, ArrowRight, Wallet, BookOpenCheck, Menu, X, Brain, Bell, Megaphone, ShieldAlert, Settings,
 } from "lucide-react";
 import { Repeat } from "lucide-react";
+import StudentProfileSettings from "@/components/StudentProfileSettings";
 import BookAgainDialog from "@/components/BookAgainDialog";
 import LessonFeedbackDialog from "@/components/LessonFeedbackDialog";
 import LearningProgressTracker from "@/components/LearningProgressTracker";
@@ -119,7 +120,7 @@ interface StudentDispute {
   against: string;
 }
 
-type Section = "home" | "bookings" | "progress" | "theory" | "saved" | "messages" | "disputes" | "find" | "test-centres" | "test-alerts" | "cancellations" | "calendar" | "reflections" | "parents" | "test-swap";
+type Section = "home" | "bookings" | "progress" | "theory" | "saved" | "messages" | "disputes" | "find" | "test-centres" | "test-alerts" | "cancellations" | "calendar" | "reflections" | "parents" | "test-swap" | "settings";
 
 const StudentDashboard = () => {
   const { user, signOut } = useAuth();
@@ -434,6 +435,7 @@ const StudentDashboard = () => {
     { key: "test-alerts", icon: Bell, label: "Test Alerts" },
     { key: "cancellations", icon: Megaphone, label: "Cancellations" },
     { key: "test-swap", icon: Repeat, label: "Test Swap" },
+    { key: "settings", icon: Settings, label: "Settings" },
   ];
 
   const currentLabel = sidebarItems.find(i => i.key === section)?.label || "Dashboard";
@@ -1120,6 +1122,13 @@ const StudentDashboard = () => {
           {section === "cancellations" && <CancellationBoard />}
 
           {section === "test-swap" && <TestSwapBoard />}
+
+          {/* ═══════════ SETTINGS ═══════════ */}
+          {section === "settings" && (
+            <div className="space-y-6">
+              <StudentProfileSettings userId={user!.id} onProfileUpdated={fetchProfile} />
+            </div>
+          )}
       </DashboardShell>
 
       {/* Cancel Dialog */}

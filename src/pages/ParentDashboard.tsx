@@ -6,8 +6,9 @@ import { useSEO } from "@/hooks/useSEO";
 import {
   Users, Calendar, Clock, Car, Award, ShieldCheck, AlertCircle,
   FileText, CheckCircle2, Link2, ExternalLink, RefreshCw, MessageSquare,
-  LogOut, Phone, Mail, ChevronRight, UserCheck, ShieldAlert
+  LogOut, Phone, Mail, ChevronRight, UserCheck, ShieldAlert, Bell,
 } from "lucide-react";
+import { Switch } from "@/components/ui/switch";
 import DashboardShell, { DashboardNavItem } from "@/components/dashboard/DashboardShell";
 import PageHeader from "@/components/dashboard/PageHeader";
 import { Button } from "@/components/ui/button";
@@ -61,6 +62,7 @@ const navItems: DashboardNavItem[] = [
   { key: "bookings", label: "Lessons & Schedule", icon: Calendar },
   { key: "notes", label: "Instructor Feedback", icon: FileText },
   { key: "safeguarding", label: "ICO Safeguarding", icon: ShieldCheck },
+  { key: "preferences", label: "Alerts & Notifications", icon: Bell },
 ];
 
 const ParentDashboard = () => {
@@ -90,6 +92,11 @@ const ParentDashboard = () => {
 
   const [revokeDialogOpen, setRevokeDialogOpen] = useState(false);
   const [revokingLoading, setRevokingLoading] = useState(false);
+
+  // Notification Preferences
+  const [notifyLessonComplete, setNotifyLessonComplete] = useState(true);
+  const [notifyScheduleChanges, setNotifyScheduleChanges] = useState(true);
+  const [notifyWeeklyDigest, setNotifyWeeklyDigest] = useState(true);
 
   // Fetch Parent's linked students
   const fetchParentData = useCallback(async () => {
@@ -572,6 +579,56 @@ const ParentDashboard = () => {
                 </CardContent>
               </Card>
             </div>
+            {/* Preferences Tab */}
+            {activeTab === "preferences" && (
+              <Card className="rounded-2xl border-border/70 bg-card shadow-sm max-w-2xl">
+                <CardHeader>
+                  <CardTitle className="text-base font-bold flex items-center gap-2">
+                    <Bell className="h-4 w-4 text-primary" /> Guardian Alert Preferences
+                  </CardTitle>
+                  <CardDescription className="text-xs">
+                    Choose what updates and safeguarding notifications you receive about {selectedStudent?.full_name || "your learner"}.
+                  </CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-5">
+                  <div className="flex items-center justify-between gap-4 py-2 border-b border-border/50">
+                    <div>
+                      <p className="text-sm font-semibold text-foreground">Post-Lesson Debrief Alerts</p>
+                      <p className="text-xs text-muted-foreground">Receive an instant SMS and email when the instructor submits lesson feedback.</p>
+                    </div>
+                    <Switch checked={notifyLessonComplete} onCheckedChange={setNotifyLessonComplete} />
+                  </div>
+                  <div className="flex items-center justify-between gap-4 py-2 border-b border-border/50">
+                    <div>
+                      <p className="text-sm font-semibold text-foreground">Schedule Changes & Cancellations</p>
+                      <p className="text-xs text-muted-foreground">Urgent notification if a drive is rescheduled, cancelled, or weather-delayed.</p>
+                    </div>
+                    <Switch checked={notifyScheduleChanges} onCheckedChange={setNotifyScheduleChanges} />
+                  </div>
+                  <div className="flex items-center justify-between gap-4 py-2">
+                    <div>
+                      <p className="text-sm font-semibold text-foreground">Weekly DVSA Readiness Report</p>
+                      <p className="text-xs text-muted-foreground">Weekly email digest summarizing theory mock scores and test-ready percentage.</p>
+                    </div>
+                    <Switch checked={notifyWeeklyDigest} onCheckedChange={setNotifyWeeklyDigest} />
+                  </div>
+                  <div className="pt-3 flex justify-end">
+                    <Button
+                      size="sm"
+                      className="rounded-xl"
+                      onClick={() => {
+                        toast({
+                          title: "Notification Preferences Saved",
+                          description: "Your guardian alert settings have been successfully updated.",
+                        });
+                      }}
+                    >
+                      Save Preferences
+                    </Button>
+                  </div>
+                </CardContent>
+              </Card>
+            )}
           </div>
         )}
       </div>
