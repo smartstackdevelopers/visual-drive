@@ -1,0 +1,1598 @@
+import { useState, useEffect, useCallback } from "react";
+import { useNavigate } from "react-router-dom";
+import { motion, AnimatePresence } from "framer-motion";
+import {
+  Building2, Users, Calendar, Shield, Settings, LogOut, Home, Menu, X,
+  Plus, Mail, Trash2, UserCheck, UserX, ChevronRight, BarChart3, Clock,
+  AlertTriangle, Phone, Globe, Palette, BookOpen, Check, ShieldAlert, CreditCard,
+  Search, Star, TrendingUp, DollarSign, MapPin, MessageSquare, Eye, RefreshCw,
+} from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Separator } from "@/components/ui/separator";
+import {
+  Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter,
+} from "@/components/ui/dialog";
+import {
+  Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
+} from "@/components/ui/select";
+import { useAuth } from "@/contexts/AuthContext";
+import { supabase } from "@/integrations/supabase/client";
+import { useToast } from "@/hooks/use-toast";
+import { format, subDays, isAfter } from "date-fns";
+import NotificationsBell from "@/components/NotificationsBell";
+import DarkModeToggle from "@/components/DarkModeToggle";
+import DashboardShell from "@/components/dashboard/DashboardShell";
+
+interface School {
+  id: string;
+  owner_id: string;
+  name: string;
+  logo_url: string | null;
+  brand_color: string | null;
+  description: string | null;
+  website: string | null;
+  phone: string | null;
+  email: string | null;
+  created_at: string;
+  verification_status: string;
+  trial_ends_at: string | null;
+  subscription_active: boolean;
+  published: boolean;
+}
+
+interface SchoolInstructor {
+  id: string;
+  school_id: string;
+  instructor_id: string;
+  status: string;
+  joined_at: string;
+  profile?: { full_name: string; hourly_rate: number | null; location: string | null; avatar_url?: string | null; pass_rate?: number | null; experience_years?: number | null; transmission_type?: string | null };
+}
+
+interface Invitation {
+  id: string;
+  instructor_email: string;
+  instructor_id: string | null;
+  status: string;
+  created_at: string;
+  message: string | null;
+}
+
+interface CourseRequest {
+  id: string;
+  school_id: string;
+  customer_name: string;
+  customer_email: string;
+  customer_phone: string | null;
+  course_type: string;
+  hours_requested: number;
+  notes: string | null;
+  status: string;
+  assigned_instructor_id: string | null;
+  approved_by: string | null;
+  approved_at: string | null;
+  created_at: string;
+}
+
+interface SearchResult {
+  user_id: string;
+  full_name: string;
+  location: string | null;
+  hourly_rate: number | null;
+  avatar_url: string | null;
+  pass_rate: number | null;
+  experience_years: number | null;
+  transmission_type: string | null;
+}
+
+type Section = "overview" | "instructors" | "courses" | "schedule" | "disputes" | "requests" | "reviews" | "revenue" | "settings";
+
+interface SchoolCourse {
+  id: string;
+  school_id: string;
+  title: string;
+  description: string | null;
+  hours: number;
+  price: number;
+  transmission_type: string;
+  area: string | null;
+  active: boolean;
+  created_at: string;
+}
+
+interface SchoolCourseBooking {
+  id: string;
+  course_id: string;
+  school_id: string;
+  student_id: string;
+  student_name: string;
+  student_email: string;
+  student_phone: string | null;
+  status: string;
+  assigned_instructor_id: string | null;
+  instructor_confirmed: boolean;
+  notes: string | null;
+  created_at: string;
+  course?: SchoolCourse;
+}
+
+const SchoolDashboard = () => {
+  const { user, signOut } = useAuth();
+  const { toast } = useToast();
+  const navigate = useNavigate();
+  const [school, setSchool] = useState<School | null>(null);
+  const [instructors, setInstructors] = useState<SchoolInstructor[]>([]);
+  const [invitations, setInvitations] = useState<Invitation[]>([]);
+  const [bookings, setBookings] = useState<any[]>([]);
+  const [allBookings, setAllBookings] = useState<any[]>([]);
+  const [disputes, setDisputes] = useState<any[]>([]);
+  const [reviews, setReviews] = useState<any[]>([]);
+  const [section, setSection] = useState<Section>("overview");
+  const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [inviteDialogOpen, setInviteDialogOpen] = useState(false);
+  const [inviteMessage, setInviteMessage] = useState("");
+  const [courseRequests, setCourseRequests] = useState<CourseRequest[]>([]);
+  const [courses, setCourses] = useState<SchoolCourse[]>([]);
+  const [courseBookings, setCourseBookings] = useState<SchoolCourseBooking[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  // Course form
+  const [courseDialogOpen, setCourseDialogOpen] = useState(false);
+  const [editingCourse, setEditingCourse] = useState<SchoolCourse | null>(null);
+  const [courseForm, setCourseForm] = useState({
+    title: "", description: "", hours: "10", price: "", transmission_type: "manual", area: "",
+  });
+
+  // Instructor search
+  const [instructorSearch, setInstructorSearch] = useState("");
+  const [searchResults, setSearchResults] = useState<SearchResult[]>([]);
+  const [searchLoading, setSearchLoading] = useState(false);
+  const [selectedInstructor, setSelectedInstructor] = useState<SearchResult | null>(null);
+
+  // Course request form
+  const [addRequestOpen, setAddRequestOpen] = useState(false);
+  const [requestForm, setRequestForm] = useState({
+    customer_name: "", customer_email: "", customer_phone: "",
+    course_type: "15-hour course", hours_requested: "15", notes: "",
+  });
+  const [requestFilter, setRequestFilter] = useState("all");
+
+  // Settings form
+  const [settingsForm, setSettingsForm] = useState({
+    name: "", description: "", website: "", phone: "", email: "", brand_color: "#6366f1",
+  });
+
+  // Schedule filter
+  const [scheduleFilter, setScheduleFilter] = useState("upcoming");
+
+  const fetchSchool = useCallback(async () => {
+    if (!user) return;
+    setLoading(true);
+
+    const { data: schools } = await supabase
+      .from("driving_schools")
+      .select("*")
+      .eq("owner_id", user.id)
+      .limit(1);
+
+    if (schools && schools.length > 0) {
+      const s = schools[0] as School;
+      setSchool(s);
+      setSettingsForm({
+        name: s.name,
+        description: s.description || "",
+        website: s.website || "",
+        phone: s.phone || "",
+        email: s.email || "",
+        brand_color: s.brand_color || "#6366f1",
+      });
+
+      // Fetch instructors
+      const { data: members } = await supabase
+        .from("school_instructors")
+        .select("*")
+        .eq("school_id", s.id)
+        .order("joined_at", { ascending: false });
+
+      if (members) {
+        const ids = members.map((m: any) => m.instructor_id);
+        if (ids.length > 0) {
+          const { data: profiles } = await supabase
+            .from("profiles_public")
+            .select("user_id, full_name, hourly_rate, location, avatar_url, pass_rate, experience_years, transmission_type")
+            .in("user_id", ids);
+          const profileMap = new Map((profiles || []).map((p: any) => [p.user_id, p]));
+          setInstructors(members.map((m: any) => ({ ...m, profile: profileMap.get(m.instructor_id) })));
+        } else {
+          setInstructors([]);
+        }
+      }
+
+      // Fetch invitations
+      const { data: invites } = await supabase
+        .from("school_invitations")
+        .select("*")
+        .eq("school_id", s.id)
+        .order("created_at", { ascending: false });
+      setInvitations((invites as Invitation[]) || []);
+
+      // Fetch all bookings for school instructors
+      if (members && members.length > 0) {
+        const instructorIds = members.filter((m: any) => m.status === "active").map((m: any) => m.instructor_id);
+        if (instructorIds.length > 0) {
+          const { data: bks } = await supabase
+            .from("bookings")
+            .select("*")
+            .in("instructor_id", instructorIds)
+            .order("booking_date", { ascending: true })
+            .limit(200);
+          setAllBookings(bks || []);
+          setBookings((bks || []).filter((b: any) => b.booking_date >= new Date().toISOString().split("T")[0]));
+
+          // Fetch reviews for school instructors
+          const { data: revs } = await supabase
+            .from("reviews")
+            .select("*")
+            .in("instructor_id", instructorIds)
+            .order("created_at", { ascending: false })
+            .limit(100);
+          setReviews(revs || []);
+        }
+      }
+
+      // Fetch disputes
+      if (members && members.length > 0) {
+        const instructorIds = members.filter((m: any) => m.status === "active").map((m: any) => m.instructor_id);
+        if (instructorIds.length > 0) {
+          const { data: disps } = await supabase
+            .from("disputes")
+            .select("*")
+            .in("against", instructorIds)
+            .order("created_at", { ascending: false });
+          setDisputes(disps || []);
+        }
+      }
+
+      // Fetch course requests
+      const { data: requests } = await supabase
+        .from("school_course_requests")
+        .select("*")
+        .eq("school_id", s.id)
+        .order("created_at", { ascending: false });
+      setCourseRequests((requests as CourseRequest[]) || []);
+
+      // Fetch school courses
+      const { data: coursesData } = await supabase
+        .from("school_courses")
+        .select("*")
+        .eq("school_id", s.id)
+        .order("created_at", { ascending: false });
+      setCourses((coursesData as SchoolCourse[]) || []);
+
+      // Fetch course bookings
+      const { data: courseBookingsData } = await supabase
+        .from("school_course_bookings")
+        .select("*")
+        .eq("school_id", s.id)
+        .order("created_at", { ascending: false });
+      
+      // Attach course info to bookings
+      const courseMap = new Map((coursesData || []).map((c: any) => [c.id, c]));
+      setCourseBookings(
+        ((courseBookingsData || []) as SchoolCourseBooking[]).map(b => ({
+          ...b,
+          course: courseMap.get(b.course_id) as SchoolCourse | undefined,
+        }))
+      );
+    }
+    setLoading(false);
+  }, [user]);
+
+  useEffect(() => {
+    fetchSchool();
+  }, [fetchSchool]);
+
+  // Realtime: refresh when instructors join/leave or bookings change
+  useEffect(() => {
+    if (!school) return;
+    const channel = supabase
+      .channel('school-dashboard-realtime')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'school_instructors' }, () => {
+        fetchSchool();
+      })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'school_invitations' }, () => {
+        fetchSchool();
+      })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'school_course_bookings' }, () => {
+        fetchSchool();
+      })
+      .subscribe();
+    return () => { supabase.removeChannel(channel); };
+  }, [school?.id]);
+
+  // Search instructors by name
+  const handleSearchInstructors = async (query: string) => {
+    setInstructorSearch(query);
+    if (query.length < 2) {
+      setSearchResults([]);
+      return;
+    }
+    setSearchLoading(true);
+
+    // Search published profiles (only instructors publish profiles)
+    const { data } = await supabase
+      .from("profiles_public")
+      .select("user_id, full_name, location, hourly_rate, avatar_url, pass_rate, experience_years, transmission_type")
+      .ilike("full_name", `%${query}%`)
+      .eq("published", true)
+      .limit(15);
+
+    // Filter out instructors already in school or with pending invites
+    const existingIds = new Set(instructors.map(i => i.instructor_id));
+    const pendingIds = new Set(invitations.filter(i => i.status === "pending").map(i => i.instructor_id).filter(Boolean));
+    const filtered = (data || []).filter((r: any) =>
+      !existingIds.has(r.user_id) && !pendingIds.has(r.user_id)
+    );
+    setSearchResults(filtered as SearchResult[]);
+    setSearchLoading(false);
+  };
+
+  const handleInviteBySearch = async (instructor: SearchResult) => {
+    if (!school) return;
+
+    // We store the invitation with the instructor_id for direct matching
+    const { error } = await supabase.from("school_invitations").insert({
+      school_id: school.id,
+      instructor_email: instructor.full_name || "unknown", // Will be matched by instructor_id
+      instructor_id: instructor.user_id,
+      invited_by: user!.id,
+      message: inviteMessage || null,
+    });
+
+    if (error) {
+      if (error.message.includes("duplicate")) {
+        toast({ title: "Already invited", description: "This instructor has already been invited.", variant: "destructive" });
+      } else {
+        toast({ title: "Error", description: error.message, variant: "destructive" });
+      }
+      return;
+    }
+
+    toast({ title: "Invitation sent!", description: `Invitation sent to ${instructor.full_name}` });
+    setInviteMessage("");
+    setSelectedInstructor(null);
+    setInstructorSearch("");
+    setSearchResults([]);
+    setInviteDialogOpen(false);
+    fetchSchool();
+  };
+
+  const handleRemoveInstructor = async (id: string) => {
+    const { error } = await supabase.from("school_instructors").delete().eq("id", id);
+    if (error) {
+      toast({ title: "Error", description: error.message, variant: "destructive" });
+      return;
+    }
+    toast({ title: "Instructor removed" });
+    fetchSchool();
+  };
+
+  const handleDeleteInvitation = async (id: string) => {
+    await supabase.from("school_invitations").delete().eq("id", id);
+    toast({ title: "Invitation cancelled" });
+    fetchSchool();
+  };
+
+  const handleSaveSettings = async () => {
+    if (!school) return;
+    const { error } = await supabase
+      .from("driving_schools")
+      .update({
+        name: settingsForm.name,
+        description: settingsForm.description || null,
+        website: settingsForm.website || null,
+        phone: settingsForm.phone || null,
+        email: settingsForm.email || null,
+        brand_color: settingsForm.brand_color,
+      })
+      .eq("id", school.id);
+    if (error) {
+      toast({ title: "Error", description: error.message, variant: "destructive" });
+    } else {
+      toast({ title: "Settings saved!" });
+      fetchSchool();
+    }
+  };
+
+  const handleAddCourseRequest = async () => {
+    if (!school || !requestForm.customer_name || !requestForm.customer_email) return;
+    const { error } = await supabase.from("school_course_requests").insert({
+      school_id: school.id,
+      customer_name: requestForm.customer_name,
+      customer_email: requestForm.customer_email,
+      customer_phone: requestForm.customer_phone || null,
+      course_type: requestForm.course_type,
+      hours_requested: Number(requestForm.hours_requested) || 10,
+      notes: requestForm.notes || null,
+    });
+    if (error) {
+      toast({ title: "Error", description: error.message, variant: "destructive" });
+      return;
+    }
+    toast({ title: "Course request added!" });
+    setRequestForm({ customer_name: "", customer_email: "", customer_phone: "", course_type: "15-hour course", hours_requested: "15", notes: "" });
+    setAddRequestOpen(false);
+    fetchSchool();
+  };
+
+  const handleAssignInstructor = async (requestId: string, instructorId: string) => {
+    const { error } = await supabase
+      .from("school_course_requests")
+      .update({ assigned_instructor_id: instructorId, status: "assigned", approved_by: user!.id, approved_at: new Date().toISOString() })
+      .eq("id", requestId);
+    if (error) {
+      toast({ title: "Error", description: error.message, variant: "destructive" });
+      return;
+    }
+    toast({ title: "Instructor assigned!" });
+    fetchSchool();
+  };
+
+  const handleUpdateRequestStatus = async (requestId: string, status: string) => {
+    const { error } = await supabase
+      .from("school_course_requests")
+      .update({ status })
+      .eq("id", requestId);
+    if (error) {
+      toast({ title: "Error", description: error.message, variant: "destructive" });
+      return;
+    }
+    toast({ title: `Request ${status}` });
+    fetchSchool();
+  };
+
+  // Course CRUD handlers
+  const openCourseDialog = (course?: SchoolCourse) => {
+    if (course) {
+      setEditingCourse(course);
+      setCourseForm({
+        title: course.title, description: course.description || "",
+        hours: String(course.hours), price: String(course.price),
+        transmission_type: course.transmission_type, area: course.area || "",
+      });
+    } else {
+      setEditingCourse(null);
+      setCourseForm({ title: "", description: "", hours: "10", price: "", transmission_type: "manual", area: "" });
+    }
+    setCourseDialogOpen(true);
+  };
+
+  const handleSaveCourse = async () => {
+    if (!school || !courseForm.title || !courseForm.price) return;
+    if (editingCourse) {
+      const { error } = await supabase.from("school_courses").update({
+        title: courseForm.title, description: courseForm.description || null,
+        hours: Number(courseForm.hours), price: Number(courseForm.price),
+        transmission_type: courseForm.transmission_type, area: courseForm.area || null,
+      }).eq("id", editingCourse.id);
+      if (error) { toast({ title: "Error", description: error.message, variant: "destructive" }); return; }
+      toast({ title: "Course updated!" });
+    } else {
+      const { error } = await supabase.from("school_courses").insert({
+        school_id: school.id, title: courseForm.title, description: courseForm.description || null,
+        hours: Number(courseForm.hours), price: Number(courseForm.price),
+        transmission_type: courseForm.transmission_type, area: courseForm.area || null,
+      });
+      if (error) { toast({ title: "Error", description: error.message, variant: "destructive" }); return; }
+      toast({ title: "Course created!" });
+    }
+    setCourseDialogOpen(false);
+    fetchSchool();
+  };
+
+  const handleDeleteCourse = async (courseId: string) => {
+    const { error } = await supabase.from("school_courses").delete().eq("id", courseId);
+    if (error) { toast({ title: "Error", description: error.message, variant: "destructive" }); return; }
+    toast({ title: "Course deleted" });
+    fetchSchool();
+  };
+
+  const handleToggleCourseActive = async (courseId: string, active: boolean) => {
+    await supabase.from("school_courses").update({ active }).eq("id", courseId);
+    fetchSchool();
+  };
+
+  const handleConfirmCourseBooking = async (bookingId: string) => {
+    await supabase.from("school_course_bookings").update({ status: "confirmed" }).eq("id", bookingId);
+    toast({ title: "Booking confirmed!" });
+    fetchSchool();
+  };
+
+  const handleAssignInstructorToBooking = async (bookingId: string, instructorId: string) => {
+    await supabase.from("school_course_bookings").update({
+      assigned_instructor_id: instructorId, status: "instructor_assigned",
+    }).eq("id", bookingId);
+    toast({ title: "Instructor assigned to course booking!" });
+    fetchSchool();
+  };
+
+  const handleDeclineCourseBooking = async (bookingId: string) => {
+    await supabase.from("school_course_bookings").update({ status: "cancelled" }).eq("id", bookingId);
+    toast({ title: "Booking declined" });
+    fetchSchool();
+  };
+
+  // Computed stats
+  const activeInstructors = instructors.filter(i => i.status === "active");
+  const confirmedBookings = bookings.filter(b => b.status === "confirmed");
+  const totalRevenue = allBookings.filter(b => b.status === "confirmed" || b.status === "completed").reduce((sum, b) => sum + (b.price || 0), 0);
+  const thisMonthRevenue = allBookings.filter(b => {
+    const d = new Date(b.booking_date);
+    const now = new Date();
+    return d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear() && (b.status === "confirmed" || b.status === "completed");
+  }).reduce((sum, b) => sum + (b.price || 0), 0);
+  const avgRating = reviews.length > 0 ? (reviews.reduce((s, r) => s + r.rating, 0) / reviews.length).toFixed(1) : "—";
+  const last7DaysBookings = allBookings.filter(b => isAfter(new Date(b.created_at), subDays(new Date(), 7))).length;
+
+  const filteredRequests = requestFilter === "all" ? courseRequests : courseRequests.filter(r => r.status === requestFilter);
+  const pendingCourseBookings = courseBookings.filter(b => b.status === "pending" || b.status === "confirmed" || b.status === "instructor_assigned");
+
+  const sidebarItems: { key: Section; icon: any; label: string; badge?: number }[] = [
+    { key: "overview", icon: Home, label: "Overview" },
+    { key: "instructors", icon: Users, label: "Instructors", badge: instructors.length },
+    { key: "courses", icon: BookOpen, label: "Courses", badge: courses.length },
+    { key: "requests", icon: MessageSquare, label: "Course Bookings", badge: pendingCourseBookings.length },
+    { key: "schedule", icon: Calendar, label: "Schedule", badge: confirmedBookings.length },
+    { key: "reviews", icon: Star, label: "Reviews", badge: reviews.length },
+    { key: "revenue", icon: TrendingUp, label: "Revenue" },
+    { key: "disputes", icon: Shield, label: "Disputes", badge: disputes.filter(d => d.status === "open").length },
+    { key: "settings", icon: Settings, label: "Settings" },
+  ];
+
+  const currentLabel = sidebarItems.find(i => i.key === section)?.label || "Dashboard";
+
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center">
+        <div className="h-8 w-8 animate-spin rounded-full border-4 border-primary/30 border-t-primary" />
+      </div>
+    );
+  }
+
+  const isVerified = school?.verification_status === "verified";
+  const trialActive = school?.trial_ends_at ? new Date(school.trial_ends_at) > new Date() : false;
+  const hasAccess = isVerified && (trialActive || school?.subscription_active);
+  const trialDaysLeft = school?.trial_ends_at ? Math.max(0, Math.ceil((new Date(school.trial_ends_at).getTime() - Date.now()) / (1000 * 60 * 60 * 24))) : 0;
+
+  const handleStartCheckout = async () => {
+    try {
+      const { data, error } = await supabase.functions.invoke("create-checkout", {
+        body: { priceId: "price_1TLZnMLrez1701WsXNhRaOpp" },
+      });
+      if (error) throw error;
+      if (data?.url) window.location.href = data.url;
+    } catch (err: any) {
+      toast({ title: "Error", description: err.message, variant: "destructive" });
+    }
+  };
+
+  // Pending/unverified
+  if (!isVerified) {
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center p-6">
+        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="max-w-md w-full text-center space-y-6">
+          <div className="h-16 w-16 rounded-2xl bg-amber-500/10 flex items-center justify-center mx-auto">
+            <ShieldAlert className="h-8 w-8 text-amber-500" />
+          </div>
+          <div>
+            <h1 className="text-2xl font-bold text-foreground mb-2">
+              {school?.verification_status === "pending" ? "Verification Pending" :
+               school?.verification_status === "rejected" ? "Verification Rejected" :
+               "Account Under Review"}
+            </h1>
+            <p className="text-muted-foreground text-sm">
+              {school?.verification_status === "pending"
+                ? "Your driving school registration is being reviewed by our team. You'll receive an email once approved."
+                : school?.verification_status === "rejected"
+                ? "Unfortunately your application was not approved. Please contact support for more details."
+                : "Your account is awaiting review. Our team will verify your driving school registration shortly."}
+            </p>
+          </div>
+          <div className="rounded-xl border border-border bg-secondary p-4">
+            <p className="text-xs text-muted-foreground"><strong>School:</strong> {school?.name}</p>
+            <p className="text-xs text-muted-foreground mt-1"><strong>Status:</strong> {school?.verification_status || "unverified"}</p>
+          </div>
+          <Button variant="outline" className="w-full" onClick={async () => { await signOut(); navigate("/login"); }}>
+            <LogOut className="h-4 w-4 mr-2" /> Sign Out
+          </Button>
+        </motion.div>
+      </div>
+    );
+  }
+
+  if (!hasAccess) {
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center p-6">
+        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="max-w-md w-full text-center space-y-6">
+          <div className="h-16 w-16 rounded-2xl bg-primary/10 flex items-center justify-center mx-auto">
+            <CreditCard className="h-8 w-8 text-primary" />
+          </div>
+          <div>
+            <h1 className="text-2xl font-bold text-foreground mb-2">Trial Expired</h1>
+            <p className="text-muted-foreground text-sm">Your 7-day free trial has ended. Subscribe to continue managing your driving school.</p>
+          </div>
+          <div className="rounded-xl border border-border bg-secondary p-4">
+            <p className="text-2xl font-bold text-foreground">£79.99<span className="text-sm text-muted-foreground font-normal">/month</span></p>
+          </div>
+          <Button className="w-full h-12 font-bold" onClick={handleStartCheckout}>Subscribe Now — £79.99/month</Button>
+          <Button variant="ghost" className="w-full text-sm" onClick={async () => { await signOut(); navigate("/login"); }}>Sign Out</Button>
+        </motion.div>
+      </div>
+    );
+  }
+
+  return (
+    <>
+      <DashboardShell
+        brand={{
+          name: school?.name || "School",
+          tagline: "School Platform",
+          logo: (
+            <div className="h-9 w-9 rounded-xl bg-primary flex items-center justify-center shadow-sm ring-1 ring-primary/20">
+              <Building2 className="h-5 w-5 text-primary-foreground" />
+            </div>
+          ),
+        }}
+        navItems={sidebarItems.map((item) => ({
+          ...item,
+          badge: item.badge && item.badge > 0 ? item.badge : undefined,
+        }))}
+        activeKey={section}
+        onNavChange={(k) => setSection(k as Section)}
+        user={{
+          name: school?.name || "School",
+          initials: (school?.name || "S").split(" ").map((n: string) => n[0]).join("").slice(0, 2).toUpperCase(),
+          roleLabel: "School Owner",
+        }}
+        currentLabel={currentLabel}
+        searchPlaceholder={null}
+        topbarExtras={
+          <Button variant="ghost" size="sm" className="h-8 w-8 p-0" onClick={fetchSchool} title="Refresh">
+            <RefreshCw className="h-3.5 w-3.5" />
+          </Button>
+        }
+        onSignOut={async () => { await signOut(); navigate("/login"); }}
+        contentMaxWidth="max-w-6xl"
+      >
+          {/* ═══════════ OVERVIEW ═══════════ */}
+          {section === "overview" && (
+            <div className="space-y-6">
+              {trialActive && !school?.subscription_active && (
+                <Card className="border-amber-500/30 bg-amber-500/5">
+                  <CardContent className="py-3 px-4 flex items-center justify-between flex-wrap gap-2">
+                    <div>
+                      <p className="text-sm font-medium text-foreground">🎉 Free Trial Active</p>
+                      <p className="text-xs text-muted-foreground">{trialDaysLeft} day{trialDaysLeft !== 1 ? "s" : ""} remaining</p>
+                    </div>
+                    <Button size="sm" className="h-8 text-xs" onClick={handleStartCheckout}>Subscribe — £79.99/mo</Button>
+                  </CardContent>
+                </Card>
+              )}
+
+              {/* Stats Grid */}
+              <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+                <Card className="border-border/50 hover:shadow-sm transition-shadow">
+                  <CardContent className="p-4">
+                    <div className="flex items-center justify-between mb-2">
+                      <div className="h-9 w-9 rounded-xl bg-primary/10 flex items-center justify-center">
+                        <Users className="h-4 w-4 text-primary" />
+                      </div>
+                      <Badge variant="secondary" className="text-[9px]">{invitations.filter(i => i.status === "pending").length} pending</Badge>
+                    </div>
+                    <p className="text-2xl font-bold">{activeInstructors.length}</p>
+                    <p className="text-[11px] text-muted-foreground">Active Instructors</p>
+                  </CardContent>
+                </Card>
+                <Card className="border-border/50 hover:shadow-sm transition-shadow">
+                  <CardContent className="p-4">
+                    <div className="flex items-center justify-between mb-2">
+                      <div className="h-9 w-9 rounded-xl bg-green-500/10 flex items-center justify-center">
+                        <Calendar className="h-4 w-4 text-green-500" />
+                      </div>
+                      <span className="text-[10px] text-muted-foreground">+{last7DaysBookings} this week</span>
+                    </div>
+                    <p className="text-2xl font-bold">{confirmedBookings.length}</p>
+                    <p className="text-[11px] text-muted-foreground">Upcoming Lessons</p>
+                  </CardContent>
+                </Card>
+                <Card className="border-border/50 hover:shadow-sm transition-shadow">
+                  <CardContent className="p-4">
+                    <div className="flex items-center justify-between mb-2">
+                      <div className="h-9 w-9 rounded-xl bg-amber-500/10 flex items-center justify-center">
+                        <DollarSign className="h-4 w-4 text-amber-500" />
+                      </div>
+                    </div>
+                    <p className="text-2xl font-bold">£{thisMonthRevenue.toLocaleString()}</p>
+                    <p className="text-[11px] text-muted-foreground">This Month's Revenue</p>
+                  </CardContent>
+                </Card>
+                <Card className="border-border/50 hover:shadow-sm transition-shadow">
+                  <CardContent className="p-4">
+                    <div className="flex items-center justify-between mb-2">
+                      <div className="h-9 w-9 rounded-xl bg-yellow-500/10 flex items-center justify-center">
+                        <Star className="h-4 w-4 text-yellow-500" />
+                      </div>
+                      <span className="text-[10px] text-muted-foreground">{reviews.length} reviews</span>
+                    </div>
+                    <p className="text-2xl font-bold">{avgRating}</p>
+                    <p className="text-[11px] text-muted-foreground">Average Rating</p>
+                  </CardContent>
+                </Card>
+              </div>
+
+              {/* Quick Actions */}
+              <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+                {[
+                  { label: "Invite Instructor", icon: Plus, action: () => setInviteDialogOpen(true), variant: "default" as const },
+                  { label: "Add Course Request", icon: BookOpen, action: () => setAddRequestOpen(true), variant: "outline" as const },
+                  { label: "View Schedule", icon: Calendar, action: () => setSection("schedule"), variant: "outline" as const },
+                  { label: "School Settings", icon: Settings, action: () => setSection("settings"), variant: "outline" as const },
+                ].map(item => (
+                  <Button key={item.label} variant={item.variant} size="sm" className="h-10 text-xs justify-start gap-2" onClick={item.action}>
+                    <item.icon className="h-3.5 w-3.5" /> {item.label}
+                  </Button>
+                ))}
+              </div>
+
+              {/* Disputes alert */}
+              {disputes.filter(d => d.status === "open").length > 0 && (
+                <Card className="border-destructive/30 bg-destructive/5">
+                  <CardContent className="py-3 px-4 flex items-center justify-between">
+                    <div className="flex items-center gap-2">
+                      <AlertTriangle className="h-4 w-4 text-destructive" />
+                      <p className="text-sm font-medium">{disputes.filter(d => d.status === "open").length} open dispute{disputes.filter(d => d.status === "open").length !== 1 ? "s" : ""}</p>
+                    </div>
+                    <Button variant="ghost" size="sm" className="text-xs" onClick={() => setSection("disputes")}>View <ChevronRight className="h-3 w-3 ml-1" /></Button>
+                  </CardContent>
+                </Card>
+              )}
+
+              {/* Pending course requests */}
+              {courseRequests.filter(r => r.status === "pending").length > 0 && (
+                <Card className="border-amber-500/30 bg-amber-500/5">
+                  <CardContent className="py-3 px-4 flex items-center justify-between">
+                    <div className="flex items-center gap-2">
+                      <BookOpen className="h-4 w-4 text-amber-500" />
+                      <p className="text-sm font-medium">{courseRequests.filter(r => r.status === "pending").length} pending course request{courseRequests.filter(r => r.status === "pending").length !== 1 ? "s" : ""}</p>
+                    </div>
+                    <Button variant="ghost" size="sm" className="text-xs" onClick={() => setSection("requests")}>View <ChevronRight className="h-3 w-3 ml-1" /></Button>
+                  </CardContent>
+                </Card>
+              )}
+
+              {/* Recent Activity */}
+              <Card className="border-border/50">
+                <CardHeader className="pb-3">
+                  <CardTitle className="text-sm flex items-center gap-2">
+                    <Clock className="h-4 w-4 text-muted-foreground" /> Recent Activity
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  {bookings.length === 0 && instructors.length === 0 ? (
+                    <p className="text-sm text-muted-foreground text-center py-6">No activity yet. Start by inviting instructors to your school.</p>
+                  ) : (
+                    <div className="space-y-2">
+                      {bookings.slice(0, 8).map(b => {
+                        const inst = instructors.find(i => i.instructor_id === b.instructor_id);
+                        return (
+                          <div key={b.id} className="flex items-center justify-between py-2 border-b border-border/50 last:border-0">
+                            <div>
+                              <p className="text-sm font-medium">{format(new Date(b.booking_date), "EEE dd MMM")} at {b.booking_time}</p>
+                              <p className="text-xs text-muted-foreground">
+                                {b.student_name || "Student"} · {inst?.profile?.full_name || "Instructor"} · £{b.price}
+                              </p>
+                            </div>
+                            <Badge variant={b.status === "confirmed" ? "default" : b.status === "completed" ? "outline" : "secondary"} className="text-[9px]">{b.status}</Badge>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+            </div>
+          )}
+
+          {/* ═══════════ INSTRUCTORS ═══════════ */}
+          {section === "instructors" && (
+            <div className="space-y-4">
+              <div className="flex items-center justify-between flex-wrap gap-3">
+                <p className="text-sm text-muted-foreground">{instructors.length} instructor{instructors.length !== 1 ? "s" : ""} in your school</p>
+                <Button size="sm" className="h-8 text-xs" onClick={() => setInviteDialogOpen(true)}>
+                  <Plus className="h-3 w-3 mr-1" /> Invite Instructor
+                </Button>
+              </div>
+
+              {instructors.length === 0 ? (
+                <Card className="border-dashed">
+                  <CardContent className="py-12 text-center">
+                    <Users className="h-12 w-12 text-muted-foreground/20 mx-auto mb-3" />
+                    <p className="text-sm font-medium text-foreground">No instructors yet</p>
+                    <p className="text-xs text-muted-foreground mt-1 max-w-xs mx-auto">Search for instructors by name and send them an invitation to join your school.</p>
+                    <Button size="sm" className="h-8 text-xs mt-4" onClick={() => setInviteDialogOpen(true)}>
+                      <Search className="h-3 w-3 mr-1" /> Find & Invite Instructors
+                    </Button>
+                  </CardContent>
+                </Card>
+              ) : (
+                <div className="grid gap-3 sm:grid-cols-2">
+                  {instructors.map(inst => (
+                    <Card key={inst.id} className="border-border/50 hover:shadow-sm transition-shadow">
+                      <CardContent className="p-4">
+                        <div className="flex items-start justify-between">
+                          <div className="flex items-start gap-3">
+                            <div className="h-11 w-11 rounded-xl bg-gradient-to-br from-primary/20 to-primary/5 flex items-center justify-center shrink-0">
+                              {inst.profile?.avatar_url ? (
+                                <img src={inst.profile.avatar_url} alt="" className="h-11 w-11 rounded-xl object-cover" />
+                              ) : (
+                                <Users className="h-5 w-5 text-primary" />
+                              )}
+                            </div>
+                            <div>
+                              <p className="text-sm font-semibold">{inst.profile?.full_name || "Instructor"}</p>
+                              <div className="flex items-center gap-2 mt-0.5 flex-wrap">
+                                {inst.profile?.location && (
+                                  <span className="text-[10px] text-muted-foreground flex items-center gap-0.5">
+                                    <MapPin className="h-2.5 w-2.5" /> {inst.profile.location}
+                                  </span>
+                                )}
+                                {inst.profile?.hourly_rate && (
+                                  <span className="text-[10px] text-muted-foreground">£{inst.profile.hourly_rate}/h</span>
+                                )}
+                              </div>
+                              <div className="flex items-center gap-2 mt-1 flex-wrap">
+                                {inst.profile?.transmission_type && (
+                                  <Badge variant="outline" className="text-[9px] h-4">{inst.profile.transmission_type}</Badge>
+                                )}
+                                {inst.profile?.pass_rate && (
+                                  <Badge variant="outline" className="text-[9px] h-4">{inst.profile.pass_rate}% pass rate</Badge>
+                                )}
+                                {inst.profile?.experience_years && (
+                                  <Badge variant="outline" className="text-[9px] h-4">{inst.profile.experience_years}yr exp</Badge>
+                                )}
+                              </div>
+                            </div>
+                          </div>
+                          <div className="flex flex-col items-end gap-1">
+                            <Badge variant={inst.status === "active" ? "default" : "secondary"} className="text-[9px]">{inst.status}</Badge>
+                            <Button size="sm" variant="ghost" className="h-7 w-7 p-0 text-destructive" onClick={() => handleRemoveInstructor(inst.id)}>
+                              <Trash2 className="h-3 w-3" />
+                            </Button>
+                          </div>
+                        </div>
+                        <Separator className="my-3" />
+                        <div className="flex items-center justify-between text-[10px] text-muted-foreground">
+                          <span>Joined {format(new Date(inst.joined_at), "dd MMM yyyy")}</span>
+                          <span>{allBookings.filter(b => b.instructor_id === inst.instructor_id && b.status === "confirmed").length} upcoming lessons</span>
+                        </div>
+                      </CardContent>
+                    </Card>
+                  ))}
+                </div>
+              )}
+
+              {/* Pending Invitations */}
+              {invitations.filter(i => i.status === "pending").length > 0 && (
+                <div className="space-y-3">
+                  <Separator />
+                  <h4 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider flex items-center gap-2">
+                    <Clock className="h-3 w-3" /> Pending Invitations ({invitations.filter(i => i.status === "pending").length})
+                  </h4>
+                  {invitations.filter(i => i.status === "pending").map(inv => (
+                    <Card key={inv.id} className="border-amber-500/30 bg-amber-500/5">
+                      <CardContent className="py-3 px-4 flex items-center justify-between">
+                        <div>
+                          <p className="text-sm font-medium">{inv.instructor_email}</p>
+                          <p className="text-[10px] text-muted-foreground">
+                            Sent {format(new Date(inv.created_at), "dd MMM yyyy")}
+                            {inv.message && ` · "${inv.message}"`}
+                          </p>
+                        </div>
+                        <Button size="sm" variant="ghost" className="h-7 w-7 p-0 text-destructive" onClick={() => handleDeleteInvitation(inv.id)}>
+                          <Trash2 className="h-3 w-3" />
+                        </Button>
+                      </CardContent>
+                    </Card>
+                  ))}
+                </div>
+              )}
+
+              {/* Declined/accepted */}
+              {invitations.filter(i => i.status !== "pending").length > 0 && (
+                <div className="space-y-2">
+                  <h4 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Past Invitations</h4>
+                  {invitations.filter(i => i.status !== "pending").slice(0, 5).map(inv => (
+                    <div key={inv.id} className="flex items-center justify-between py-2 border-b border-border/50 last:border-0">
+                      <p className="text-xs text-muted-foreground">{inv.instructor_email}</p>
+                      <Badge variant={inv.status === "accepted" ? "default" : "destructive"} className="text-[9px]">{inv.status}</Badge>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* ═══════════ SCHEDULE ═══════════ */}
+          {section === "schedule" && (
+            <div className="space-y-4">
+              <div className="flex items-center justify-between flex-wrap gap-3">
+                <p className="text-sm text-muted-foreground">Lessons across all your instructors</p>
+                <div className="flex gap-2">
+                  {(["upcoming", "all", "completed"] as const).map(f => (
+                    <Button key={f} variant={scheduleFilter === f ? "default" : "outline"} size="sm" className="h-7 text-xs capitalize" onClick={() => setScheduleFilter(f)}>
+                      {f}
+                    </Button>
+                  ))}
+                </div>
+              </div>
+
+              {(() => {
+                const filtered = scheduleFilter === "upcoming"
+                  ? bookings.filter(b => b.status !== "cancelled")
+                  : scheduleFilter === "completed"
+                  ? allBookings.filter(b => b.status === "completed")
+                  : allBookings;
+
+                return filtered.length === 0 ? (
+                  <Card className="border-dashed">
+                    <CardContent className="py-10 text-center">
+                      <Calendar className="h-10 w-10 text-muted-foreground/25 mx-auto mb-2" />
+                      <p className="text-sm text-muted-foreground">No lessons found</p>
+                    </CardContent>
+                  </Card>
+                ) : (
+                  <div className="space-y-2">
+                    {filtered.slice(0, 50).map(b => {
+                      const inst = instructors.find(i => i.instructor_id === b.instructor_id);
+                      return (
+                        <Card key={b.id} className="border-border/50">
+                          <CardContent className="py-3 px-4">
+                            <div className="flex items-center justify-between">
+                              <div>
+                                <p className="text-sm font-medium">{format(new Date(b.booking_date), "EEE dd MMM yyyy")} at {b.booking_time}</p>
+                                <p className="text-xs text-muted-foreground">
+                                  {b.student_name || "Student"} · {inst?.profile?.full_name || "Instructor"} · {b.duration}h · £{b.price}
+                                </p>
+                                {b.pickup_location && <p className="text-[10px] text-muted-foreground mt-0.5">📍 {b.pickup_location}</p>}
+                              </div>
+                              <Badge variant={b.status === "confirmed" ? "default" : b.status === "completed" ? "outline" : "secondary"} className="text-[9px]">{b.status}</Badge>
+                            </div>
+                          </CardContent>
+                        </Card>
+                      );
+                    })}
+                  </div>
+                );
+              })()}
+            </div>
+          )}
+
+          {/* ═══════════ REVIEWS ═══════════ */}
+          {section === "reviews" && (
+            <div className="space-y-4">
+              <div className="flex items-center justify-between flex-wrap gap-3">
+                <div>
+                  <p className="text-sm text-muted-foreground">{reviews.length} review{reviews.length !== 1 ? "s" : ""} across your school</p>
+                  {reviews.length > 0 && (
+                    <p className="text-xs text-muted-foreground mt-0.5">Average rating: <strong className="text-foreground">{avgRating}/5</strong></p>
+                  )}
+                </div>
+              </div>
+
+              {reviews.length === 0 ? (
+                <Card className="border-dashed">
+                  <CardContent className="py-10 text-center">
+                    <Star className="h-10 w-10 text-muted-foreground/25 mx-auto mb-2" />
+                    <p className="text-sm text-muted-foreground">No reviews yet</p>
+                  </CardContent>
+                </Card>
+              ) : (
+                <div className="space-y-2">
+                  {reviews.map(r => {
+                    const inst = instructors.find(i => i.instructor_id === r.instructor_id);
+                    return (
+                      <Card key={r.id} className="border-border/50">
+                        <CardContent className="py-3 px-4">
+                          <div className="flex items-start justify-between gap-3">
+                            <div className="flex-1">
+                              <div className="flex items-center gap-2">
+                                <div className="flex">
+                                  {[1, 2, 3, 4, 5].map(s => (
+                                    <Star key={s} className={`h-3.5 w-3.5 ${s <= r.rating ? "text-yellow-500 fill-yellow-500" : "text-muted-foreground/30"}`} />
+                                  ))}
+                                </div>
+                                <span className="text-xs text-muted-foreground">{inst?.profile?.full_name || "Instructor"}</span>
+                              </div>
+                              {r.comment && <p className="text-sm text-foreground mt-1">{r.comment}</p>}
+                              <p className="text-[10px] text-muted-foreground mt-1">{format(new Date(r.created_at), "dd MMM yyyy")}</p>
+                            </div>
+                          </div>
+                        </CardContent>
+                      </Card>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* ═══════════ REVENUE ═══════════ */}
+          {section === "revenue" && (
+            <div className="space-y-4">
+              <div className="grid grid-cols-2 lg:grid-cols-3 gap-3">
+                <Card className="border-border/50">
+                  <CardContent className="p-4 text-center">
+                    <p className="text-[10px] text-muted-foreground uppercase tracking-wider">Total Revenue</p>
+                    <p className="text-2xl font-bold mt-1">£{totalRevenue.toLocaleString()}</p>
+                  </CardContent>
+                </Card>
+                <Card className="border-border/50">
+                  <CardContent className="p-4 text-center">
+                    <p className="text-[10px] text-muted-foreground uppercase tracking-wider">This Month</p>
+                    <p className="text-2xl font-bold mt-1">£{thisMonthRevenue.toLocaleString()}</p>
+                  </CardContent>
+                </Card>
+                <Card className="border-border/50">
+                  <CardContent className="p-4 text-center">
+                    <p className="text-[10px] text-muted-foreground uppercase tracking-wider">Total Bookings</p>
+                    <p className="text-2xl font-bold mt-1">{allBookings.length}</p>
+                  </CardContent>
+                </Card>
+              </div>
+
+              {/* Revenue per instructor */}
+              <Card className="border-border/50">
+                <CardHeader className="pb-3">
+                  <CardTitle className="text-sm">Revenue by Instructor</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  {activeInstructors.length === 0 ? (
+                    <p className="text-sm text-muted-foreground text-center py-4">No active instructors</p>
+                  ) : (
+                    <div className="space-y-3">
+                      {activeInstructors.map(inst => {
+                        const instRevenue = allBookings
+                          .filter(b => b.instructor_id === inst.instructor_id && (b.status === "confirmed" || b.status === "completed"))
+                          .reduce((s, b) => s + (b.price || 0), 0);
+                        const instBookings = allBookings.filter(b => b.instructor_id === inst.instructor_id).length;
+                        const pct = totalRevenue > 0 ? (instRevenue / totalRevenue) * 100 : 0;
+                        return (
+                          <div key={inst.id}>
+                            <div className="flex items-center justify-between mb-1">
+                              <span className="text-sm font-medium">{inst.profile?.full_name || "Instructor"}</span>
+                              <span className="text-sm font-semibold">£{instRevenue.toLocaleString()}</span>
+                            </div>
+                            <div className="flex items-center gap-2">
+                              <div className="flex-1 bg-secondary rounded-full h-2">
+                                <div className="bg-primary rounded-full h-2 transition-all" style={{ width: `${Math.min(pct, 100)}%` }} />
+                              </div>
+                              <span className="text-[10px] text-muted-foreground">{instBookings} bookings</span>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+            </div>
+          )}
+
+          {/* ═══════════ DISPUTES ═══════════ */}
+          {section === "disputes" && (
+            <div className="space-y-4">
+              <p className="text-sm text-muted-foreground">Disputes involving your school's instructors</p>
+              {disputes.length === 0 ? (
+                <Card className="border-dashed">
+                  <CardContent className="py-10 text-center">
+                    <Shield className="h-10 w-10 text-muted-foreground/25 mx-auto mb-2" />
+                    <p className="text-sm text-muted-foreground">No disputes — great news!</p>
+                  </CardContent>
+                </Card>
+              ) : (
+                <div className="space-y-2">
+                  {disputes.map(d => {
+                    const inst = instructors.find(i => i.instructor_id === d.against);
+                    return (
+                      <Card key={d.id} className={`border-border/50 ${d.status === "open" ? "border-l-4 border-l-destructive" : ""}`}>
+                        <CardContent className="py-3 px-4">
+                          <div className="flex items-center justify-between">
+                            <div>
+                              <p className="text-sm font-medium">{d.reason}</p>
+                              <p className="text-xs text-muted-foreground line-clamp-1">{d.description}</p>
+                              <p className="text-[10px] text-muted-foreground mt-1">
+                                {inst?.profile?.full_name || "Instructor"} · {format(new Date(d.created_at), "dd MMM yyyy")}
+                              </p>
+                            </div>
+                            <Badge variant={d.status === "open" ? "destructive" : d.status === "resolved" ? "default" : "secondary"} className="text-[9px]">{d.status}</Badge>
+                          </div>
+                        </CardContent>
+                      </Card>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          )}
+
+
+          {/* ═══════════ COURSES ═══════════ */}
+          {section === "courses" && (
+            <div className="space-y-4">
+              <div className="flex items-center justify-between flex-wrap gap-3">
+                <p className="text-sm text-muted-foreground">{courses.length} course{courses.length !== 1 ? "s" : ""} created</p>
+                <Button size="sm" className="h-8 text-xs" onClick={() => openCourseDialog()}>
+                  <Plus className="h-3 w-3 mr-1" /> Create Course
+                </Button>
+              </div>
+
+              {courses.length === 0 ? (
+                <Card className="border-dashed">
+                  <CardContent className="py-12 text-center">
+                    <BookOpen className="h-12 w-12 text-muted-foreground/20 mx-auto mb-3" />
+                    <p className="text-sm font-medium">No courses yet</p>
+                    <p className="text-xs text-muted-foreground mt-1">Create course packages that students can browse and book directly.</p>
+                    <Button size="sm" className="h-8 text-xs mt-4" onClick={() => openCourseDialog()}>
+                      <Plus className="h-3 w-3 mr-1" /> Create Your First Course
+                    </Button>
+                  </CardContent>
+                </Card>
+              ) : (
+                <div className="grid gap-3 sm:grid-cols-2">
+                  {courses.map(course => (
+                    <Card key={course.id} className={`border-border/50 hover:shadow-sm transition-shadow ${!course.active ? "opacity-60" : ""}`}>
+                      <CardContent className="p-4">
+                        <div className="flex items-start justify-between">
+                          <div className="flex-1">
+                            <div className="flex items-center gap-2">
+                              <h3 className="text-sm font-semibold">{course.title}</h3>
+                              {!course.active && <Badge variant="secondary" className="text-[9px]">Inactive</Badge>}
+                            </div>
+                            {course.description && <p className="text-xs text-muted-foreground mt-1 line-clamp-2">{course.description}</p>}
+                            <div className="flex items-center gap-2 mt-2 flex-wrap">
+                              <Badge variant="outline" className="text-[9px]">{course.hours}h</Badge>
+                              <Badge variant="outline" className="text-[9px]">{course.transmission_type}</Badge>
+                              {course.area && <Badge variant="outline" className="text-[9px]">{course.area}</Badge>}
+                            </div>
+                          </div>
+                          <p className="text-lg font-bold text-primary">£{course.price}</p>
+                        </div>
+                        <Separator className="my-3" />
+                        <div className="flex items-center justify-between">
+                          <div className="flex gap-1">
+                            <Button size="sm" variant="ghost" className="h-7 text-[10px]" onClick={() => openCourseDialog(course)}>Edit</Button>
+                            <Button size="sm" variant="ghost" className="h-7 text-[10px]" onClick={() => handleToggleCourseActive(course.id, !course.active)}>
+                              {course.active ? "Deactivate" : "Activate"}
+                            </Button>
+                          </div>
+                          <Button size="sm" variant="ghost" className="h-7 text-[10px] text-destructive" onClick={() => handleDeleteCourse(course.id)}>
+                            <Trash2 className="h-3 w-3" />
+                          </Button>
+                        </div>
+                        <p className="text-[10px] text-muted-foreground mt-1">
+                          {courseBookings.filter(b => b.course_id === course.id).length} booking{courseBookings.filter(b => b.course_id === course.id).length !== 1 ? "s" : ""}
+                        </p>
+                      </CardContent>
+                    </Card>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* ═══════════ COURSE BOOKINGS ═══════════ */}
+          {section === "requests" && (
+            <div className="space-y-4">
+              <div className="flex items-center justify-between flex-wrap gap-3">
+                <p className="text-sm text-muted-foreground">{courseBookings.length} course booking{courseBookings.length !== 1 ? "s" : ""}</p>
+              </div>
+
+              {courseBookings.length === 0 ? (
+                <Card className="border-dashed">
+                  <CardContent className="py-10 text-center">
+                    <BookOpen className="h-10 w-10 text-muted-foreground/25 mx-auto mb-2" />
+                    <p className="text-sm text-muted-foreground">No course bookings yet. Students can book courses from the Find Instructors page.</p>
+                  </CardContent>
+                </Card>
+              ) : (
+                <div className="space-y-2">
+                  {courseBookings.map(booking => (
+                    <Card key={booking.id} className={`border-border/50 ${booking.status === "pending" ? "border-l-4 border-l-amber-500" : ""}`}>
+                      <CardContent className="py-3 px-4">
+                        <div className="flex items-start justify-between gap-3">
+                          <div className="flex-1 min-w-0">
+                            <div className="flex items-center gap-2 flex-wrap">
+                              <p className="text-sm font-medium">{booking.student_name}</p>
+                              <Badge variant={
+                                booking.status === "pending" ? "secondary" :
+                                booking.status === "confirmed" ? "default" :
+                                booking.status === "instructor_assigned" ? "default" :
+                                booking.status === "instructor_confirmed" ? "default" :
+                                booking.status === "completed" ? "outline" : "destructive"
+                              } className="text-[9px]">{booking.status.replace(/_/g, " ")}</Badge>
+                            </div>
+                            <p className="text-xs text-muted-foreground mt-0.5">
+                              {booking.course?.title || "Course"} · {booking.course?.hours || "?"}h · £{booking.course?.price || "?"}
+                            </p>
+                            <p className="text-[10px] text-muted-foreground mt-0.5">
+                              {booking.student_email}{booking.student_phone ? ` · ${booking.student_phone}` : ""}
+                            </p>
+                            {booking.notes && <p className="text-xs text-muted-foreground mt-1 line-clamp-2">"{booking.notes}"</p>}
+                            {booking.assigned_instructor_id && (
+                              <p className="text-[10px] text-muted-foreground mt-1">
+                                Assigned: {instructors.find(i => i.instructor_id === booking.assigned_instructor_id)?.profile?.full_name || "Instructor"}
+                                {booking.instructor_confirmed && " ✓ Confirmed"}
+                              </p>
+                            )}
+                            <p className="text-[10px] text-muted-foreground mt-1">{format(new Date(booking.created_at), "dd MMM yyyy")}</p>
+                          </div>
+                          <div className="flex flex-col gap-1 shrink-0">
+                            {booking.status === "pending" && (
+                              <>
+                                <Button size="sm" variant="default" className="h-7 text-[10px]" onClick={() => handleConfirmCourseBooking(booking.id)}>
+                                  <Check className="h-3 w-3 mr-1" /> Confirm
+                                </Button>
+                                <Button size="sm" variant="ghost" className="h-7 text-[10px] text-destructive" onClick={() => handleDeclineCourseBooking(booking.id)}>
+                                  Decline
+                                </Button>
+                              </>
+                            )}
+                            {booking.status === "confirmed" && activeInstructors.length > 0 && (
+                              <div className="space-y-1">
+                                <p className="text-[10px] text-muted-foreground font-medium">Assign instructor:</p>
+                                {activeInstructors.map(inst => (
+                                  <Button key={inst.id} size="sm" variant="outline" className="h-7 text-[10px] w-full justify-start" onClick={() => handleAssignInstructorToBooking(booking.id, inst.instructor_id)}>
+                                    <UserCheck className="h-3 w-3 mr-1" /> {inst.profile?.full_name || "Instructor"}
+                                  </Button>
+                                ))}
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                      </CardContent>
+                    </Card>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* ═══════════ SETTINGS ═══════════ */}
+          {section === "settings" && (
+            <div className="space-y-6 max-w-lg">
+              {/* Publish Toggle */}
+              <Card className={`border-border/50 ${school?.published ? "border-primary/30 bg-primary/5" : ""}`}>
+                <CardContent className="py-4 px-4">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <p className="text-sm font-semibold">
+                        {school?.published ? "🟢 Published — Visible on Website" : "🔴 Unpublished — Hidden from Website"}
+                      </p>
+                      <p className="text-xs text-muted-foreground mt-0.5">
+                        {school?.published
+                          ? "Your school is visible to students on the Find Instructors page."
+                          : "Toggle this on to make your school visible to students searching for driving schools."}
+                      </p>
+                    </div>
+                    <Button
+                      variant={school?.published ? "outline" : "default"}
+                      size="sm"
+                      className="h-8 text-xs shrink-0"
+                      onClick={async () => {
+                        if (!school) return;
+                        const newVal = !school.published;
+                        const { error } = await supabase
+                          .from("driving_schools")
+                          .update({ published: newVal })
+                          .eq("id", school.id);
+                        if (error) {
+                          toast({ title: "Error", description: error.message, variant: "destructive" });
+                        } else {
+                          toast({ title: newVal ? "School published! 🎉" : "School unpublished" });
+                          fetchSchool();
+                        }
+                      }}
+                    >
+                      {school?.published ? "Unpublish" : "Publish School"}
+                    </Button>
+                  </div>
+                </CardContent>
+              </Card>
+
+              <Card className="border-border/50">
+                <CardHeader className="pb-3">
+                  <CardTitle className="text-sm">School Details</CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  <div>
+                    <label className="text-xs font-medium text-muted-foreground uppercase tracking-wider">School Name</label>
+                    <Input value={settingsForm.name} onChange={e => setSettingsForm(f => ({ ...f, name: e.target.value }))} className="h-9 text-sm mt-1" />
+                  </div>
+                  <div>
+                    <label className="text-xs font-medium text-muted-foreground uppercase tracking-wider">Description</label>
+                    <Textarea value={settingsForm.description} onChange={e => setSettingsForm(f => ({ ...f, description: e.target.value }))} className="mt-1 text-sm" rows={3} />
+                  </div>
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <label className="text-xs font-medium text-muted-foreground uppercase tracking-wider">Phone</label>
+                      <Input value={settingsForm.phone} onChange={e => setSettingsForm(f => ({ ...f, phone: e.target.value }))} className="h-9 text-sm mt-1" />
+                    </div>
+                    <div>
+                      <label className="text-xs font-medium text-muted-foreground uppercase tracking-wider">Email</label>
+                      <Input value={settingsForm.email} onChange={e => setSettingsForm(f => ({ ...f, email: e.target.value }))} className="h-9 text-sm mt-1" />
+                    </div>
+                  </div>
+                  <div>
+                    <label className="text-xs font-medium text-muted-foreground uppercase tracking-wider">Website</label>
+                    <Input value={settingsForm.website} onChange={e => setSettingsForm(f => ({ ...f, website: e.target.value }))} className="h-9 text-sm mt-1" />
+                  </div>
+                  <div>
+                    <label className="text-xs font-medium text-muted-foreground uppercase tracking-wider">Brand Colour</label>
+                    <div className="flex gap-2 mt-1">
+                      <input type="color" value={settingsForm.brand_color} onChange={e => setSettingsForm(f => ({ ...f, brand_color: e.target.value }))} className="h-9 w-12 rounded border" />
+                      <Input value={settingsForm.brand_color} onChange={e => setSettingsForm(f => ({ ...f, brand_color: e.target.value }))} className="h-9 text-sm font-mono" />
+                    </div>
+                  </div>
+                  <Button className="h-9 text-sm" onClick={handleSaveSettings}>Save Settings</Button>
+                </CardContent>
+              </Card>
+
+              <Card className="border-border/50">
+                <CardHeader className="pb-3">
+                  <CardTitle className="text-sm">Subscription</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <p className="text-sm font-medium">{school?.subscription_active ? "Active Subscription" : trialActive ? "Free Trial" : "No Subscription"}</p>
+                      <p className="text-xs text-muted-foreground">
+                        {trialActive ? `Trial ends ${format(new Date(school!.trial_ends_at!), "dd MMM yyyy")}` : school?.subscription_active ? "£79.99/month" : "Subscribe to continue"}
+                      </p>
+                    </div>
+                    {!school?.subscription_active && (
+                      <Button size="sm" className="h-8 text-xs" onClick={handleStartCheckout}>Subscribe</Button>
+                    )}
+                  </div>
+                </CardContent>
+              </Card>
+
+              <Card className="border-border/50">
+                <CardHeader className="pb-3">
+                  <CardTitle className="text-sm">School Info</CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-2 text-xs text-muted-foreground">
+                  <p><strong>Created:</strong> {school ? format(new Date(school.created_at), "dd MMM yyyy") : "—"}</p>
+                  <p><strong>Status:</strong> {school?.verification_status}</p>
+                  <p><strong>Instructors:</strong> {instructors.length}</p>
+                  <p><strong>Total Bookings:</strong> {allBookings.length}</p>
+                </CardContent>
+              </Card>
+            </div>
+          )}
+      </DashboardShell>
+
+      {/* Invite Dialog - Search by name */}
+      <Dialog open={inviteDialogOpen} onOpenChange={(open) => {
+        setInviteDialogOpen(open);
+        if (!open) {
+          setInstructorSearch("");
+          setSearchResults([]);
+          setSelectedInstructor(null);
+          setInviteMessage("");
+        }
+      }}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle className="text-base">Find & Invite Instructor</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-3">
+            <p className="text-xs text-muted-foreground">
+              Search for instructors by name. They must have a Visual Drive instructor account.
+            </p>
+
+            {!selectedInstructor ? (
+              <>
+                <div className="relative">
+                  <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
+                  <Input
+                    placeholder="Search instructor by name..."
+                    value={instructorSearch}
+                    onChange={e => handleSearchInstructors(e.target.value)}
+                    className="h-9 text-sm pl-9"
+                    autoFocus
+                  />
+                </div>
+
+                {searchLoading && (
+                  <div className="flex justify-center py-4">
+                    <div className="h-5 w-5 animate-spin rounded-full border-2 border-primary/30 border-t-primary" />
+                  </div>
+                )}
+
+                {searchResults.length > 0 && (
+                  <div className="max-h-[250px] overflow-y-auto space-y-1 border border-border/50 rounded-xl p-2">
+                    {searchResults.map(r => (
+                      <button
+                        key={r.user_id}
+                        onClick={() => setSelectedInstructor(r)}
+                        className="w-full flex items-center gap-3 p-2.5 rounded-lg hover:bg-secondary transition-colors text-left"
+                      >
+                        <div className="h-9 w-9 rounded-lg bg-primary/10 flex items-center justify-center shrink-0">
+                          {r.avatar_url ? (
+                            <img src={r.avatar_url} alt="" className="h-9 w-9 rounded-lg object-cover" />
+                          ) : (
+                            <Users className="h-4 w-4 text-primary" />
+                          )}
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <p className="text-sm font-medium truncate">{r.full_name}</p>
+                          <p className="text-[10px] text-muted-foreground">
+                            {r.location || "No location"}
+                            {r.hourly_rate ? ` · £${r.hourly_rate}/h` : ""}
+                            {r.pass_rate ? ` · ${r.pass_rate}% pass rate` : ""}
+                          </p>
+                        </div>
+                        <ChevronRight className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
+                      </button>
+                    ))}
+                  </div>
+                )}
+
+                {instructorSearch.length >= 2 && !searchLoading && searchResults.length === 0 && (
+                  <p className="text-xs text-muted-foreground text-center py-4">No instructors found matching "{instructorSearch}"</p>
+                )}
+              </>
+            ) : (
+              <div className="space-y-3">
+                <Card className="border-primary/30 bg-primary/5">
+                  <CardContent className="py-3 px-4 flex items-center gap-3">
+                    <div className="h-10 w-10 rounded-lg bg-primary/10 flex items-center justify-center shrink-0">
+                      {selectedInstructor.avatar_url ? (
+                        <img src={selectedInstructor.avatar_url} alt="" className="h-10 w-10 rounded-lg object-cover" />
+                      ) : (
+                        <Users className="h-5 w-5 text-primary" />
+                      )}
+                    </div>
+                    <div className="flex-1">
+                      <p className="text-sm font-semibold">{selectedInstructor.full_name}</p>
+                      <p className="text-[10px] text-muted-foreground">
+                        {selectedInstructor.location || "No location"}
+                        {selectedInstructor.hourly_rate ? ` · £${selectedInstructor.hourly_rate}/h` : ""}
+                        {selectedInstructor.transmission_type ? ` · ${selectedInstructor.transmission_type}` : ""}
+                      </p>
+                    </div>
+                    <Button variant="ghost" size="sm" className="h-7 text-xs" onClick={() => setSelectedInstructor(null)}>Change</Button>
+                  </CardContent>
+                </Card>
+
+                <div>
+                  <label className="text-xs font-medium text-muted-foreground">Message (optional)</label>
+                  <Textarea
+                    placeholder="We'd love you to join our school..."
+                    value={inviteMessage}
+                    onChange={e => setInviteMessage(e.target.value)}
+                    className="mt-1 text-sm" rows={2}
+                  />
+                </div>
+
+                <Button className="w-full h-9 text-sm" onClick={() => handleInviteBySearch(selectedInstructor)}>
+                  <Mail className="h-3 w-3 mr-1" /> Send Invitation to {selectedInstructor.full_name}
+                </Button>
+              </div>
+            )}
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Course Create/Edit Dialog */}
+      <Dialog open={courseDialogOpen} onOpenChange={(open) => {
+        setCourseDialogOpen(open);
+        if (!open) setEditingCourse(null);
+      }}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle className="text-base">{editingCourse ? "Edit Course" : "Create Course"}</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-3">
+            <p className="text-xs text-muted-foreground">Define a course package that students can book.</p>
+            <div>
+              <label className="text-xs font-medium text-muted-foreground">Course Title *</label>
+              <Input value={courseForm.title} onChange={e => setCourseForm(f => ({ ...f, title: e.target.value }))} className="h-9 text-sm mt-1" placeholder="e.g. 15 Hour Intensive Course" />
+            </div>
+            <div>
+              <label className="text-xs font-medium text-muted-foreground">Description</label>
+              <Textarea value={courseForm.description} onChange={e => setCourseForm(f => ({ ...f, description: e.target.value }))} className="mt-1 text-sm" rows={2} placeholder="Course details..." />
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="text-xs font-medium text-muted-foreground">Hours *</label>
+                <Input type="number" value={courseForm.hours} onChange={e => setCourseForm(f => ({ ...f, hours: e.target.value }))} className="h-9 text-sm mt-1" />
+              </div>
+              <div>
+                <label className="text-xs font-medium text-muted-foreground">Price (£) *</label>
+                <Input type="number" value={courseForm.price} onChange={e => setCourseForm(f => ({ ...f, price: e.target.value }))} className="h-9 text-sm mt-1" placeholder="350" />
+              </div>
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="text-xs font-medium text-muted-foreground">Transmission</label>
+                <Select value={courseForm.transmission_type} onValueChange={v => setCourseForm(f => ({ ...f, transmission_type: v }))}>
+                  <SelectTrigger className="h-9 text-sm mt-1"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="manual">Manual</SelectItem>
+                    <SelectItem value="automatic">Automatic</SelectItem>
+                    <SelectItem value="both">Both</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <div>
+                <label className="text-xs font-medium text-muted-foreground">Area</label>
+                <Input value={courseForm.area} onChange={e => setCourseForm(f => ({ ...f, area: e.target.value }))} className="h-9 text-sm mt-1" placeholder="e.g. London" />
+              </div>
+            </div>
+            <Button className="w-full h-9 text-sm" onClick={handleSaveCourse} disabled={!courseForm.title || !courseForm.price}>
+              {editingCourse ? "Save Changes" : "Create Course"}
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Add Course Request Dialog (legacy) */}
+      <Dialog open={addRequestOpen} onOpenChange={setAddRequestOpen}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle className="text-base">Add Course Request</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-3">
+            <p className="text-xs text-muted-foreground">Add a customer's course request manually.</p>
+            <div>
+              <label className="text-xs font-medium text-muted-foreground">Customer Name *</label>
+              <Input value={requestForm.customer_name} onChange={e => setRequestForm(f => ({ ...f, customer_name: e.target.value }))} className="h-9 text-sm mt-1" placeholder="John Smith" />
+            </div>
+            <div>
+              <label className="text-xs font-medium text-muted-foreground">Email *</label>
+              <Input type="email" value={requestForm.customer_email} onChange={e => setRequestForm(f => ({ ...f, customer_email: e.target.value }))} className="h-9 text-sm mt-1" placeholder="john@email.com" />
+            </div>
+            <div>
+              <label className="text-xs font-medium text-muted-foreground">Phone</label>
+              <Input value={requestForm.customer_phone} onChange={e => setRequestForm(f => ({ ...f, customer_phone: e.target.value }))} className="h-9 text-sm mt-1" placeholder="07..." />
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="text-xs font-medium text-muted-foreground">Course Type</label>
+                <Input value={requestForm.course_type} onChange={e => setRequestForm(f => ({ ...f, course_type: e.target.value }))} className="h-9 text-sm mt-1" />
+              </div>
+              <div>
+                <label className="text-xs font-medium text-muted-foreground">Hours</label>
+                <Input type="number" value={requestForm.hours_requested} onChange={e => setRequestForm(f => ({ ...f, hours_requested: e.target.value }))} className="h-9 text-sm mt-1" />
+              </div>
+            </div>
+            <div>
+              <label className="text-xs font-medium text-muted-foreground">Notes</label>
+              <Textarea value={requestForm.notes} onChange={e => setRequestForm(f => ({ ...f, notes: e.target.value }))} className="mt-1 text-sm" rows={2} placeholder="Any special requirements..." />
+            </div>
+            <Button className="w-full h-9 text-sm" onClick={handleAddCourseRequest} disabled={!requestForm.customer_name || !requestForm.customer_email}>
+              <Plus className="h-3 w-3 mr-1" /> Add Request
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+    </>
+  );
+};
+
+export default SchoolDashboard;

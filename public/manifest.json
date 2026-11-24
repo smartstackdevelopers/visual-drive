@@ -1,0 +1,16 @@
+{
+  "name": "Visual Drive",
+  "short_name": "Visual Drive",
+  "description": "Find & book driving instructors. Free theory test practice.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#2563eb",
+  "orientation": "portrait-primary",
+  "icons": [
+    { "src": "/favicon.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/favicon.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ],
+  "categories": ["education", "lifestyle"],
+  "lang": "en-GB"
+}

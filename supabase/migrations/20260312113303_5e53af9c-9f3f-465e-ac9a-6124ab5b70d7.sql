@@ -1,0 +1,1 @@
+ALTER TABLE public.bookings ADD COLUMN pickup_location text DEFAULT null;

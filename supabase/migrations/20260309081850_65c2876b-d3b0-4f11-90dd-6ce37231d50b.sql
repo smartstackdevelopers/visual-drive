@@ -1,0 +1,1 @@
+ALTER TABLE public.profiles ADD COLUMN published BOOLEAN NOT NULL DEFAULT false;

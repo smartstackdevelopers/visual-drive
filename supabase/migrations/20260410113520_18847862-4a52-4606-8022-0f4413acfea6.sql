@@ -1,0 +1,1 @@
+ALTER TABLE public.referrals ALTER COLUMN reward_days SET DEFAULT 7;

@@ -1,0 +1,2 @@
+INSERT INTO storage.buckets (id, name, public) VALUES ('email-assets', 'email-assets', true) ON CONFLICT DO NOTHING;
+CREATE POLICY "Public read access" ON storage.objects FOR SELECT TO public USING (bucket_id = 'email-assets');
