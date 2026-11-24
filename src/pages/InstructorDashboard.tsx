@@ -48,6 +48,7 @@ import SchoolMembership from "@/components/SchoolMembership";
 import StripeConnectPayoutsCard from "@/components/StripeConnectPayoutsCard";
 import InstructorVoiceToNotes from "@/components/InstructorVoiceToNotes";
 import UnifiedAIChat from "@/components/UnifiedAIChat";
+import AdvancedInstructorAI from "@/components/AdvancedInstructorAI";
 import GDPRPrivacyCentre from "@/components/GDPRPrivacyCentre";
 
 interface Booking {
@@ -125,7 +126,7 @@ interface Dispute {
   raiser_name?: string;
 }
 
-type Section = "home" | "bookings" | "students" | "messages" | "earnings" | "reports" | "availability" | "plans" | "notes" | "profile" | "subscription" | "cancellations" | "disputes" | "emails" | "calendar" | "finances" | "reflections" | "school";
+type Section = "home" | "bookings" | "students" | "messages" | "earnings" | "reports" | "availability" | "plans" | "notes" | "profile" | "subscription" | "cancellations" | "disputes" | "emails" | "calendar" | "finances" | "reflections" | "school" | "ai-copilot";
 
 const InstructorDashboard = () => {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -589,6 +590,7 @@ const InstructorDashboard = () => {
     { key: "availability", icon: CalendarDays, label: "Availability" },
     { key: "plans", icon: GraduationCap, label: "Lesson Plans" },
     { key: "notes", icon: FileText, label: "Lesson Notes" },
+    { key: "ai-copilot", icon: Sparkles, label: "AI Copilot" },
     { key: "profile", icon: User, label: "Profile" },
     { key: "subscription", icon: CreditCard, label: "Billing", dot: !subscription.subscribed },
     { key: "cancellations", icon: AlertTriangle, label: "Cancellations", badge: cancellationRequests.length },
@@ -1671,6 +1673,13 @@ const InstructorDashboard = () => {
               <UnifiedAIChat defaultModule="instructor_assistant" allowedModules={["instructor_assistant", "support_bot", "learner_tutor"]} />
               <InstructorVoiceToNotes students={students.map((s) => ({ user_id: s.userId, full_name: s.name }))} />
               <LessonNotesManager bookings={bookings} />
+            </div>
+          )}
+
+          {/* ═══════════ ADVANCED INSTRUCTOR AI COPILOT ═══════════ */}
+          {!isGated && section === "ai-copilot" && (
+            <div className="space-y-6">
+              <AdvancedInstructorAI />
             </div>
           )}
 

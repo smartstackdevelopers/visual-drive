@@ -29,6 +29,7 @@ import InvoiceGenerator from "@/components/InvoiceGenerator";
 import ReviewDialog from "@/components/ReviewDialog";
 import StudentTheorySection from "@/components/StudentTheorySection";
 import UnifiedAIChat from "@/components/UnifiedAIChat";
+import PersonalAILearningAssistant from "@/components/PersonalAILearningAssistant";
 import DashboardCalendar from "@/components/DashboardCalendar";
 import ChatInterface from "@/components/ChatInterface";
 import TestSlotAlerts from "@/components/TestSlotAlerts";
@@ -133,7 +134,7 @@ interface StudentDispute {
   against: string;
 }
 
-type Section = "home" | "bookings" | "progress" | "theory" | "saved" | "messages" | "disputes" | "find" | "test-centres" | "test-alerts" | "cancellations" | "calendar" | "reflections" | "parents" | "test-swap" | "payments" | "settings";
+type Section = "home" | "bookings" | "progress" | "theory" | "ai-tutor" | "saved" | "messages" | "disputes" | "find" | "test-centres" | "test-alerts" | "cancellations" | "calendar" | "reflections" | "parents" | "test-swap" | "payments" | "settings";
 
 const StudentDashboard = () => {
   const { user, signOut } = useAuth();
@@ -507,6 +508,7 @@ const StudentDashboard = () => {
     { key: "payments", icon: Wallet, label: "Payments & Invoices" },
     { key: "calendar", icon: CalendarDays, label: "Calendar" },
     { key: "theory", icon: Brain, label: "Theory" },
+    { key: "ai-tutor", icon: Sparkles, label: "AI Tutor" },
     { key: "progress", icon: Target, label: "Progress" },
     { key: "saved", icon: Heart, label: "Saved" },
     { key: "messages", icon: MessageSquare, label: "Messages", badge: unreadCount },
@@ -737,6 +739,16 @@ const StudentDashboard = () => {
             <div className="space-y-6">
               <UnifiedAIChat defaultModule="learner_tutor" allowedModules={["learner_tutor", "support_bot"]} />
               <StudentTheorySection />
+            </div>
+          )}
+
+          {/* ═══════════ PERSONAL AI LEARNING ASSISTANT ═══════════ */}
+          {section === "ai-tutor" && (
+            <div className="space-y-6">
+              <PersonalAILearningAssistant
+                onStartTopicPractice={() => setSection("theory")}
+                onStartMockExam={() => setSection("theory")}
+              />
             </div>
           )}
 

@@ -2,7 +2,7 @@ import React, { useState, useEffect, useCallback } from "react";
 import {
   Cpu, Shield, Sparkles, AlertTriangle, CheckCircle2, History,
   RotateCcw, Save, Play, FileText, Check, X, ShieldAlert,
-  Coins, MessageSquare, Layers, Lock, RefreshCw, BarChart3, Sliders
+  Coins, MessageSquare, Layers, Lock, RefreshCw, BarChart3, Sliders, TrendingUp
 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -22,11 +22,13 @@ import {
   type AISafetyIncident
 } from "@/lib/api-client";
 import { format } from "date-fns";
+import AIWorkflowManager from "@/components/AIWorkflowManager";
+import AIPredictiveAnalytics from "@/components/AIPredictiveAnalytics";
 
 export const AdminAIControlPanel: React.FC = () => {
   const { toast } = useToast();
 
-  const [activeTab, setActiveTab] = useState<"analytics" | "prompts" | "settings" | "safety">("analytics");
+  const [activeTab, setActiveTab] = useState<"analytics" | "prompts" | "settings" | "safety" | "workflows" | "predictive">("analytics");
   const [loading, setLoading] = useState(true);
 
   // Analytics State
@@ -222,6 +224,24 @@ export const AdminAIControlPanel: React.FC = () => {
             onClick={() => setActiveTab("safety")}
           >
             <ShieldAlert className="h-3.5 w-3.5 text-red-500" /> Safety & Red-Team
+          </Button>
+
+          <Button
+            variant={activeTab === "workflows" ? "default" : "ghost"}
+            size="sm"
+            className="text-xs h-8 gap-1.5"
+            onClick={() => setActiveTab("workflows")}
+          >
+            <Layers className="h-3.5 w-3.5" /> Workflows
+          </Button>
+
+          <Button
+            variant={activeTab === "predictive" ? "default" : "ghost"}
+            size="sm"
+            className="text-xs h-8 gap-1.5"
+            onClick={() => setActiveTab("predictive")}
+          >
+            <TrendingUp className="h-3.5 w-3.5" /> Predictive
           </Button>
         </div>
 
@@ -669,6 +689,20 @@ export const AdminAIControlPanel: React.FC = () => {
             </CardContent>
           </Card>
         </div>
+      )}
+
+      {/* ═══════════════════════════════════════════════════════════════════════
+          TAB 5: AI AUTOMATION WORKFLOWS & APPROVALS
+      ═══════════════════════════════════════════════════════════════════════════ */}
+      {activeTab === "workflows" && (
+        <AIWorkflowManager />
+      )}
+
+      {/* ═══════════════════════════════════════════════════════════════════════
+          TAB 6: PREDICTIVE ANALYTICS & FORECASTING
+      ═══════════════════════════════════════════════════════════════════════════ */}
+      {activeTab === "predictive" && (
+        <AIPredictiveAnalytics />
       )}
     </div>
   );

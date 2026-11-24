@@ -6,7 +6,7 @@ import {
   Plus, Mail, Trash2, UserCheck, UserX, ChevronRight, BarChart3, Clock,
   AlertTriangle, Phone, Globe, Palette, BookOpen, Check, ShieldAlert, CreditCard,
   Search, Star, TrendingUp, DollarSign, MapPin, MessageSquare, Eye, RefreshCw,
-  Download, FileDown, ShieldCheck, Receipt,
+  Download, FileDown, ShieldCheck, Receipt, Cpu,
 } from "lucide-react";
 import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, CartesianGrid } from "recharts";
 import { Button } from "@/components/ui/button";
@@ -32,6 +32,8 @@ import { LoadingState } from "@/components/ui/StatusState";
 import AdvancedBIDashboard from "@/components/AdvancedBIDashboard";
 import WhiteLabelSettings from "@/components/WhiteLabelSettings";
 import SchoolOnboardingWizard from "@/components/SchoolOnboardingWizard";
+import AIWorkflowManager from "@/components/AIWorkflowManager";
+import AIPredictiveAnalytics from "@/components/AIPredictiveAnalytics";
 
 interface School {
   id: string;
@@ -104,7 +106,7 @@ interface SearchResult {
   transmission_type: string | null;
 }
 
-type Section = "overview" | "instructors" | "courses" | "schedule" | "requests" | "reviews" | "revenue" | "reports" | "disputes" | "whitelabel" | "settings";
+type Section = "overview" | "instructors" | "courses" | "schedule" | "requests" | "reviews" | "revenue" | "reports" | "disputes" | "whitelabel" | "automation" | "settings";
 
 interface SchoolCourse {
   id: string;
@@ -635,6 +637,7 @@ const SchoolDashboard = () => {
     { key: "revenue", icon: TrendingUp, label: "Revenue" },
     { key: "reports", icon: BarChart3, label: "Reports & Analytics" },
     { key: "whitelabel", icon: Palette, label: "White-Label & Domains" },
+    { key: "automation", icon: Cpu, label: "AI & Automation" },
     { key: "reviews", icon: Star, label: "Reviews", badge: reviews.length },
     { key: "disputes", icon: Shield, label: "Disputes", badge: disputes.filter(d => d.status === "open").length },
     { key: "settings", icon: Settings, label: "Settings" },
@@ -1565,6 +1568,14 @@ const SchoolDashboard = () => {
               learnersCount={allBookings.length}
               onUpdate={fetchSchool}
             />
+          )}
+
+          {/* ═══════════ AI & AUTOMATION ═══════════ */}
+          {section === "automation" && (
+            <div className="space-y-6">
+              <AIPredictiveAnalytics />
+              <AIWorkflowManager />
+            </div>
           )}
 
           {/* ═══════════ SETTINGS ═══════════ */}
