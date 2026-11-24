@@ -1,3 +1,4 @@
+import { lazy, Suspense } from "react";
 import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -8,41 +9,52 @@ import ProtectedRoute from "@/components/ProtectedRoute";
 import ScrollToTop from "./components/ScrollToTop";
 import PlatformBanner from "./components/PlatformBanner";
 import CookieConsent from "./components/CookieConsent";
+import { LoadingState } from "./components/ui/StatusState";
+
+// Core lightweight entry routes (eagerly loaded for instantaneous first paint)
 import Index from "./pages/Index";
-import PreLaunch from "./pages/PreLaunch";
-import FindInstructors from "./pages/FindInstructors";
-import HowItWorks from "./pages/HowItWorks";
-import Pricing from "./pages/Pricing";
 import Login from "./pages/Login";
 import AdminLogin from "./pages/AdminLogin";
 import ForgotPassword from "./pages/ForgotPassword";
 import ResetPassword from "./pages/ResetPassword";
 import Register from "./pages/Register";
-import About from "./pages/About";
-import Contact from "./pages/Contact";
-import Privacy from "./pages/Privacy";
-import Terms from "./pages/Terms";
-import InstructorProfile from "./pages/InstructorProfile";
-import InstructorDashboard from "./pages/InstructorDashboard";
-import StudentDashboard from "./pages/StudentDashboard";
-import AdminPanel from "./pages/AdminPanel";
-import SchoolDashboard from "./pages/SchoolDashboard";
-import Blog from "./pages/Blog";
-import BlogDetail from "./pages/BlogDetail";
-import TestReadinessQuiz from "./pages/TestReadinessQuiz";
-import TestCentres from "./pages/TestCentres";
-import Forum from "./pages/Forum";
-import CompareInstructors from "./pages/CompareInstructors";
-import Leaderboard from "./pages/Leaderboard";
-import DownloadApp from "./pages/DownloadApp";
 import NotFound from "./pages/NotFound";
+import PreLaunch from "./pages/PreLaunch";
 import Unsubscribe from "./pages/Unsubscribe";
-import Referrals from "./pages/Referrals";
-import ParentDashboard from "./pages/ParentDashboard";
-import AIHighwayCodeTutorWidget from "./components/AIHighwayCodeTutorWidget";
 
+// Code-split heavy routes & portals (lazy loaded to optimize initial bundle size)
+const FindInstructors = lazy(() => import("./pages/FindInstructors"));
+const HowItWorks = lazy(() => import("./pages/HowItWorks"));
+const Pricing = lazy(() => import("./pages/Pricing"));
+const About = lazy(() => import("./pages/About"));
+const Contact = lazy(() => import("./pages/Contact"));
+const Privacy = lazy(() => import("./pages/Privacy"));
+const Terms = lazy(() => import("./pages/Terms"));
+const InstructorProfile = lazy(() => import("./pages/InstructorProfile"));
+const InstructorDashboard = lazy(() => import("./pages/InstructorDashboard"));
+const StudentDashboard = lazy(() => import("./pages/StudentDashboard"));
+const AdminPanel = lazy(() => import("./pages/AdminPanel"));
+const SchoolDashboard = lazy(() => import("./pages/SchoolDashboard"));
+const ParentDashboard = lazy(() => import("./pages/ParentDashboard"));
+const Blog = lazy(() => import("./pages/Blog"));
+const BlogDetail = lazy(() => import("./pages/BlogDetail"));
+const TestReadinessQuiz = lazy(() => import("./pages/TestReadinessQuiz"));
+const TestCentres = lazy(() => import("./pages/TestCentres"));
+const Forum = lazy(() => import("./pages/Forum"));
+const CompareInstructors = lazy(() => import("./pages/CompareInstructors"));
+const Leaderboard = lazy(() => import("./pages/Leaderboard"));
+const DownloadApp = lazy(() => import("./pages/DownloadApp"));
+const Referrals = lazy(() => import("./pages/Referrals"));
+const AIHighwayCodeTutorWidget = lazy(() => import("./components/AIHighwayCodeTutorWidget"));
 
-const queryClient = new QueryClient();
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      staleTime: 1000 * 60 * 5, // 5 minutes cache
+      refetchOnWindowFocus: false,
+    },
+  },
+});
 
 const App = () => (
   <QueryClientProvider client={queryClient}>
@@ -53,56 +65,90 @@ const App = () => (
         <AuthProvider>
           <PlatformBanner />
           <ScrollToTop />
-          <Routes>
-            {/* Public routes (waitlist removed) */}
-            <Route path="/" element={<Index />} />
-            <Route path="/home" element={<Navigate to="/" replace />} />
-            <Route path="/waitlist" element={<PreLaunch />} />
-            <Route path="/login" element={<Login />} />
-            <Route path="/admin-login" element={<AdminLogin />} />
-            <Route path="/forgot-password" element={<ForgotPassword />} />
-            <Route path="/reset-password" element={<ResetPassword />} />
-            <Route path="/unsubscribe" element={<Unsubscribe />} />
-            <Route path="/privacy" element={<Privacy />} />
-            <Route path="/terms" element={<Terms />} />
-            <Route path="/find-instructors" element={<FindInstructors />} />
-            <Route path="/compare" element={<CompareInstructors />} />
-            <Route path="/how-it-works" element={<HowItWorks />} />
-            <Route path="/pricing" element={<Pricing />} />
-            <Route path="/register" element={<Register />} />
-            <Route path="/about" element={<About />} />
-            <Route path="/contact" element={<Contact />} />
-            <Route path="/blog" element={<Blog />} />
-            <Route path="/blog/:slug" element={<BlogDetail />} />
-            <Route path="/quiz" element={<TestReadinessQuiz />} />
-            <Route path="/test-centres" element={<TestCentres />} />
-            <Route path="/forum" element={<Forum />} />
-            <Route path="/download" element={<DownloadApp />} />
-            <Route path="/leaderboard" element={<Leaderboard />} />
-            <Route path="/instructor/:id" element={<InstructorProfile />} />
-            
-            <Route path="/referrals" element={
-              <ProtectedRoute requiredRole="instructor"><Referrals /></ProtectedRoute>
-            } />
-            
-            <Route path="/instructor-dashboard" element={
-              <ProtectedRoute requiredRole="instructor"><InstructorDashboard /></ProtectedRoute>
-            } />
-            <Route path="/student-dashboard" element={
-              <ProtectedRoute requiredRole="student"><StudentDashboard /></ProtectedRoute>
-            } />
-            <Route path="/parent-dashboard" element={
-              <ProtectedRoute requiredRole="parent"><ParentDashboard /></ProtectedRoute>
-            } />
-            <Route path="/admin" element={
-              <ProtectedRoute requiredRole="admin"><AdminPanel /></ProtectedRoute>
-            } />
-            <Route path="/school-dashboard" element={
-              <ProtectedRoute requiredRole="school_owner"><SchoolDashboard /></ProtectedRoute>
-            } />
-            <Route path="*" element={<NotFound />} />
-          </Routes>
-          <AIHighwayCodeTutorWidget />
+          <Suspense fallback={<LoadingState message="Loading VisualDrive..." minHeight="min-h-screen" />}>
+            <Routes>
+              {/* Public routes */}
+              <Route path="/" element={<Index />} />
+              <Route path="/home" element={<Navigate to="/" replace />} />
+              <Route path="/waitlist" element={<PreLaunch />} />
+              <Route path="/login" element={<Login />} />
+              <Route path="/admin-login" element={<AdminLogin />} />
+              <Route path="/forgot-password" element={<ForgotPassword />} />
+              <Route path="/reset-password" element={<ResetPassword />} />
+              <Route path="/unsubscribe" element={<Unsubscribe />} />
+              <Route path="/privacy" element={<Privacy />} />
+              <Route path="/terms" element={<Terms />} />
+              <Route path="/find-instructors" element={<FindInstructors />} />
+              <Route path="/compare" element={<CompareInstructors />} />
+              <Route path="/how-it-works" element={<HowItWorks />} />
+              <Route path="/pricing" element={<Pricing />} />
+              <Route path="/register" element={<Register />} />
+              <Route path="/about" element={<About />} />
+              <Route path="/contact" element={<Contact />} />
+              <Route path="/blog" element={<Blog />} />
+              <Route path="/blog/:slug" element={<BlogDetail />} />
+              <Route path="/quiz" element={<TestReadinessQuiz />} />
+              <Route path="/test-centres" element={<TestCentres />} />
+              <Route path="/forum" element={<Forum />} />
+              <Route path="/download" element={<DownloadApp />} />
+              <Route path="/leaderboard" element={<Leaderboard />} />
+              <Route path="/instructor/:id" element={<InstructorProfile />} />
+
+              {/* Protected Role Portals */}
+              <Route
+                path="/referrals"
+                element={
+                  <ProtectedRoute requiredRole="instructor">
+                    <Referrals />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/instructor-dashboard"
+                element={
+                  <ProtectedRoute requiredRole="instructor">
+                    <InstructorDashboard />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/student-dashboard"
+                element={
+                  <ProtectedRoute requiredRole="student">
+                    <StudentDashboard />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/parent-dashboard"
+                element={
+                  <ProtectedRoute requiredRole="parent">
+                    <ParentDashboard />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/admin"
+                element={
+                  <ProtectedRoute requiredRole="admin">
+                    <AdminPanel />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/school-dashboard"
+                element={
+                  <ProtectedRoute requiredRole="school_owner">
+                    <SchoolDashboard />
+                  </ProtectedRoute>
+                }
+              />
+              <Route path="*" element={<NotFound />} />
+            </Routes>
+          </Suspense>
+          <Suspense fallback={null}>
+            <AIHighwayCodeTutorWidget />
+          </Suspense>
           <CookieConsent />
         </AuthProvider>
       </BrowserRouter>
