@@ -63,10 +63,18 @@ const App = () => (
       <Sonner />
       <BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
         <AuthProvider>
+          {/* WCAG 2.2 AA: Accessible skip-to-content bypass block */}
+          <a
+            href="#main-content"
+            className="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-[9999] focus:px-4 focus:py-2 focus:bg-primary focus:text-white focus:rounded-md focus:shadow-lg focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary"
+          >
+            Skip to main content
+          </a>
           <PlatformBanner />
           <ScrollToTop />
-          <Suspense fallback={<LoadingState message="Loading VisualDrive..." minHeight="min-h-screen" />}>
-            <Routes>
+          <main id="main-content">
+            <Suspense fallback={<LoadingState message="Loading VisualDrive..." minHeight="min-h-screen" />}>
+              <Routes>
               {/* Public routes */}
               <Route path="/" element={<Index />} />
               <Route path="/home" element={<Navigate to="/" replace />} />
@@ -146,6 +154,7 @@ const App = () => (
               <Route path="*" element={<NotFound />} />
             </Routes>
           </Suspense>
+          </main>
           <Suspense fallback={null}>
             <AIHighwayCodeTutorWidget />
           </Suspense>

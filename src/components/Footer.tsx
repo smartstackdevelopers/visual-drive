@@ -23,12 +23,12 @@ const footerLinks = {
 };
 
 const Footer = () => (
-  <footer className="border-t border-border bg-gradient-soft">
+  <footer aria-label="Site Footer" role="contentinfo" className="border-t border-border bg-gradient-soft">
     <div className="max-w-7xl mx-auto px-6 lg:px-8 pt-20 pb-10">
       <div className="grid grid-cols-2 md:grid-cols-5 gap-10 mb-14">
         <div className="col-span-2">
-          <Link to="/" className="flex items-center gap-2.5">
-            <img src={logoVD} alt="Visual Drive" className="h-10 w-10 rounded-xl shadow-glow object-cover" />
+          <Link to="/" className="flex items-center gap-2.5" aria-label="Visual Drive Home">
+            <img src={logoVD} alt="Visual Drive logo" className="h-10 w-10 rounded-xl shadow-glow object-cover" />
             <span className="font-display text-[19px] font-bold tracking-tight text-foreground">Visual Drive</span>
           </Link>
           <p className="text-sm text-muted-foreground leading-relaxed max-w-sm mt-5">

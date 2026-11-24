@@ -36,10 +36,10 @@ const Navbar = () => {
       : "/student-dashboard";
 
   return (
-    <nav className="fixed top-0 left-0 right-0 z-50 glass border-b border-border/40">
+    <nav aria-label="Main Navigation" className="fixed top-0 left-0 right-0 z-50 glass border-b border-border/40">
       <div className="max-w-7xl mx-auto flex h-16 items-center justify-between px-6 lg:px-8">
-        <Link to="/" className="flex items-center gap-2.5 select-none">
-          <img src={logoVD} alt="Visual Drive" className="h-9 w-9 rounded-xl shadow-glow object-cover" />
+        <Link to="/" className="flex items-center gap-2.5 select-none" aria-label="Visual Drive Home">
+          <img src={logoVD} alt="Visual Drive logo" className="h-9 w-9 rounded-xl shadow-glow object-cover" />
           <span className="font-display text-[18px] font-bold tracking-tight text-foreground">Visual Drive</span>
         </Link>
 
@@ -74,7 +74,13 @@ const Navbar = () => {
           )}
         </div>
 
-        <button className="md:hidden text-foreground" onClick={() => setOpen(!open)}>
+        <button
+          type="button"
+          aria-label={open ? "Close navigation menu" : "Open navigation menu"}
+          aria-expanded={open}
+          className="md:hidden text-foreground p-2 rounded-lg touch-target flex items-center justify-center focus-visible:ring-2 focus-visible:ring-primary"
+          onClick={() => setOpen(!open)}
+        >
           {open ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
         </button>
       </div>

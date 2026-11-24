@@ -26,6 +26,47 @@ export function normalizeApiError(error: unknown): string {
 }
 
 /**
+ * Resilient Execution: Retries transient network & service errors with exponential backoff
+ */
+export async function withExponentialBackoff<T>(
+  fn: () => Promise<T>,
+  options: { maxRetries?: number; initialDelayMs?: number; backoffFactor?: number } = {}
+): Promise<T> {
+  const maxRetries = options.maxRetries ?? 3;
+  const initialDelayMs = options.initialDelayMs ?? 200;
+  const backoffFactor = options.backoffFactor ?? 2;
+
+  let attempt = 0;
+  while (true) {
+    try {
+      return await fn();
+    } catch (err: any) {
+      attempt++;
+      if (attempt > maxRetries) {
+        throw err;
+      }
+      const msg = String(err?.message || "").toLowerCase();
+      const status = Number(err?.status || err?.statusCode || 0);
+      const isTransient =
+        status === 429 ||
+        (status >= 500 && status <= 504) ||
+        msg.includes("network") ||
+        msg.includes("fetch") ||
+        msg.includes("timeout") ||
+        msg.includes("rate limit") ||
+        msg.includes("failed to fetch");
+
+      if (!isTransient) {
+        throw err;
+      }
+
+      const delay = initialDelayMs * Math.pow(backoffFactor, attempt - 1) + Math.random() * 50;
+      await new Promise((resolve) => setTimeout(resolve, delay));
+    }
+  }
+}
+
+/**
  * 1. Authentication & Session APIs
  */
 export const authApi = {
@@ -1217,10 +1258,16 @@ export const aiApi = {
    */
   async chat(params: AIChatRequest): Promise<ApiResponse<AIChatResponse>> {
     try {
-      const { data, error } = await supabase.functions.invoke("central-ai", {
-        body: params,
-      });
-      if (error) throw error;
+      const data = await withExponentialBackoff(
+        async () => {
+          const { data: resData, error: resErr } = await supabase.functions.invoke("central-ai", {
+            body: params,
+          });
+          if (resErr) throw resErr;
+          return resData;
+        },
+        { maxRetries: 2, initialDelayMs: 250 }
+      );
       return { data: data as AIChatResponse, error: null, success: true };
     } catch (err) {
       return { data: null, error: normalizeApiError(err), success: false };

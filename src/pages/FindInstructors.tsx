@@ -51,24 +51,24 @@ const FilterPanel = ({
 }: any) => (
   <div className="space-y-4">
     <div>
-      <label className="text-[11px] font-semibold text-muted-foreground/80 mb-1.5 block uppercase tracking-wider">Instructor Name</label>
+      <label htmlFor="filter-name" className="text-[11px] font-semibold text-muted-foreground/80 mb-1.5 block uppercase tracking-wider">Instructor Name</label>
       <div className="relative">
         <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground/60" />
-        <Input placeholder="Search by name" value={nameSearch} onChange={(e: any) => setNameSearch(e.target.value)} className="bg-muted/30 border-border/40 pl-10 h-10 rounded-xl text-sm focus:bg-background transition-colors" />
+        <Input id="filter-name" aria-label="Search by instructor name" placeholder="Search by name" value={nameSearch} onChange={(e: any) => setNameSearch(e.target.value)} className="bg-muted/30 border-border/40 pl-10 h-10 rounded-xl text-sm focus:bg-background transition-colors" />
       </div>
     </div>
     <div>
-      <label className="text-[11px] font-semibold text-muted-foreground/80 mb-1.5 block uppercase tracking-wider">Location</label>
+      <label htmlFor="filter-location" className="text-[11px] font-semibold text-muted-foreground/80 mb-1.5 block uppercase tracking-wider">Location</label>
       <div className="relative">
         <MapPin className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground/60" />
-        <Input placeholder="Postcode or city" value={location} onChange={(e: any) => setLocation(e.target.value)} className="bg-muted/30 border-border/40 pl-10 h-10 rounded-xl text-sm focus:bg-background transition-colors" />
+        <Input id="filter-location" aria-label="Search by postcode or city" placeholder="Postcode or city" value={location} onChange={(e: any) => setLocation(e.target.value)} className="bg-muted/30 border-border/40 pl-10 h-10 rounded-xl text-sm focus:bg-background transition-colors" />
       </div>
     </div>
     <div className="grid grid-cols-2 gap-3">
       <div>
-        <label className="text-[11px] font-semibold text-muted-foreground/80 mb-1.5 block uppercase tracking-wider">Transmission</label>
+        <label htmlFor="filter-transmission" className="text-[11px] font-semibold text-muted-foreground/80 mb-1.5 block uppercase tracking-wider">Transmission</label>
         <Select value={transmission} onValueChange={setTransmission}>
-          <SelectTrigger className="bg-muted/30 border-border/40 h-10 rounded-xl text-sm"><SelectValue /></SelectTrigger>
+          <SelectTrigger id="filter-transmission" aria-label="Filter by transmission" className="bg-muted/30 border-border/40 h-10 rounded-xl text-sm"><SelectValue /></SelectTrigger>
           <SelectContent>
             <SelectItem value="any">Any</SelectItem>
             <SelectItem value="manual">Manual</SelectItem>
@@ -77,9 +77,9 @@ const FilterPanel = ({
         </Select>
       </div>
       <div>
-        <label className="text-[11px] font-semibold text-muted-foreground/80 mb-1.5 block uppercase tracking-wider">Gender</label>
+        <label htmlFor="filter-gender" className="text-[11px] font-semibold text-muted-foreground/80 mb-1.5 block uppercase tracking-wider">Gender</label>
         <Select value={gender} onValueChange={setGender}>
-          <SelectTrigger className="bg-muted/30 border-border/40 h-10 rounded-xl text-sm"><SelectValue /></SelectTrigger>
+          <SelectTrigger id="filter-gender" aria-label="Filter by gender" className="bg-muted/30 border-border/40 h-10 rounded-xl text-sm"><SelectValue /></SelectTrigger>
           <SelectContent>
             <SelectItem value="any">Any</SelectItem>
             <SelectItem value="female">Female</SelectItem>
@@ -89,16 +89,16 @@ const FilterPanel = ({
       </div>
     </div>
     <div>
-      <label className="text-[11px] font-semibold text-muted-foreground/80 mb-1.5 block uppercase tracking-wider">Price per hour (£)</label>
+      <label htmlFor="filter-min-price" className="text-[11px] font-semibold text-muted-foreground/80 mb-1.5 block uppercase tracking-wider">Price per hour (£)</label>
       <div className="flex gap-2">
-        <Input placeholder="Min" value={minPrice} onChange={(e: any) => setMinPrice(e.target.value)} className="bg-muted/30 border-border/40 h-10 rounded-xl text-sm focus:bg-background transition-colors" />
-        <Input placeholder="Max" value={maxPrice} onChange={(e: any) => setMaxPrice(e.target.value)} className="bg-muted/30 border-border/40 h-10 rounded-xl text-sm focus:bg-background transition-colors" />
+        <Input id="filter-min-price" aria-label="Minimum price per hour in pounds" placeholder="Min" value={minPrice} onChange={(e: any) => setMinPrice(e.target.value)} className="bg-muted/30 border-border/40 h-10 rounded-xl text-sm focus:bg-background transition-colors" />
+        <Input id="filter-max-price" aria-label="Maximum price per hour in pounds" placeholder="Max" value={maxPrice} onChange={(e: any) => setMaxPrice(e.target.value)} className="bg-muted/30 border-border/40 h-10 rounded-xl text-sm focus:bg-background transition-colors" />
       </div>
     </div>
     <div>
-      <label className="text-[11px] font-semibold text-muted-foreground/80 mb-1.5 block uppercase tracking-wider">Min. rating</label>
+      <label htmlFor="filter-min-rating" className="text-[11px] font-semibold text-muted-foreground/80 mb-1.5 block uppercase tracking-wider">Min. rating</label>
       <Select value={minRating} onValueChange={setMinRating}>
-        <SelectTrigger className="bg-muted/30 border-border/40 h-10 rounded-xl text-sm"><SelectValue /></SelectTrigger>
+        <SelectTrigger id="filter-min-rating" aria-label="Filter by minimum rating" className="bg-muted/30 border-border/40 h-10 rounded-xl text-sm"><SelectValue /></SelectTrigger>
         <SelectContent>
           <SelectItem value="any">Any</SelectItem>
           <SelectItem value="4">4+ stars</SelectItem>
