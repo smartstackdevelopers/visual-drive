@@ -45,6 +45,7 @@ const CompareInstructors = lazy(() => import("./pages/CompareInstructors"));
 const Leaderboard = lazy(() => import("./pages/Leaderboard"));
 const DownloadApp = lazy(() => import("./pages/DownloadApp"));
 const Referrals = lazy(() => import("./pages/Referrals"));
+const HealthCheck = lazy(() => import("./pages/HealthCheck"));
 const AIHighwayCodeTutorWidget = lazy(() => import("./components/AIHighwayCodeTutorWidget"));
 
 const queryClient = new QueryClient({
@@ -101,6 +102,9 @@ const App = () => (
               <Route path="/download" element={<DownloadApp />} />
               <Route path="/leaderboard" element={<Leaderboard />} />
               <Route path="/instructor/:id" element={<InstructorProfile />} />
+              <Route path="/health" element={<HealthCheck />} />
+              <Route path="/status" element={<Navigate to="/health" replace />} />
+              <Route path="/system-status" element={<Navigate to="/health" replace />} />
 
               {/* Protected Role Portals */}
               <Route
