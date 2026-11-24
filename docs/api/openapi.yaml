@@ -1,0 +1,363 @@
+openapi: 3.1.0
+info:
+  title: VisualDrive 2.0 Backend API Specification
+  description: |
+    Production REST & Serverless API specification for VisualDrive 2.0, the UK's AI-powered Driving School SaaS platform.
+    
+    Powers Super Admin, Driving School Owners, Approved Driving Instructors (ADIs), Learner Drivers, Parents, and Support Staff.
+    Complies with DVSA guidelines and the UK ICO Age Appropriate Design Code (Children's Code).
+  version: 2.0.0
+  contact:
+    name: VisualDrive Engineering Team
+    email: support@visualdrive.co.uk
+    url: https://visualdrive.co.uk
+
+servers:
+  - url: https://ctzdqqrkkyivqrlanwxt.supabase.co
+    description: Production Supabase Cloud Cluster (London, UK)
+  - url: http://localhost:54321
+    description: Local Supabase Development Environment
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: Supabase Auth JWT token obtained via user sign-in.
+    apiKey:
+      type: apiKey
+      in: header
+      name: apikey
+      description: Supabase anonymous or service-role public API key.
+
+  schemas:
+    StandardSuccessResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: true
+        data:
+          type: object
+        error:
+          type: "null"
+        meta:
+          type: object
+          properties:
+            timestamp:
+              type: string
+              format: date-time
+            version:
+              type: string
+              example: "2.0.0"
+
+    StandardErrorResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: false
+        data:
+          type: "null"
+        error:
+          type: object
+          properties:
+            message:
+              type: string
+              example: "Unauthorized: admin role required"
+            code:
+              type: string
+              example: "ERR_403"
+            details:
+              type: object
+        meta:
+          type: object
+          properties:
+            timestamp:
+              type: string
+              format: date-time
+            version:
+              type: string
+              example: "2.0.0"
+
+    AITutorRequest:
+      type: object
+      required:
+        - query
+      properties:
+        query:
+          type: string
+          example: "What are the stopping distances at 50 mph in wet weather?"
+        mode:
+          type: string
+          enum: [chat, mock_quiz, study_plan]
+          default: chat
+
+    AITutorResponse:
+      type: object
+      properties:
+        answer:
+          type: string
+        disclaimer:
+          type: string
+          example: "Official DVSA Note: VisualDrive AI Tutor provides theory guidance and is not a replacement for a DVSA Approved Driving Instructor (ADI)."
+
+    VoiceToNotesRequest:
+      type: object
+      properties:
+        transcript:
+          type: string
+          example: "John drove well today on the A38 dual carriageway. Solid speed control but hesitated on right turn at the roundabout."
+        studentName:
+          type: string
+          example: "John Doe"
+
+    StructuredLessonNotes:
+      type: object
+      properties:
+        summary:
+          type: string
+        strengths:
+          type: array
+          items:
+            type: string
+        areasForImprovement:
+          type: array
+          items:
+            type: string
+        homework:
+          type: array
+          items:
+            type: string
+        learnerParentMessage:
+          type: string
+
+    ParentInviteClaimRequest:
+      type: object
+      required:
+        - _invite_code
+        - _parent_name
+        - _relationship
+      properties:
+        _invite_code:
+          type: string
+          example: "VD8921"
+        _parent_name:
+          type: string
+          example: "Jane Doe"
+        _relationship:
+          type: string
+          example: "Mother"
+
+paths:
+  /functions/v1/ai-highway-code-tutor:
+    post:
+      summary: Ask the AI Highway Code Tutor
+      description: Queries the curated UK Highway Code & DVSA test curriculum knowledge base with safety guards.
+      security:
+        - bearerAuth: []
+          apiKey: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AITutorRequest'
+      responses:
+        '200':
+          description: Successful AI theory explanation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AITutorResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StandardErrorResponse'
+
+  /functions/v1/voice-to-notes:
+    post:
+      summary: Convert Instructor Voice Debrief to Structured Lesson Notes
+      description: Converts post-lesson voice memo into driving strengths, improvement points, homework, and parent SMS.
+      security:
+        - bearerAuth: []
+          apiKey: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VoiceToNotesRequest'
+      responses:
+        '200':
+          description: Structured notes generated
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  structuredNotes:
+                    $ref: '#/components/schemas/StructuredLessonNotes'
+                  originalTranscript:
+                    type: string
+
+  /functions/v1/stripe-connect:
+    post:
+      summary: Instructor Stripe Express Onboarding & Status
+      description: Initiates UK Stripe Express connected account onboarding, checks payout eligibility, or generates Express dashboard link.
+      security:
+        - bearerAuth: []
+          apiKey: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - action
+              properties:
+                action:
+                  type: string
+                  enum: [onboard, check-status, dashboard-link]
+      responses:
+        '200':
+          description: Stripe Express account action succeeded
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  url:
+                    type: string
+                    format: uri
+                  connected:
+                    type: boolean
+                  payoutsEnabled:
+                    type: boolean
+
+  /functions/v1/create-checkout:
+    post:
+      summary: Create Stripe Subscription or Lesson Checkout Session
+      description: Creates a Stripe checkout session for instructor solo plan (£8.99/mo), driving school plan (£79.99/mo), or student community pass.
+      security:
+        - bearerAuth: []
+          apiKey: []
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                priceId:
+                  type: string
+                  example: "price_1TMWnZLrez1701WsBkoD5LP6"
+      responses:
+        '200':
+          description: Stripe checkout URL generated
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  url:
+                    type: string
+                    format: uri
+
+  /functions/v1/customer-portal:
+    post:
+      summary: Open Stripe Customer Billing Portal
+      description: Generates a self-service customer portal session for managing payment methods, viewing receipts, and updating plans.
+      security:
+        - bearerAuth: []
+          apiKey: []
+      responses:
+        '200':
+          description: Portal URL generated
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  url:
+                    type: string
+                    format: uri
+
+  /functions/v1/admin-actions:
+    post:
+      summary: Super Admin & Platform Operations Controller
+      description: High-privilege controller for user role assignment, school verification, dispute resolution, platform settings, and accounting data exports.
+      security:
+        - bearerAuth: []
+          apiKey: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - action
+              properties:
+                action:
+                  type: string
+                  example: "list-users"
+      responses:
+        '200':
+          description: Action executed successfully
+          content:
+            application/json:
+              schema:
+                type: object
+        '403':
+          description: Forbidden (Admin role required)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StandardErrorResponse'
+
+  /rest/v1/rpc/claim_parent_invite:
+    post:
+      summary: Claim Learner Invite Code (ICO Safeguarding)
+      description: Links parent to minor learner account, granting read-only progress visibility and logging digital parental consent.
+      security:
+        - bearerAuth: []
+          apiKey: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ParentInviteClaimRequest'
+      responses:
+        '200':
+          description: Parent link activated
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  student_id:
+                    type: string
+
+  /rest/v1/rpc/export_my_user_data:
+    post:
+      summary: Export Personal Data Archive (GDPR Article 20)
+      description: Returns JSON archive of all personal data, bookings, payments, and progress notes linked to the authenticated user.
+      security:
+        - bearerAuth: []
+          apiKey: []
+      responses:
+        '200':
+          description: GDPR archive data
+          content:
+            application/json:
+              schema:
+                type: object
