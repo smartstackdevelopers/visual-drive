@@ -23,6 +23,7 @@ import { allInstructors, Instructor } from "@/data/instructors";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "@/hooks/use-toast";
+import { apiClient } from "@/lib/api-client";
 
 interface Review {
   id: string;
@@ -61,6 +62,15 @@ const InstructorProfile = () => {
   const [messageOpen, setMessageOpen] = useState(false);
   const [messageText, setMessageText] = useState("");
   const [sendingMessage, setSendingMessage] = useState(false);
+  const [profileMeta, setProfileMeta] = useState<{
+    rate_90min?: number;
+    rate_120min?: number;
+    test_day_fee?: number;
+    postcodes?: string[];
+    coverage_radius_miles?: number;
+    ev_available?: boolean;
+  }>({});
+  const [lessonPackages, setLessonPackages] = useState<any[]>([]);
 
   const seoTitle = instructor ? `${instructor.name} — Driving Instructor` : "Driving Instructor";
   const seoDescription = useMemo(() => {
@@ -137,24 +147,41 @@ const InstructorProfile = () => {
           .single();
 
         if (data) {
-          setDbUserId(data.user_id!);
+          const p = data as any;
+          setDbUserId(p.user_id!);
+          setProfileMeta({
+            rate_90min: p.rate_90min ? Number(p.rate_90min) : undefined,
+            rate_120min: p.rate_120min ? Number(p.rate_120min) : undefined,
+            test_day_fee: p.test_day_fee ? Number(p.test_day_fee) : undefined,
+            postcodes: Array.isArray(p.postcodes) ? p.postcodes : [],
+            coverage_radius_miles: p.coverage_radius_miles ? Number(p.coverage_radius_miles) : undefined,
+            ev_available: Boolean(p.ev_available),
+          });
+
+          // Fetch active packages
+          apiClient.instructor.getPackages(p.user_id).then((pkgRes) => {
+            if (pkgRes.success && pkgRes.data) {
+              setLessonPackages(pkgRes.data.filter((pk: any) => pk.is_active));
+            }
+          });
+
           setInstructor({
-            id: `db-${data.user_id}`,
-            name: data.full_name || "Instructor",
+            id: `db-${p.user_id}`,
+            name: p.full_name || "Instructor",
             school: "",
-            transmission: data.transmission_type || "Manual",
-            price: Number(data.hourly_rate) || 30,
-            areas: data.location ? [data.location] : ["UK"],
+            transmission: p.transmission_type || "Manual",
+            price: Number(p.hourly_rate) || 30,
+            areas: p.location ? [p.location] : ["UK"],
             rating: 0,
             reviews: 0,
-            car: data.car_type || "",
-            about: data.bio || "",
-            passRate: data.pass_rate ? `${data.pass_rate}%` : "N/A",
-             avatar: "",
-             gender: data.gender as "male" | "female" | "other" | undefined,
-             testimonials: [],
+            car: p.car_type || "",
+            about: p.bio || "",
+            passRate: p.pass_rate ? `${p.pass_rate}%` : "N/A",
+            avatar: "",
+            gender: p.gender as "male" | "female" | "other" | undefined,
+            testimonials: [],
           });
-          await fetchReviews(data.user_id!);
+          await fetchReviews(p.user_id!);
           setLoading(false);
           return;
         }
@@ -168,24 +195,41 @@ const InstructorProfile = () => {
           .single();
 
         if (data) {
-          setDbUserId(data.user_id!);
+          const p = data as any;
+          setDbUserId(p.user_id!);
+          setProfileMeta({
+            rate_90min: p.rate_90min ? Number(p.rate_90min) : undefined,
+            rate_120min: p.rate_120min ? Number(p.rate_120min) : undefined,
+            test_day_fee: p.test_day_fee ? Number(p.test_day_fee) : undefined,
+            postcodes: Array.isArray(p.postcodes) ? p.postcodes : [],
+            coverage_radius_miles: p.coverage_radius_miles ? Number(p.coverage_radius_miles) : undefined,
+            ev_available: Boolean(p.ev_available),
+          });
+
+          // Fetch active packages
+          apiClient.instructor.getPackages(p.user_id).then((pkgRes) => {
+            if (pkgRes.success && pkgRes.data) {
+              setLessonPackages(pkgRes.data.filter((pk: any) => pk.is_active));
+            }
+          });
+
           setInstructor({
-            id: `db-${data.user_id}`,
-            name: data.full_name || "Instructor",
+            id: `db-${p.user_id}`,
+            name: p.full_name || "Instructor",
             school: "",
-            transmission: data.transmission_type || "Manual",
-            price: Number(data.hourly_rate) || 30,
-            areas: data.location ? [data.location] : ["UK"],
+            transmission: p.transmission_type || "Manual",
+            price: Number(p.hourly_rate) || 30,
+            areas: p.location ? [p.location] : ["UK"],
             rating: 0,
             reviews: 0,
-            car: data.car_type || "",
-            about: data.bio || "",
-            passRate: data.pass_rate ? `${data.pass_rate}%` : "N/A",
-             avatar: "",
-             gender: data.gender as "male" | "female" | "other" | undefined,
-             testimonials: [],
+            car: p.car_type || "",
+            about: p.bio || "",
+            passRate: p.pass_rate ? `${p.pass_rate}%` : "N/A",
+            avatar: "",
+            gender: p.gender as "male" | "female" | "other" | undefined,
+            testimonials: [],
           });
-          await fetchReviews(data.user_id!);
+          await fetchReviews(p.user_id!);
           setLoading(false);
           return;
         }
@@ -536,6 +580,36 @@ const InstructorProfile = () => {
                     <span className="text-sm text-muted-foreground"> / hour</span>
                   </p>
 
+                  {/* Multi-duration rates */}
+                  <div className="mt-3 pt-3 border-t border-border/50 text-xs space-y-1.5">
+                    <div className="flex justify-between text-muted-foreground">
+                      <span>1.5-Hour Lesson:</span>
+                      <span className="font-semibold text-foreground font-mono">
+                        £{(profileMeta.rate_90min ?? instructor.price * 1.5).toFixed(2)}
+                      </span>
+                    </div>
+                    <div className="flex justify-between text-muted-foreground">
+                      <span>2-Hour Lesson:</span>
+                      <span className="font-semibold text-foreground font-mono">
+                        £{(profileMeta.rate_120min ?? instructor.price * 2).toFixed(2)}
+                      </span>
+                    </div>
+                    {profileMeta.test_day_fee && (
+                      <div className="flex justify-between text-muted-foreground">
+                        <span>Test Day Vehicle Hire:</span>
+                        <span className="font-semibold text-foreground font-mono">
+                          £{profileMeta.test_day_fee.toFixed(2)}
+                        </span>
+                      </div>
+                    )}
+                  </div>
+
+                  {profileMeta.ev_available && (
+                    <div className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-emerald-500/10 border border-emerald-500/20 px-2.5 py-1 text-[11px] font-medium text-emerald-600 dark:text-emerald-400 w-full justify-center">
+                      <Zap className="h-3.5 w-3.5 text-emerald-500" /> EV Dual-Control Available
+                    </div>
+                  )}
+
                   <div className="space-y-2.5 mt-5">
                     {isDb && dbUserId ? (
                       <RequestLessonDialog instructorName={instructor.name} instructorUserId={dbUserId} price={instructor.price}>
@@ -571,6 +645,29 @@ const InstructorProfile = () => {
                   </div>
                 </div>
 
+                {/* Lesson Packages Card */}
+                {lessonPackages.length > 0 && (
+                  <div className="rounded-2xl border border-border bg-card p-5 shadow-sm">
+                    <h3 className="font-display text-sm font-bold mb-3 flex items-center justify-between">
+                      <span>Discount Packages</span>
+                      <Badge variant="secondary" className="text-[10px]">Save with Bundles</Badge>
+                    </h3>
+                    <div className="space-y-2.5">
+                      {lessonPackages.map((pkg) => (
+                        <div key={pkg.id} className="rounded-xl border border-border/60 p-3 bg-muted/20">
+                          <div className="flex items-center justify-between">
+                            <span className="text-xs font-semibold">{pkg.title}</span>
+                            <span className="text-xs font-bold text-primary font-mono">£{pkg.price}</span>
+                          </div>
+                          <p className="text-[11px] text-muted-foreground mt-0.5">
+                            {pkg.hours} hours &bull; £{(pkg.price / pkg.hours).toFixed(2)}/hr
+                          </p>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
                 {/* Quick facts card */}
                 <div className="rounded-2xl border border-border bg-card p-5">
                   <h3 className="font-display text-sm font-bold mb-3">Quick Facts</h3>
@@ -589,6 +686,21 @@ const InstructorProfile = () => {
                       <MapPin className="h-4 w-4 text-primary shrink-0" />
                       <span className="text-muted-foreground">{instructor.areas.join(", ")}</span>
                     </div>
+                    {profileMeta.postcodes && profileMeta.postcodes.length > 0 && (
+                      <div className="flex items-start gap-3 text-sm">
+                        <MapPin className="h-4 w-4 text-primary shrink-0 mt-0.5" />
+                        <div>
+                          <span className="text-muted-foreground text-xs block mb-1">Teaching Postcodes:</span>
+                          <div className="flex flex-wrap gap-1">
+                            {profileMeta.postcodes.map((code) => (
+                              <Badge key={code} variant="outline" className="text-[10px] font-mono px-1.5 py-0">
+                                {code}
+                              </Badge>
+                            ))}
+                          </div>
+                        </div>
+                      </div>
+                    )}
                     <div className="flex items-center gap-3 text-sm">
                       <Shield className="h-4 w-4 text-primary shrink-0" />
                       <span className="text-muted-foreground">DBS checked & DVSA approved</span>

@@ -189,14 +189,20 @@ const FindInstructors = () => {
         const mapped: Instructor[] = data.map((p) => {
           const stats = statsMap[p.user_id!];
           const slug = p.custom_slug || `db-${p.user_id}`;
+          const postcodes = Array.isArray((p as any).postcodes) ? (p as any).postcodes : [];
+          const areaList = [
+            ...(p.location ? [p.location] : []),
+            ...postcodes,
+          ];
           return {
             id: slug, name: p.full_name || "Instructor", school: "",
             transmission: p.transmission_type || "Manual", price: Number(p.hourly_rate) || 30,
-            areas: p.location ? [p.location] : ["UK"],
+            areas: areaList.length > 0 ? areaList : ["UK"],
             rating: stats ? Math.round((stats.total / stats.count) * 10) / 10 : 0,
             reviews: stats?.count || 0, car: p.car_type || "", about: p.bio || "",
             passRate: p.pass_rate ? `${p.pass_rate}%` : "N/A", avatar: p.avatar_url || "", testimonials: [],
             isDbProfile: true, userId: p.user_id, gender: (p as any).gender || undefined,
+            evAvailable: Boolean((p as any).ev_available),
           };
         });
         setDbInstructors(mapped as any);

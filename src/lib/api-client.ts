@@ -289,10 +289,51 @@ export const bookingApi = {
  * 4. Instructor Availability & Verification APIs
  */
 export interface AvailabilitySlot {
+  id?: string;
   day_of_week: number;
   start_time: string;
   end_time: string;
+  break_start?: string | null;
+  break_end?: string | null;
+  buffer_minutes?: number;
   is_available: boolean;
+}
+
+export interface BlockedDate {
+  id: string;
+  instructor_id: string;
+  start_date: string;
+  end_date: string;
+  reason?: string | null;
+  created_at: string;
+}
+
+export interface LessonPackage {
+  id: string;
+  instructor_id: string;
+  title: string;
+  description?: string | null;
+  hours: number;
+  price: number;
+  lesson_type: "standard" | "beginner" | "refresher" | "intensive" | "pass_plus" | "motorway" | "test_prep";
+  is_active: boolean;
+  created_at?: string;
+}
+
+export interface PricingAndCoverageSettings {
+  hourly_rate?: number | null;
+  rate_90min?: number | null;
+  rate_120min?: number | null;
+  test_day_fee?: number | null;
+  refresher_rate?: number | null;
+  motorway_rate?: number | null;
+  postcodes?: string[];
+  coverage_radius_miles?: number;
+  ev_available?: boolean;
+  languages?: string[];
+  min_booking_notice_hours?: number;
+  max_advance_booking_days?: number;
+  buffer_minutes?: number;
 }
 
 export const instructorApi = {
@@ -316,10 +357,158 @@ export const instructorApi = {
       await supabase.from("instructor_availability").delete().eq("instructor_id", instructorId);
       if (slots.length > 0) {
         const { error } = await supabase.from("instructor_availability").insert(
-          slots.map((s) => ({ ...s, instructor_id: instructorId }))
+          slots.map((s) => ({
+            instructor_id: instructorId,
+            day_of_week: s.day_of_week,
+            start_time: s.start_time,
+            end_time: s.end_time,
+            break_start: s.break_start || null,
+            break_end: s.break_end || null,
+            buffer_minutes: s.buffer_minutes || 15,
+            is_available: s.is_available ?? true,
+          } as any))
         );
         if (error) throw error;
       }
+      return { data: null, error: null, success: true };
+    } catch (err) {
+      return { data: null, error: normalizeApiError(err), success: false };
+    }
+  },
+
+  async getBlockedDates(instructorId: string): Promise<ApiResponse<BlockedDate[]>> {
+    try {
+      const { data, error } = await supabase
+        .from("instructor_blocked_dates")
+        .select("*")
+        .eq("instructor_id", instructorId)
+        .order("start_date", { ascending: true });
+      if (error) throw error;
+      return { data: (data || []) as BlockedDate[], error: null, success: true };
+    } catch (err) {
+      return { data: null, error: normalizeApiError(err), success: false };
+    }
+  },
+
+  async addBlockedDate(
+    instructorId: string,
+    startDate: string,
+    endDate: string,
+    reason?: string
+  ): Promise<ApiResponse<BlockedDate>> {
+    try {
+      if (startDate > endDate) {
+        throw new Error("End date must be equal to or after start date.");
+      }
+      const { data, error } = await supabase
+        .from("instructor_blocked_dates")
+        .insert({
+          instructor_id: instructorId,
+          start_date: startDate,
+          end_date: endDate,
+          reason: reason || null,
+        } as any)
+        .select()
+        .single();
+      if (error) throw error;
+      return { data: data as BlockedDate, error: null, success: true };
+    } catch (err) {
+      return { data: null, error: normalizeApiError(err), success: false };
+    }
+  },
+
+  async deleteBlockedDate(blockedDateId: string): Promise<ApiResponse<void>> {
+    try {
+      const { error } = await supabase
+        .from("instructor_blocked_dates")
+        .delete()
+        .eq("id", blockedDateId);
+      if (error) throw error;
+      return { data: null, error: null, success: true };
+    } catch (err) {
+      return { data: null, error: normalizeApiError(err), success: false };
+    }
+  },
+
+  async getPackages(instructorId: string): Promise<ApiResponse<LessonPackage[]>> {
+    try {
+      const { data, error } = await supabase
+        .from("instructor_lesson_packages")
+        .select("*")
+        .eq("instructor_id", instructorId)
+        .order("hours", { ascending: true });
+      if (error) throw error;
+      return { data: (data || []) as LessonPackage[], error: null, success: true };
+    } catch (err) {
+      return { data: null, error: normalizeApiError(err), success: false };
+    }
+  },
+
+  async createPackage(params: {
+    instructor_id: string;
+    title: string;
+    description?: string;
+    hours: number;
+    price: number;
+    lesson_type?: "standard" | "beginner" | "refresher" | "intensive" | "pass_plus" | "motorway" | "test_prep";
+  }): Promise<ApiResponse<LessonPackage>> {
+    try {
+      const { data, error } = await supabase
+        .from("instructor_lesson_packages")
+        .insert({
+          instructor_id: params.instructor_id,
+          title: params.title.trim(),
+          description: params.description || null,
+          hours: params.hours,
+          price: params.price,
+          lesson_type: params.lesson_type || "standard",
+          is_active: true,
+        } as any)
+        .select()
+        .single();
+      if (error) throw error;
+      return { data: data as LessonPackage, error: null, success: true };
+    } catch (err) {
+      return { data: null, error: normalizeApiError(err), success: false };
+    }
+  },
+
+  async updatePackage(packageId: string, updates: Partial<LessonPackage>): Promise<ApiResponse<void>> {
+    try {
+      const { error } = await supabase
+        .from("instructor_lesson_packages")
+        .update(updates as any)
+        .eq("id", packageId);
+      if (error) throw error;
+      return { data: null, error: null, success: true };
+    } catch (err) {
+      return { data: null, error: normalizeApiError(err), success: false };
+    }
+  },
+
+  async deletePackage(packageId: string): Promise<ApiResponse<void>> {
+    try {
+      const { error } = await supabase
+        .from("instructor_lesson_packages")
+        .delete()
+        .eq("id", packageId);
+      if (error) throw error;
+      return { data: null, error: null, success: true };
+    } catch (err) {
+      return { data: null, error: normalizeApiError(err), success: false };
+    }
+  },
+
+  async updatePricingAndCoverage(
+    instructorId: string,
+    updates: PricingAndCoverageSettings
+  ): Promise<ApiResponse<void>> {
+    try {
+      const { error } = await supabase
+        .from("profiles")
+        .update(updates as any)
+        .eq("user_id", instructorId);
+      if (error) throw error;
       return { data: null, error: null, success: true };
     } catch (err) {
       return { data: null, error: normalizeApiError(err), success: false };
