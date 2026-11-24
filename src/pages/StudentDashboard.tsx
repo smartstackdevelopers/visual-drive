@@ -5,7 +5,7 @@ import {
   BookOpen, MessageSquare, Search, LogOut, Clock, CheckCircle, XCircle,
   TrendingUp, AlertTriangle, RotateCw, Send, CalendarDays, GraduationCap,
   ChevronRight, MapPin, Heart, Star, Target, Home, MoreHorizontal, Users,
-  Sparkles, ArrowRight, Wallet, BookOpenCheck, Menu, X, Brain, Bell, Megaphone,
+  Sparkles, ArrowRight, Wallet, BookOpenCheck, Menu, X, Brain, Bell, Megaphone, ShieldAlert,
 } from "lucide-react";
 import { Repeat } from "lucide-react";
 import BookAgainDialog from "@/components/BookAgainDialog";
@@ -484,6 +484,24 @@ const StudentDashboard = () => {
                   </Button>
                 )}
               </motion.div>
+
+              {/* Minor Parental Consent Alert (UK ICO Children's Code) */}
+              {profile?.is_minor && profile?.parental_consent_status === "pending" && (
+                <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 p-4 rounded-2xl bg-amber-500/10 border border-amber-500/30 text-amber-900 dark:text-amber-200">
+                  <div className="flex items-center gap-3">
+                    <ShieldAlert className="h-5 w-5 text-amber-500 flex-shrink-0" />
+                    <div>
+                      <p className="text-xs font-bold uppercase tracking-wider text-amber-600 dark:text-amber-400">UK ICO Children's Code Notice</p>
+                      <p className="text-xs text-muted-foreground mt-0.5">
+                        Your account requires parental/guardian consent before booking practical driving lessons.
+                      </p>
+                    </div>
+                  </div>
+                  <Button size="sm" variant="outline" className="text-xs h-8 rounded-xl border-amber-500/40 hover:bg-amber-500/10" onClick={() => setSection("parents")}>
+                    Connect Parent
+                  </Button>
+                </div>
+              )}
 
               {/* Stats grid */}
               <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">

@@ -47,6 +47,9 @@ const Register = () => {
   const [schoolPhone, setSchoolPhone] = useState("");
   const [schoolWebsite, setSchoolWebsite] = useState("");
   const [gender, setGender] = useState("");
+  const [parentRelationship, setParentRelationship] = useState("Parent");
+  const [parentInviteCode, setParentInviteCode] = useState("");
+  const [isUnder18, setIsUnder18] = useState(false);
   const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
   const { toast } = useToast();
@@ -89,6 +92,26 @@ const Register = () => {
           setLoading(false);
           return;
         }
+      } else if (role === "parent") {
+        const { error: roleError } = await supabase
+          .from("user_roles")
+          .insert({ user_id: data.user.id, role: "parent" as any });
+        if (roleError) {
+          toast({ title: "Error setting role", description: roleError.message, variant: "destructive" });
+          setLoading(false);
+          return;
+        }
+        if (parentInviteCode.trim()) {
+          try {
+            await supabase.rpc("claim_parent_invite", {
+              _invite_code: parentInviteCode.trim(),
+              _parent_name: fullName,
+              _relationship: parentRelationship,
+            });
+          } catch (e) {
+            console.error("Auto claim parent invite error:", e);
+          }
+        }
       } else if (role === "school_owner") {
         // Assign school_owner role via edge function (non-student requires server-side)
         const { error: roleError } = await supabase.functions.invoke("notify-user", {
@@ -121,6 +144,10 @@ const Register = () => {
       }
 
       const profileUpdate: any = { full_name: fullName };
+      if (role === "student") {
+        profileUpdate.is_minor = isUnder18;
+        profileUpdate.parental_consent_status = isUnder18 ? "pending" : "not_required";
+      }
       if (gender && (role === "instructor" || role === "school_owner")) {
         profileUpdate.gender = gender;
       }
@@ -191,6 +218,8 @@ const Register = () => {
         navigate("/school-dashboard");
       } else if (role === "instructor") {
         navigate("/instructor-dashboard");
+      } else if (role === "parent") {
+        navigate("/parent-dashboard");
       } else {
         navigate("/student-dashboard");
       }
@@ -274,11 +303,59 @@ const Register = () => {
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="student">Learner — I want to find an instructor</SelectItem>
+                    <SelectItem value="parent">Parent / Guardian — Track my child's progress</SelectItem>
                     <SelectItem value="instructor">Instructor — I want to find students</SelectItem>
                     <SelectItem value="school_owner">Driving School — I manage a school</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
+
+              {role === "student" && (
+                <div className="flex items-start gap-2.5 p-3 rounded-xl bg-secondary/50 border border-border/60">
+                  <input
+                    type="checkbox"
+                    id="under18"
+                    checked={isUnder18}
+                    onChange={(e) => setIsUnder18(e.target.checked)}
+                    className="mt-1 h-4 w-4 rounded border-border text-primary focus:ring-primary"
+                  />
+                  <label htmlFor="under18" className="text-xs text-foreground leading-snug cursor-pointer">
+                    <span className="font-semibold block text-[13px]">I am 17 or under (Minor)</span>
+                    <span className="text-muted-foreground text-[11px]">
+                      Under the UK ICO Children's Code, you can connect a parent or guardian to monitor your driving lessons and verify consent.
+                    </span>
+                  </label>
+                </div>
+              )}
+
+              {role === "parent" && (
+                <div className="space-y-3.5 p-4 rounded-xl bg-primary/5 border border-primary/20">
+                  <div className="flex items-center gap-2 text-primary font-semibold text-xs">
+                    <Users className="h-4 w-4" /> UK Guardian Portal Setup
+                  </div>
+                  <div>
+                    <label className="text-xs font-semibold mb-1 block text-foreground">Relationship to Learner</label>
+                    <Input
+                      placeholder="e.g. Mother, Father, Legal Guardian"
+                      className="h-10 bg-background border-border rounded-lg text-sm"
+                      value={parentRelationship}
+                      onChange={(e) => setParentRelationship(e.target.value)}
+                    />
+                  </div>
+                  <div>
+                    <label className="text-xs font-semibold mb-1 block text-foreground">
+                      Student Invite Code <span className="text-muted-foreground font-normal">(optional — can link later)</span>
+                    </label>
+                    <Input
+                      placeholder="e.g. A8B2C4D1"
+                      className="h-10 bg-background border-border rounded-lg text-sm font-mono uppercase tracking-wider"
+                      value={parentInviteCode}
+                      onChange={(e) => setParentInviteCode(e.target.value.toUpperCase())}
+                      maxLength={10}
+                    />
+                  </div>
+                </div>
+              )}
 
               <div>
                 <label className="text-sm font-semibold mb-2 block text-foreground">Password</label>

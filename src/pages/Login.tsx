@@ -30,8 +30,9 @@ const Login = () => {
 
   useEffect(() => {
     if (authLoading || !user || !role) return;
-    if (role === "admin") navigate("/admin", { replace: true });
+    if (role === "admin" || role === "super_admin" || role === "support") navigate("/admin", { replace: true });
     else if (role === "school_owner") navigate("/school-dashboard", { replace: true });
+    else if (role === "parent") navigate("/parent-dashboard", { replace: true });
     else if (role === "instructor") navigate("/instructor-dashboard", { replace: true });
     else navigate("/student-dashboard", { replace: true });
   }, [authLoading, user, role, navigate]);

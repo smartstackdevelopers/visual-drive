@@ -2,7 +2,7 @@ import { createContext, useContext, useEffect, useState, ReactNode, useCallback,
 import { User, Session } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
 
-type UserRole = "student" | "instructor" | "admin" | "school_owner" | null;
+type UserRole = "student" | "instructor" | "admin" | "school_owner" | "parent" | "support" | "super_admin" | null;
 
 interface SubscriptionStatus {
   subscribed: boolean;
@@ -69,8 +69,12 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       if (data && data.length > 0) {
         const roles = data.map((entry) => entry.role);
         let bestRole: UserRole;
-        if (roles.includes("admin")) bestRole = "admin";
+        if (roles.includes("super_admin")) bestRole = "super_admin";
+        else if (roles.includes("admin")) bestRole = "admin";
+        else if (roles.includes("support")) bestRole = "support";
         else if (roles.includes("school_owner")) bestRole = "school_owner";
+        else if (roles.includes("parent")) bestRole = "parent";
+        else if (roles.includes("instructor")) bestRole = "instructor";
         else bestRole = roles[0] as UserRole;
         setRole(bestRole);
         return bestRole;

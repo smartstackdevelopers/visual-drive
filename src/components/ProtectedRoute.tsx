@@ -4,7 +4,7 @@ import { useAuth } from "@/contexts/AuthContext";
 
 interface ProtectedRouteProps {
   children: React.ReactNode;
-  requiredRole?: "student" | "instructor" | "admin" | "school_owner";
+  requiredRole?: "student" | "instructor" | "admin" | "school_owner" | "parent" | "support" | "super_admin";
 }
 
 const ProtectedRoute = ({ children, requiredRole }: ProtectedRouteProps) => {
@@ -33,11 +33,13 @@ const ProtectedRoute = ({ children, requiredRole }: ProtectedRouteProps) => {
 
   if (!role) return <Navigate to="/login?account=incomplete" replace />;
 
-  // Admins can access any page
-  if (role === "admin") return <>{children}</>;
+  // Admins & Super Admins can access any page
+  if (role === "admin" || role === "super_admin") return <>{children}</>;
 
   if (requiredRole && role !== requiredRole) {
     if (role === "school_owner") return <Navigate to="/school-dashboard" replace />;
+    if (role === "parent") return <Navigate to="/parent-dashboard" replace />;
+    if (role === "support") return <Navigate to="/admin" replace />;
     return <Navigate to={role === "instructor" ? "/instructor-dashboard" : "/student-dashboard"} replace />;
   }
 

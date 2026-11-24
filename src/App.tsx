@@ -38,6 +38,7 @@ import DownloadApp from "./pages/DownloadApp";
 import NotFound from "./pages/NotFound";
 import Unsubscribe from "./pages/Unsubscribe";
 import Referrals from "./pages/Referrals";
+import ParentDashboard from "./pages/ParentDashboard";
 
 
 const queryClient = new QueryClient();
@@ -88,6 +89,9 @@ const App = () => (
             } />
             <Route path="/student-dashboard" element={
               <ProtectedRoute requiredRole="student"><StudentDashboard /></ProtectedRoute>
+            } />
+            <Route path="/parent-dashboard" element={
+              <ProtectedRoute requiredRole="parent"><ParentDashboard /></ProtectedRoute>
             } />
             <Route path="/admin" element={
               <ProtectedRoute requiredRole="admin"><AdminPanel /></ProtectedRoute>
