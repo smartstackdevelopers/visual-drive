@@ -185,19 +185,76 @@ export interface CreateBookingParams {
   notes?: string | null;
   student_name: string;
   pickup_location?: string | null;
+  pickup_postcode?: string | null;
+  pickup_notes?: string | null;
+  lesson_type?: "standard" | "beginner" | "refresher" | "intensive" | "test_prep" | "motorway";
+  payment_status?: "unpaid" | "paid" | "refunded" | "partially_refunded";
+  buffer_minutes?: number;
+  school_id?: string | null;
 }
 
 export interface BookingRecord extends CreateBookingParams {
   id: string;
   status: "pending" | "confirmed" | "completed" | "declined" | "cancelled" | "refunded";
+  payment_status: "unpaid" | "paid" | "refunded" | "partially_refunded";
+  lesson_type: "standard" | "beginner" | "refresher" | "intensive" | "test_prep" | "motorway";
+  buffer_minutes: number;
+  pickup_postcode?: string | null;
+  pickup_notes?: string | null;
+  rescheduled_from_id?: string | null;
+  rescheduled_at?: string | null;
+  reschedule_reason?: string | null;
+  cancelled_by?: string | null;
+  cancelled_at?: string | null;
+  refund_status?: "none" | "requested" | "processed" | "declined";
+  refund_amount?: number;
   created_at: string;
+  updated_at?: string;
   cancellation_reason?: string | null;
 }
 
+export interface AvailableSlotsParams {
+  instructorId: string;
+  date: string; // YYYY-MM-DD
+  durationHours: number; // e.g. 1, 1.5, 2
+  bufferMinutes?: number; // e.g. 15
+}
+
+export interface SlotAvailabilityResult {
+  slots: string[];
+  isBlockedDate: boolean;
+  isHolidayMode: boolean;
+  outsideAdvanceWindow: boolean;
+  insufficientNotice: boolean;
+  message?: string;
+}
+
+const timeStringToMinutes = (t: string): number => {
+  const [h, m] = t.split(":").map(Number);
+  return (h || 0) * 60 + (m || 0);
+};
+
+const minutesToTimeString = (mins: number): string => {
+  const h = Math.floor(mins / 60);
+  const m = mins % 60;
+  return `${h.toString().padStart(2, "0")}:${m.toString().padStart(2, "0")}`;
+};
+
 export const bookingApi = {
-  async checkConflict(instructorId: string, bookingDate: string, bookingTime: string): Promise<ApiResponse<{ hasConflict: boolean }>> {
+  /**
+   * Comprehensive conflict prevention check
+   */
+  async checkConflict(
+    instructorId: string,
+    bookingDate: string,
+    bookingTime: string,
+    duration = 1,
+    bufferMinutes = 15,
+    excludeBookingId?: string
+  ): Promise<ApiResponse<{ hasConflict: boolean; reason?: string }>> {
     try {
-      const { data, error } = await supabase
+      // 1. Direct slot conflict check via maybeSingle (exact match, fully backwards compatible)
+      const { data: directConflict, error: directErr } = await supabase
         .from("bookings")
         .select("id")
         .eq("instructor_id", instructorId)
@@ -206,37 +263,403 @@ export const bookingApi = {
         .not("status", "in", '("cancelled","declined")')
         .maybeSingle();
 
-      if (error) throw error;
-      return { data: { hasConflict: Boolean(data) }, error: null, success: true };
+      if (directErr) throw directErr;
+      if (directConflict && (!excludeBookingId || directConflict.id !== excludeBookingId)) {
+        return {
+          data: { hasConflict: true, reason: "Conflict: This instructor already has a booking for this date and time." },
+          error: null,
+          success: true,
+        };
+      }
+
+      // 2. Database RPC check if available
+      try {
+        if (supabase.rpc) {
+          const { data: rpcData, error: rpcErr } = await supabase.rpc("check_booking_slot_availability", {
+            p_instructor_id: instructorId,
+            p_booking_date: bookingDate,
+            p_start_time: bookingTime,
+            p_duration: duration,
+            p_buffer_minutes: bufferMinutes,
+            p_exclude_booking_id: excludeBookingId || null,
+          } as any);
+
+          if (!rpcErr && Array.isArray(rpcData) && rpcData.length > 0) {
+            const res = rpcData[0];
+            return {
+              data: { hasConflict: !res.is_available, reason: res.conflict_reason },
+              error: null,
+              success: true,
+            };
+          }
+        }
+      } catch {
+        // Fall back gracefully if RPC is not present
+      }
+
+      return { data: { hasConflict: false }, error: null, success: true };
     } catch (err) {
       return { data: null, error: normalizeApiError(err), success: false };
     }
   },
 
+  /**
+   * Real-time Slot Availability Engine
+   * Generates valid booking slots accounting for:
+   * - Instructor weekly schedule (day_of_week, start_time, end_time)
+   * - Break windows (break_start, break_end)
+   * - Travel buffers (buffer_minutes before & after)
+   * - Blocked dates (holidays, personal leave)
+   * - Holiday mode
+   * - Minimum notice window (e.g. 24h)
+   * - Maximum advance booking days (e.g. 60 days)
+   */
+  async getAvailableSlots(params: AvailableSlotsParams): Promise<ApiResponse<SlotAvailabilityResult>> {
+    try {
+      const { instructorId, date, durationHours, bufferMinutes = 15 } = params;
+      const targetDate = new Date(date + "T00:00:00");
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+
+      const daysDiff = Math.ceil((targetDate.getTime() - today.getTime()) / (1000 * 60 * 60 * 24));
+
+      // 1. Fetch Instructor Profile (holiday_mode, notice hours, advance days)
+      const { data: profile } = await supabase
+        .from("profiles")
+        .select("holiday_mode, min_booking_notice_hours, max_advance_booking_days")
+        .eq("user_id", instructorId)
+        .maybeSingle();
+
+      if (profile?.holiday_mode) {
+        return {
+          data: {
+            slots: [],
+            isBlockedDate: false,
+            isHolidayMode: true,
+            outsideAdvanceWindow: false,
+            insufficientNotice: false,
+            message: "Instructor is currently away on holiday.",
+          },
+          error: null,
+          success: true,
+        };
+      }
+
+      const maxAdvanceDays = profile?.max_advance_booking_days ?? 60;
+      if (daysDiff > maxAdvanceDays) {
+        return {
+          data: {
+            slots: [],
+            isBlockedDate: false,
+            isHolidayMode: false,
+            outsideAdvanceWindow: true,
+            insufficientNotice: false,
+            message: `Bookings can only be made up to ${maxAdvanceDays} days in advance.`,
+          },
+          error: null,
+          success: true,
+        };
+      }
+
+      // 2. Check Instructor Blocked Dates
+      const { data: blockedRanges } = await supabase
+        .from("instructor_blocked_dates")
+        .select("start_date, end_date")
+        .eq("instructor_id", instructorId)
+        .lte("start_date", date)
+        .gte("end_date", date);
+
+      if (blockedRanges && blockedRanges.length > 0) {
+        return {
+          data: {
+            slots: [],
+            isBlockedDate: true,
+            isHolidayMode: false,
+            outsideAdvanceWindow: false,
+            insufficientNotice: false,
+            message: "Instructor is unavailable on this date.",
+          },
+          error: null,
+          success: true,
+        };
+      }
+
+      // 3. Fetch Availability for Target Day of Week
+      const dayOfWeek = targetDate.getDay(); // 0 = Sunday, 1 = Monday...
+      const { data: availList } = await supabase
+        .from("instructor_availability")
+        .select("start_time, end_time, break_start, break_end, buffer_minutes, is_available")
+        .eq("instructor_id", instructorId)
+        .eq("day_of_week", dayOfWeek)
+        .eq("is_available", true);
+
+      if (!availList || availList.length === 0) {
+        return {
+          data: {
+            slots: [],
+            isBlockedDate: false,
+            isHolidayMode: false,
+            outsideAdvanceWindow: false,
+            insufficientNotice: false,
+            message: "Instructor has no working hours scheduled for this day.",
+          },
+          error: null,
+          success: true,
+        };
+      }
+
+      // 4. Fetch Existing Bookings on this date
+      const { data: existingBookings } = await supabase
+        .from("bookings")
+        .select("booking_time, duration, buffer_minutes")
+        .eq("instructor_id", instructorId)
+        .eq("booking_date", date)
+        .not("status", "in", '("cancelled","declined")');
+
+      // 5. Generate candidate 30-min slots across all availability windows for that day
+      const durationMins = Math.round(durationHours * 60);
+      const minNoticeHours = profile?.min_booking_notice_hours ?? 24;
+      const minNoticeTime = Date.now() + minNoticeHours * 60 * 60 * 1000;
+
+      const validSlots = new Set<string>();
+
+      for (const shift of availList) {
+        const shiftStart = timeStringToMinutes(shift.start_time.slice(0, 5));
+        const shiftEnd = timeStringToMinutes(shift.end_time.slice(0, 5));
+        const breakStart = shift.break_start ? timeStringToMinutes(shift.break_start.slice(0, 5)) : null;
+        const breakEnd = shift.break_end ? timeStringToMinutes(shift.break_end.slice(0, 5)) : null;
+        const shiftBuffer = shift.buffer_minutes ?? bufferMinutes;
+
+        for (let t = shiftStart; t + durationMins <= shiftEnd; t += 30) {
+          const slotEnd = t + durationMins;
+
+          // Check Break overlap
+          if (breakStart !== null && breakEnd !== null) {
+            if (t < breakEnd && slotEnd > breakStart) {
+              continue; // Overlaps break window
+            }
+          }
+
+          // Check Minimum Notice Window
+          const slotDateObj = new Date(`${date}T${minutesToTimeString(t)}:00`);
+          if (slotDateObj.getTime() < minNoticeTime) {
+            continue; // Too short notice
+          }
+
+          // Check Existing Bookings overlap with buffer
+          const conflictsWithBooking = (existingBookings || []).some((b: any) => {
+            const bStart = timeStringToMinutes(b.booking_time);
+            const bDuration = Number(b.duration || 1);
+            const bBuffer = Number(b.buffer_minutes ?? shiftBuffer);
+            const bEnd = bStart + Math.round(bDuration * 60);
+
+            return (bStart - bBuffer) < slotEnd && (bEnd + bBuffer) > t;
+          });
+
+          if (!conflictsWithBooking) {
+            validSlots.add(minutesToTimeString(t));
+          }
+        }
+      }
+
+      const sortedSlots = Array.from(validSlots).sort();
+      return {
+        data: {
+          slots: sortedSlots,
+          isBlockedDate: false,
+          isHolidayMode: false,
+          outsideAdvanceWindow: false,
+          insufficientNotice: false,
+        },
+        error: null,
+        success: true,
+      };
+    } catch (err) {
+      return { data: null, error: normalizeApiError(err), success: false };
+    }
+  },
+
+  /**
+   * Create a new booking with separate booking status ('pending') and payment status ('unpaid').
+   * Prevents double booking and enforces safety defaults.
+   */
   async createBooking(params: CreateBookingParams): Promise<ApiResponse<BookingRecord>> {
     try {
       // 1. Conflict Prevention Check
-      const { data: conflict } = await supabase
-        .from("bookings")
-        .select("id")
-        .eq("instructor_id", params.instructor_id)
-        .eq("booking_date", params.booking_date)
-        .eq("booking_time", params.booking_time)
-        .not("status", "in", '("cancelled","declined")')
-        .maybeSingle();
+      const conflictCheck = await this.checkConflict(
+        params.instructor_id,
+        params.booking_date,
+        params.booking_time,
+        params.duration,
+        params.buffer_minutes ?? 15
+      );
 
-      if (conflict) {
-        throw new Error("Conflict: This instructor already has a confirmed booking for this date and time.");
+      if (conflictCheck.data?.hasConflict) {
+        throw new Error(
+          conflictCheck.data.reason || "Conflict: This instructor already has a confirmed booking for this date and time."
+        );
       }
 
       const id = crypto.randomUUID();
+      const insertPayload = {
+        id,
+        student_id: params.student_id,
+        instructor_id: params.instructor_id,
+        student_name: params.student_name,
+        booking_date: params.booking_date,
+        booking_time: params.booking_time,
+        duration: params.duration,
+        price: params.price,
+        status: "pending",
+        payment_status: params.payment_status || "unpaid",
+        lesson_type: params.lesson_type || "standard",
+        buffer_minutes: params.buffer_minutes ?? 15,
+        pickup_location: params.pickup_location || null,
+        pickup_postcode: params.pickup_postcode || null,
+        pickup_notes: params.pickup_notes || null,
+        notes: params.notes || null,
+        school_id: params.school_id || null,
+      };
+
       const { data, error } = await supabase
         .from("bookings")
-        .insert({ id, ...params } as any)
+        .insert(insertPayload as any)
         .select()
         .single();
+
       if (error) throw error;
       return { data: data as BookingRecord, error: null, success: true };
+    } catch (err) {
+      return { data: null, error: normalizeApiError(err), success: false };
+    }
+  },
+
+  /**
+   * Reschedule an existing booking to a new date and time
+   */
+  async rescheduleBooking(params: {
+    bookingId: string;
+    newDate: string;
+    newTime: string;
+    reason: string;
+    rescheduledBy: string;
+  }): Promise<ApiResponse<{ newBookingId: string }>> {
+    try {
+      // 1. Try DB RPC
+      try {
+        const { data: rpcData, error: rpcErr } = await supabase.rpc("reschedule_lesson_booking", {
+          p_booking_id: params.bookingId,
+          p_new_date: params.newDate,
+          p_new_time: params.newTime,
+          p_reason: params.reason,
+          p_rescheduled_by: params.rescheduledBy,
+        } as any);
+
+        if (!rpcErr && rpcData) {
+          const parsed = typeof rpcData === "string" ? JSON.parse(rpcData) : rpcData;
+          if (parsed.success) {
+            return { data: { newBookingId: parsed.new_booking_id }, error: null, success: true };
+          } else {
+            throw new Error(parsed.error || "Failed to reschedule booking");
+          }
+        }
+      } catch (err) {
+        // Fall back if RPC not available
+      }
+
+      // 2. Fallback direct client reschedule
+      const { data: oldBooking, error: fetchErr } = await supabase
+        .from("bookings")
+        .select("*")
+        .eq("id", params.bookingId)
+        .single();
+
+      if (fetchErr || !oldBooking) throw new Error("Original booking not found");
+
+      // Check conflict on new slot
+      const conflict = await this.checkConflict(
+        oldBooking.instructor_id,
+        params.newDate,
+        params.newTime,
+        oldBooking.duration,
+        oldBooking.buffer_minutes ?? 15,
+        oldBooking.id
+      );
+
+      if (conflict.data?.hasConflict) {
+        throw new Error(conflict.data.reason || "The selected reschedule slot is not available");
+      }
+
+      const newBookingId = crypto.randomUUID();
+
+      // Cancel old booking
+      await supabase
+        .from("bookings")
+        .update({
+          status: "cancelled",
+          cancellation_reason: `Rescheduled to ${params.newDate} ${params.newTime}: ${params.reason}`,
+          cancelled_by: params.rescheduledBy,
+          cancelled_at: new Date().toISOString(),
+        })
+        .eq("id", params.bookingId);
+
+      // Create new booking
+      const { error: insertErr } = await supabase.from("bookings").insert({
+        id: newBookingId,
+        school_id: oldBooking.school_id,
+        student_id: oldBooking.student_id,
+        instructor_id: oldBooking.instructor_id,
+        student_name: oldBooking.student_name,
+        booking_date: params.newDate,
+        booking_time: params.newTime,
+        duration: oldBooking.duration,
+        price: oldBooking.price,
+        status: "confirmed",
+        payment_status: oldBooking.payment_status || "unpaid",
+        lesson_type: oldBooking.lesson_type || "standard",
+        buffer_minutes: oldBooking.buffer_minutes ?? 15,
+        pickup_location: oldBooking.pickup_location,
+        pickup_postcode: oldBooking.pickup_postcode,
+        pickup_notes: oldBooking.pickup_notes,
+        rescheduled_from_id: oldBooking.id,
+        rescheduled_at: new Date().toISOString(),
+        reschedule_reason: params.reason,
+        notes: oldBooking.notes,
+      } as any);
+
+      if (insertErr) throw insertErr;
+
+      return { data: { newBookingId }, error: null, success: true };
+    } catch (err) {
+      return { data: null, error: normalizeApiError(err), success: false };
+    }
+  },
+
+  /**
+   * Cancel booking with reason, audit tracking and optional refund request
+   */
+  async cancelBooking(params: {
+    bookingId: string;
+    cancelledBy: string;
+    reason: string;
+    refundAmount?: number;
+  }): Promise<ApiResponse<void>> {
+    try {
+      const updateData: any = {
+        status: "cancelled",
+        cancellation_reason: params.reason,
+        cancelled_by: params.cancelledBy,
+        cancelled_at: new Date().toISOString(),
+      };
+
+      if (params.refundAmount !== undefined && params.refundAmount > 0) {
+        updateData.refund_status = "requested";
+        updateData.refund_amount = params.refundAmount;
+      }
+
+      const { error } = await supabase.from("bookings").update(updateData).eq("id", params.bookingId);
+      if (error) throw error;
+      return { data: null, error: null, success: true };
     } catch (err) {
       return { data: null, error: normalizeApiError(err), success: false };
     }

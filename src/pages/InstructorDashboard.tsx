@@ -23,6 +23,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { format } from "date-fns";
+import RescheduleBookingDialog from "@/components/RescheduleBookingDialog";
 import InstructorAvailability from "@/components/InstructorAvailability";
 import DashboardShell from "@/components/dashboard/DashboardShell";
 import EarningsDashboard from "@/components/EarningsDashboard";
@@ -59,6 +60,10 @@ interface Booking {
   created_at: string;
   cancellation_reason?: string | null;
   pickup_location?: string | null;
+  pickup_postcode?: string | null;
+  payment_status?: string;
+  lesson_type?: string;
+  rescheduled_from_id?: string | null;
 }
 
 interface Message {
@@ -889,12 +894,37 @@ const InstructorDashboard = () => {
                               <div>
                                 <p className="font-medium text-sm">{b.student_name || "Student"}</p>
                                 <p className="text-xs text-muted-foreground mt-0.5">{format(new Date(b.booking_date), "EEEE")} at {b.booking_time} · {b.duration}h · £{b.price}</p>
+                                <div className="flex items-center gap-1.5 mt-1 flex-wrap">
+                                  <Badge variant="outline" className="text-[9px] uppercase font-mono bg-secondary">
+                                    {b.payment_status || "unpaid"}
+                                  </Badge>
+                                  {b.lesson_type && (
+                                    <Badge variant="outline" className="text-[9px] capitalize">
+                                      {b.lesson_type.replace(/_/g, " ")}
+                                    </Badge>
+                                  )}
+                                  {b.rescheduled_from_id && (
+                                    <Badge variant="secondary" className="text-[9px] bg-blue-500/10 text-blue-600 border-blue-500/20">
+                                      Rescheduled
+                                    </Badge>
+                                  )}
+                                </div>
                                 {b.notes && <p className="text-xs text-muted-foreground mt-1 italic">"{b.notes}"</p>}
                                 {b.pickup_location && <p className="text-xs text-muted-foreground mt-0.5 flex items-center gap-1"><MapPin className="h-3 w-3" /> {b.pickup_location}</p>}
                               </div>
                             </div>
-                            <div className="flex gap-2">
+                            <div className="flex gap-2 items-center flex-wrap">
                               <Button size="sm" className="h-8 text-xs rounded-lg" onClick={() => handleBookingAction(b.id, "confirmed")}><CheckCircle className="h-3 w-3 mr-1" /> Confirm</Button>
+                              <RescheduleBookingDialog
+                                bookingId={b.id}
+                                instructorId={user!.id}
+                                currentDate={b.booking_date}
+                                currentTime={b.booking_time}
+                                duration={Number(b.duration)}
+                                onRescheduled={fetchBookings}
+                              >
+                                <Button size="sm" variant="outline" className="h-8 text-xs rounded-lg">Reschedule</Button>
+                              </RescheduleBookingDialog>
                               <Button size="sm" variant="outline" className="h-8 text-xs rounded-lg text-destructive hover:text-destructive" onClick={() => handleBookingAction(b.id, "declined")}><XCircle className="h-3 w-3 mr-1" /> Decline</Button>
                             </div>
                           </div>
@@ -923,10 +953,35 @@ const InstructorDashboard = () => {
                               <div>
                                 <p className="font-medium text-sm">{b.student_name || "Student"}</p>
                                 <p className="text-xs text-muted-foreground">{format(new Date(b.booking_date), "EEEE")} at {b.booking_time} · {b.duration}h · £{b.price}</p>
+                                <div className="flex items-center gap-1.5 mt-1 flex-wrap">
+                                  <Badge variant="outline" className="text-[9px] uppercase font-mono bg-secondary">
+                                    {b.payment_status || "unpaid"}
+                                  </Badge>
+                                  {b.lesson_type && (
+                                    <Badge variant="outline" className="text-[9px] capitalize">
+                                      {b.lesson_type.replace(/_/g, " ")}
+                                    </Badge>
+                                  )}
+                                  {b.rescheduled_from_id && (
+                                    <Badge variant="secondary" className="text-[9px] bg-blue-500/10 text-blue-600 border-blue-500/20">
+                                      Rescheduled
+                                    </Badge>
+                                  )}
+                                </div>
                               </div>
                             </div>
-                            <div className="flex gap-2">
+                            <div className="flex gap-2 items-center flex-wrap">
                               <Button size="sm" variant="outline" className="h-8 text-xs rounded-lg" onClick={() => handleBookingAction(b.id, "completed")}><CheckCircle className="h-3 w-3 mr-1" /> Complete</Button>
+                              <RescheduleBookingDialog
+                                bookingId={b.id}
+                                instructorId={user!.id}
+                                currentDate={b.booking_date}
+                                currentTime={b.booking_time}
+                                duration={Number(b.duration)}
+                                onRescheduled={fetchBookings}
+                              >
+                                <Button size="sm" variant="outline" className="h-8 text-xs rounded-lg">Reschedule</Button>
+                              </RescheduleBookingDialog>
                               <Button size="sm" variant="ghost" className="h-8 text-xs text-destructive" onClick={() => { setCancelBookingId(b.id); setCancelDialogOpen(true); }}><XCircle className="h-3 w-3 mr-1" /> Cancel</Button>
                             </div>
                           </div>

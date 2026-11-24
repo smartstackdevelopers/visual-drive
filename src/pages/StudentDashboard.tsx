@@ -30,6 +30,7 @@ import ChatInterface from "@/components/ChatInterface";
 import TestSlotAlerts from "@/components/TestSlotAlerts";
 import CancellationBoard from "@/components/CancellationBoard";
 import TestSwapBoard from "@/components/TestSwapBoard";
+import RescheduleBookingDialog from "@/components/RescheduleBookingDialog";
 import DashboardShell from "@/components/dashboard/DashboardShell";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -57,6 +58,11 @@ interface Booking {
   student_name?: string | null;
   instructor_name?: string;
   cancellation_reason?: string | null;
+  payment_status?: string;
+  lesson_type?: string;
+  rescheduled_from_id?: string | null;
+  pickup_location?: string | null;
+  pickup_postcode?: string | null;
 }
 
 interface Conversation {
@@ -763,9 +769,37 @@ const StudentDashboard = () => {
                                 <p className="text-xs text-muted-foreground mt-0.5">
                                   {format(new Date(b.booking_date), "EEEE")} at {b.booking_time} · {b.duration}h · £{b.price}
                                 </p>
+                                <div className="flex items-center gap-1.5 mt-1 flex-wrap">
+                                  <Badge variant="outline" className={cn("text-[9px] uppercase font-mono", b.payment_status === "paid" ? "bg-emerald-500/10 text-emerald-600 border-emerald-500/20" : "bg-secondary text-muted-foreground")}>
+                                    {b.payment_status || "unpaid"}
+                                  </Badge>
+                                  {b.lesson_type && (
+                                    <Badge variant="outline" className="text-[9px] capitalize">
+                                      {b.lesson_type.replace(/_/g, " ")}
+                                    </Badge>
+                                  )}
+                                  {b.rescheduled_from_id && (
+                                    <Badge variant="secondary" className="text-[9px] bg-blue-500/10 text-blue-600 border-blue-500/20">
+                                      Rescheduled
+                                    </Badge>
+                                  )}
+                                </div>
                               </div>
                             </div>
                             <div className="flex items-center gap-2 flex-wrap">
+                              <RescheduleBookingDialog
+                                bookingId={b.id}
+                                instructorId={b.instructor_id}
+                                instructorName={b.instructor_name || "Instructor"}
+                                currentDate={b.booking_date}
+                                currentTime={b.booking_time}
+                                duration={Number(b.duration)}
+                                onRescheduled={fetchBookings}
+                              >
+                                <Button size="sm" variant="outline" className="h-8 text-xs rounded-xl">
+                                  <RotateCw className="h-3 w-3 mr-1" /> Reschedule
+                                </Button>
+                              </RescheduleBookingDialog>
                               <BookAgainDialog instructorName={b.instructor_name || "Instructor"} instructorUserId={b.instructor_id} studentName={profile?.full_name || "Student"} price={Number(b.price) / Number(b.duration)} onBooked={fetchBookings}>
                                 <Button size="sm" variant="outline" className="h-8 text-xs rounded-xl"><RotateCw className="h-3 w-3 mr-1" /> Book Again</Button>
                               </BookAgainDialog>
