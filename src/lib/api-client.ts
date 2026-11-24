@@ -195,8 +195,40 @@ export interface BookingRecord extends CreateBookingParams {
 }
 
 export const bookingApi = {
+  async checkConflict(instructorId: string, bookingDate: string, bookingTime: string): Promise<ApiResponse<{ hasConflict: boolean }>> {
+    try {
+      const { data, error } = await supabase
+        .from("bookings")
+        .select("id")
+        .eq("instructor_id", instructorId)
+        .eq("booking_date", bookingDate)
+        .eq("booking_time", bookingTime)
+        .not("status", "in", '("cancelled","declined")')
+        .maybeSingle();
+
+      if (error) throw error;
+      return { data: { hasConflict: Boolean(data) }, error: null, success: true };
+    } catch (err) {
+      return { data: null, error: normalizeApiError(err), success: false };
+    }
+  },
+
   async createBooking(params: CreateBookingParams): Promise<ApiResponse<BookingRecord>> {
     try {
+      // 1. Conflict Prevention Check
+      const { data: conflict } = await supabase
+        .from("bookings")
+        .select("id")
+        .eq("instructor_id", params.instructor_id)
+        .eq("booking_date", params.booking_date)
+        .eq("booking_time", params.booking_time)
+        .not("status", "in", '("cancelled","declined")')
+        .maybeSingle();
+
+      if (conflict) {
+        throw new Error("Conflict: This instructor already has a confirmed booking for this date and time.");
+      }
+
       const id = crypto.randomUUID();
       const { data, error } = await supabase
         .from("bookings")
@@ -581,7 +613,424 @@ export const adminApi = {
 };
 
 /**
- * Consolidated API Client export
+ * 12. Lesson & Post-Lesson Summaries APIs
+ */
+export interface LessonNote {
+  id: string;
+  booking_id: string;
+  instructor_id: string;
+  student_id: string;
+  content: string;
+  skills_covered: string[];
+  homework?: string | null;
+  created_at: string;
+}
+
+export const lessonApi = {
+  async getLessonNotes(studentId: string, limit = 50): Promise<ApiResponse<LessonNote[]>> {
+    try {
+      const { data, error } = await supabase
+        .from("lesson_notes")
+        .select("*")
+        .eq("student_id", studentId)
+        .order("created_at", { ascending: false })
+        .limit(limit);
+      if (error) throw error;
+      return { data: (data || []) as LessonNote[], error: null, success: true };
+    } catch (err) {
+      return { data: null, error: normalizeApiError(err), success: false };
+    }
+  },
+
+  async createLessonNote(params: {
+    booking_id: string;
+    instructor_id: string;
+    student_id: string;
+    content: string;
+    skills_covered?: string[];
+    homework?: string;
+  }): Promise<ApiResponse<LessonNote>> {
+    try {
+      const { data, error } = await supabase
+        .from("lesson_notes")
+        .insert({
+          booking_id: params.booking_id,
+          instructor_id: params.instructor_id,
+          student_id: params.student_id,
+          content: params.content,
+          skills_covered: params.skills_covered || [],
+          homework: params.homework || null,
+        } as any)
+        .select()
+        .single();
+      if (error) throw error;
+      return { data: data as LessonNote, error: null, success: true };
+    } catch (err) {
+      return { data: null, error: normalizeApiError(err), success: false };
+    }
+  },
+};
+
+/**
+ * 13. Payments & Payouts Ledger APIs
+ */
+export interface PaymentRecord {
+  id: string;
+  booking_id?: string | null;
+  user_id: string;
+  amount: number;
+  currency: string;
+  status: "pending" | "succeeded" | "failed" | "refunded";
+  stripe_payment_intent_id?: string | null;
+  school_id?: string | null;
+  created_at: string;
+}
+
+export interface PayoutRecord {
+  id: string;
+  instructor_id: string;
+  amount: number;
+  currency: string;
+  status: string;
+  stripe_transfer_id?: string | null;
+  created_at: string;
+}
+
+export const paymentApi = {
+  async getPayments(userId: string, role?: "student" | "instructor"): Promise<ApiResponse<PaymentRecord[]>> {
+    try {
+      let query = supabase.from("payments").select("*");
+      if (role === "student") {
+        query = query.eq("user_id", userId);
+      }
+      const { data, error } = await query.order("created_at", { ascending: false });
+      if (error) throw error;
+      return { data: (data || []) as PaymentRecord[], error: null, success: true };
+    } catch (err) {
+      return { data: null, error: normalizeApiError(err), success: false };
+    }
+  },
+
+  async getPayouts(instructorId: string): Promise<ApiResponse<PayoutRecord[]>> {
+    try {
+      const { data, error } = await supabase
+        .from("instructor_payouts")
+        .select("*")
+        .eq("instructor_id", instructorId)
+        .order("created_at", { ascending: false });
+      if (error) throw error;
+      return { data: (data || []) as PayoutRecord[], error: null, success: true };
+    } catch (err) {
+      return { data: null, error: normalizeApiError(err), success: false };
+    }
+  },
+
+  async recordPayment(params: {
+    booking_id?: string;
+    user_id: string;
+    amount: number;
+    currency?: string;
+    status?: "pending" | "succeeded" | "failed" | "refunded";
+    stripe_payment_intent_id?: string;
+    school_id?: string;
+  }): Promise<ApiResponse<PaymentRecord>> {
+    try {
+      const { data, error } = await supabase
+        .from("payments")
+        .insert({
+          booking_id: params.booking_id || null,
+          user_id: params.user_id,
+          amount: params.amount,
+          currency: params.currency || "gbp",
+          status: params.status || "succeeded",
+          stripe_payment_intent_id: params.stripe_payment_intent_id || null,
+          school_id: params.school_id || null,
+        } as any)
+        .select()
+        .single();
+      if (error) throw error;
+      return { data: data as PaymentRecord, error: null, success: true };
+    } catch (err) {
+      return { data: null, error: normalizeApiError(err), success: false };
+    }
+  },
+};
+
+/**
+ * 14. In-App Notifications APIs
+ */
+export interface NotificationItem {
+  id: string;
+  user_id: string;
+  type: string;
+  title: string;
+  message: string;
+  read: boolean;
+  link?: string | null;
+  created_at: string;
+}
+
+export const notificationApi = {
+  async getNotifications(userId: string, limit = 50): Promise<ApiResponse<NotificationItem[]>> {
+    try {
+      const { data, error } = await supabase
+        .from("notifications")
+        .select("*")
+        .eq("user_id", userId)
+        .order("created_at", { ascending: false })
+        .limit(limit);
+      if (error) throw error;
+      return { data: (data || []) as NotificationItem[], error: null, success: true };
+    } catch (err) {
+      return { data: null, error: normalizeApiError(err), success: false };
+    }
+  },
+
+  async markAsRead(notificationId: string): Promise<ApiResponse<void>> {
+    try {
+      const { error } = await supabase
+        .from("notifications")
+        .update({ read: true })
+        .eq("id", notificationId);
+      if (error) throw error;
+      return { data: null, error: null, success: true };
+    } catch (err) {
+      return { data: null, error: normalizeApiError(err), success: false };
+    }
+  },
+
+  async markAllAsRead(userId: string): Promise<ApiResponse<void>> {
+    try {
+      const { error } = await supabase
+        .from("notifications")
+        .update({ read: true })
+        .eq("user_id", userId)
+        .eq("read", false);
+      if (error) throw error;
+      return { data: null, error: null, success: true };
+    } catch (err) {
+      return { data: null, error: normalizeApiError(err), success: false };
+    }
+  },
+};
+
+/**
+ * 15. Instructor Document Management APIs
+ */
+export interface InstructorDocument {
+  id: string;
+  instructor_id: string;
+  document_type: string;
+  file_name: string;
+  file_url: string;
+  status: "pending" | "verified" | "rejected";
+  admin_notes?: string | null;
+  created_at: string;
+}
+
+export const documentApi = {
+  async getDocuments(instructorId: string): Promise<ApiResponse<InstructorDocument[]>> {
+    try {
+      const { data, error } = await supabase
+        .from("instructor_documents")
+        .select("*")
+        .eq("instructor_id", instructorId)
+        .order("created_at", { ascending: false });
+      if (error) throw error;
+      return { data: (data || []) as InstructorDocument[], error: null, success: true };
+    } catch (err) {
+      return { data: null, error: normalizeApiError(err), success: false };
+    }
+  },
+
+  async uploadDocument(
+    instructorId: string,
+    documentType: string,
+    file: File
+  ): Promise<ApiResponse<InstructorDocument>> {
+    try {
+      const fileExt = file.name.split(".").pop();
+      const filePath = `${instructorId}/${documentType}_${Date.now()}.${fileExt}`;
+
+      const { error: uploadErr } = await supabase.storage
+        .from("instructor-documents")
+        .upload(filePath, file, { upsert: true });
+      if (uploadErr) throw uploadErr;
+
+      const { data: { publicUrl } } = supabase.storage
+        .from("instructor-documents")
+        .getPublicUrl(filePath);
+
+      const { data, error } = await supabase
+        .from("instructor_documents")
+        .insert({
+          instructor_id: instructorId,
+          document_type: documentType,
+          file_name: file.name,
+          file_url: publicUrl,
+          status: "pending",
+        } as any)
+        .select()
+        .single();
+
+      if (error) throw error;
+      return { data: data as InstructorDocument, error: null, success: true };
+    } catch (err) {
+      return { data: null, error: normalizeApiError(err), success: false };
+    }
+  },
+
+  async deleteDocument(documentId: string): Promise<ApiResponse<void>> {
+    try {
+      const { error } = await supabase
+        .from("instructor_documents")
+        .delete()
+        .eq("id", documentId);
+      if (error) throw error;
+      return { data: null, error: null, success: true };
+    } catch (err) {
+      return { data: null, error: normalizeApiError(err), success: false };
+    }
+  },
+};
+
+/**
+ * 16. Learner Progress & Skills APIs
+ */
+export interface SkillProgressRecord {
+  id: string;
+  student_id: string;
+  instructor_id: string;
+  skill_name: string;
+  rating: number;
+  notes?: string | null;
+  updated_at: string;
+}
+
+export const progressApi = {
+  async getSkillProgress(studentId: string): Promise<ApiResponse<SkillProgressRecord[]>> {
+    try {
+      const { data, error } = await supabase
+        .from("skill_progress")
+        .select("*")
+        .eq("student_id", studentId)
+        .order("skill_name", { ascending: true });
+      if (error) throw error;
+      return { data: (data || []) as SkillProgressRecord[], error: null, success: true };
+    } catch (err) {
+      return { data: null, error: normalizeApiError(err), success: false };
+    }
+  },
+
+  async updateSkillProgress(params: {
+    student_id: string;
+    instructor_id: string;
+    skill_name: string;
+    rating: number;
+    notes?: string;
+  }): Promise<ApiResponse<void>> {
+    try {
+      const { error } = await supabase.from("skill_progress").upsert(
+        {
+          student_id: params.student_id,
+          instructor_id: params.instructor_id,
+          skill_name: params.skill_name,
+          rating: params.rating,
+          notes: params.notes || null,
+          updated_at: new Date().toISOString(),
+        },
+        { onConflict: "student_id,instructor_id,skill_name" }
+      );
+      if (error) throw error;
+      return { data: null, error: null, success: true };
+    } catch (err) {
+      return { data: null, error: normalizeApiError(err), success: false };
+    }
+  },
+
+  async getTheoryProgress(userId: string): Promise<ApiResponse<any[]>> {
+    try {
+      const { data, error } = await supabase
+        .from("theory_progress")
+        .select("*")
+        .eq("user_id", userId);
+      if (error) throw error;
+      return { data: data || [], error: null, success: true };
+    } catch (err) {
+      return { data: null, error: normalizeApiError(err), success: false };
+    }
+  },
+};
+
+/**
+ * 17. In-App Support & Messaging APIs
+ */
+export interface SupportMessage {
+  id: string;
+  sender_id: string;
+  receiver_id: string;
+  content: string;
+  read: boolean;
+  created_at: string;
+}
+
+export const supportApi = {
+  async getMessages(userId: string, contactId?: string): Promise<ApiResponse<SupportMessage[]>> {
+    try {
+      let query = supabase
+        .from("messages")
+        .select("*")
+        .or(`sender_id.eq.${userId},receiver_id.eq.${userId}`)
+        .order("created_at", { ascending: true });
+
+      if (contactId) {
+        query = query.or(
+          `and(sender_id.eq.${userId},receiver_id.eq.${contactId}),and(sender_id.eq.${contactId},receiver_id.eq.${userId})`
+        );
+      }
+
+      const { data, error } = await query;
+      if (error) throw error;
+      return { data: (data || []) as SupportMessage[], error: null, success: true };
+    } catch (err) {
+      return { data: null, error: normalizeApiError(err), success: false };
+    }
+  },
+
+  async sendMessage(senderId: string, receiverId: string, content: string): Promise<ApiResponse<SupportMessage>> {
+    try {
+      const { data, error } = await supabase
+        .from("messages")
+        .insert({
+          sender_id: senderId,
+          receiver_id: receiverId,
+          content: content.trim(),
+        } as any)
+        .select()
+        .single();
+      if (error) throw error;
+      return { data: data as SupportMessage, error: null, success: true };
+    } catch (err) {
+      return { data: null, error: normalizeApiError(err), success: false };
+    }
+  },
+
+  async markAsRead(messageId: string): Promise<ApiResponse<void>> {
+    try {
+      const { error } = await supabase
+        .from("messages")
+        .update({ read: true })
+        .eq("id", messageId);
+      if (error) throw error;
+      return { data: null, error: null, success: true };
+    } catch (err) {
+      return { data: null, error: normalizeApiError(err), success: false };
+    }
+  },
+};
+
+/**
+ * Consolidated API Client export covering all 13 core domain service areas
  */
 export const apiClient = {
   auth: authApi,
@@ -590,6 +1039,12 @@ export const apiClient = {
   instructor: instructorApi,
   parent: parentApi,
   school: schoolApi,
+  lesson: lessonApi,
+  payment: paymentApi,
+  notification: notificationApi,
+  document: documentApi,
+  progress: progressApi,
+  support: supportApi,
   ai: aiApi,
   stripe: stripeApi,
   stripeConnect: stripeConnectApi,
