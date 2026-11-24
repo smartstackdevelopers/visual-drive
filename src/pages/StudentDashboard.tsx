@@ -610,10 +610,36 @@ const StudentDashboard = () => {
                 </motion.div>
               </div>
 
-              {/* Theory widgets */}
-              <div className="grid md:grid-cols-2 gap-4 sm:gap-6">
+              {/* Theory & AI Learning Widgets */}
+              <div className="grid md:grid-cols-3 gap-4 sm:gap-6">
                 <TestCountdown />
                 <TheoryProgressWidget />
+                <Card className="border-border/60 bg-gradient-to-br from-primary/10 via-card to-card p-5 sm:p-6 rounded-2xl flex flex-col justify-between shadow-sm">
+                  <div>
+                    <div className="flex items-center justify-between mb-3">
+                      <div className="h-10 w-10 rounded-xl bg-primary/10 flex items-center justify-center text-primary">
+                        <Sparkles className="h-5 w-5" />
+                      </div>
+                      <Badge variant="brand" className="text-[10px]">Official DVSA Guide</Badge>
+                    </div>
+                    <h3 className="font-display text-base font-bold text-foreground">AI Highway Code Tutor</h3>
+                    <p className="text-xs text-muted-foreground mt-1.5 leading-relaxed">
+                      Instant answers to stopping distances, road signs, junction priority, and mock theory questions.
+                    </p>
+                  </div>
+                  <Button
+                    size="sm"
+                    variant="premium"
+                    className="mt-4 rounded-xl text-xs w-full"
+                    onClick={() => {
+                      const trigger = document.getElementById("vd-ai-tutor-trigger");
+                      if (trigger) trigger.click();
+                      else setSection("theory");
+                    }}
+                  >
+                    <Sparkles className="h-3.5 w-3.5 mr-1.5" /> Ask AI Highway Code Tutor
+                  </Button>
+                </Card>
               </div>
             </div>
           )}

@@ -26,6 +26,7 @@ import { format, subDays, isAfter } from "date-fns";
 import NotificationsBell from "@/components/NotificationsBell";
 import DarkModeToggle from "@/components/DarkModeToggle";
 import DashboardShell from "@/components/dashboard/DashboardShell";
+import { LoadingState } from "@/components/ui/StatusState";
 
 interface School {
   id: string;
@@ -557,9 +558,7 @@ const SchoolDashboard = () => {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-background flex items-center justify-center">
-        <div className="h-8 w-8 animate-spin rounded-full border-4 border-primary/30 border-t-primary" />
-      </div>
+      <LoadingState message="Loading driving school fleet & schedule..." minHeight="min-h-screen" />
     );
   }
 

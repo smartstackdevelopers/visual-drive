@@ -839,6 +839,29 @@ const InstructorDashboard = () => {
                 </motion.div>
               )}
 
+              {/* AI Voice-to-Notes Assistant Tile */}
+              <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.35 }}>
+                <div className="rounded-2xl border border-primary/20 bg-gradient-to-br from-primary/10 via-card to-card p-5 sm:p-6 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                  <div className="flex items-start gap-3.5">
+                    <div className="h-12 w-12 rounded-2xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
+                      <Sparkles className="h-6 w-6" />
+                    </div>
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <h3 className="font-display text-base font-bold text-foreground">AI Voice-to-Notes Assistant</h3>
+                        <Badge variant="success" className="text-[10px]">Speech-to-Summary</Badge>
+                      </div>
+                      <p className="text-xs text-muted-foreground mt-1 max-w-xl leading-relaxed">
+                        Dictate your post-lesson debrief. Our UK AI engine automatically extracts driving strengths, faults to correct, Highway Code homework, and a parent update SMS.
+                      </p>
+                    </div>
+                  </div>
+                  <Button size="sm" variant="premium" className="rounded-xl shrink-0 text-xs" onClick={() => setSection("notes")}>
+                    <Sparkles className="h-3.5 w-3.5 mr-1.5" /> Record Voice Debrief
+                  </Button>
+                </div>
+              </motion.div>
+
               {/* Referral Widget */}
               <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.4 }}>
                 <ReferralWidget />

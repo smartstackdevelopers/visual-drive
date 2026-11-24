@@ -948,31 +948,32 @@ const AdminPanel = () => {
               {/* Welcome banner */}
               <motion.div
                 initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }}
-                className="rounded-2xl bg-gradient-to-r from-primary/15 via-primary/5 to-transparent border border-primary/10 p-6 sm:p-8"
+                className="rounded-2xl bg-gradient-to-r from-primary/15 via-primary/5 to-transparent border border-primary/15 p-6 sm:p-8"
               >
                 <div className="flex items-start justify-between gap-4 flex-wrap">
                   <div>
                     <div className="flex items-center gap-3 mb-2">
                       <Sparkles className="h-5 w-5 text-primary" />
-                      <h2 className="font-display text-xl sm:text-2xl font-bold">Welcome back, Admin</h2>
+                      <h2 className="font-display text-xl sm:text-2xl font-bold">VisualDrive 2.0 Super Admin Center</h2>
+                      <Badge variant="outline" className="border-primary/30 text-primary bg-primary/10 text-xs">Enterprise Multi-Tenant</Badge>
                     </div>
-                    <p className="text-sm text-muted-foreground max-w-lg">
-                      Here's an overview of your platform. Manage users, track revenue, and keep everything running smoothly.
+                    <p className="text-sm text-muted-foreground max-w-xl">
+                      Real-time platform overview: Manage driving schools, verified ADI instructors, learner progress, revenue, and UK AI Highway Code configuration.
                     </p>
                   </div>
                   <LaunchPlatformButton onLaunched={() => { loadUsers(); }} />
                 </div>
               </motion.div>
 
-              {/* Stats grid */}
-              {analytics && (
-                <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-                  <StatCard icon={Users} label="Total Users" value={analytics.totalUsers} color="bg-gradient-to-br from-primary to-primary/70" delay={0} />
-                  <StatCard icon={DollarSign} label="Revenue" value={formatCurrency(analytics.totalRevenue)} color="bg-gradient-to-br from-emerald-500 to-emerald-600" delay={0.1} />
-                  <StatCard icon={UserCheck} label="Active Subs" value={analytics.activeSubscriptions} color="bg-gradient-to-br from-blue-500 to-blue-600" delay={0.2} />
-                  <StatCard icon={AlertTriangle} label="Failed" value={analytics.failedPayments} color="bg-gradient-to-br from-destructive to-destructive/80" delay={0.3} />
-                </div>
-              )}
+              {/* Super Admin High-Density KPI Grid */}
+              <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3 sm:gap-4">
+                <StatCard icon={Users} label="Total Users" value={analytics?.totalUsers ?? users.length} color="bg-gradient-to-br from-primary to-primary/70" delay={0} />
+                <StatCard icon={Building2} label="Schools / Tenants" value={adminSchools.length} color="bg-gradient-to-br from-blue-600 to-indigo-600" delay={0.05} />
+                <StatCard icon={ShieldCheck} label="Instructors" value={instructors.length} color="bg-gradient-to-br from-emerald-600 to-teal-600" delay={0.1} />
+                <StatCard icon={UserCheck} label="Learners" value={students.length} color="bg-gradient-to-br from-violet-600 to-purple-600" delay={0.15} />
+                <StatCard icon={DollarSign} label="Total Revenue" value={formatCurrency(analytics?.totalRevenue || 0)} color="bg-gradient-to-br from-emerald-500 to-emerald-700" delay={0.2} />
+                <StatCard icon={Sparkles} label="AI Highway Code" value={settingsForm.ai_tutor_enabled ? "Active" : "Disabled"} color="bg-gradient-to-br from-amber-500 to-amber-600" delay={0.25} />
+              </div>
 
               {/* Quick lists */}
               <div className="grid md:grid-cols-2 gap-4 sm:gap-6">
@@ -2236,9 +2237,13 @@ const AdminPanel = () => {
           <Select value={selectedRole} onValueChange={setSelectedRole}>
             <SelectTrigger><SelectValue placeholder="Select role" /></SelectTrigger>
             <SelectContent>
-              <SelectItem value="student">Student</SelectItem>
-              <SelectItem value="instructor">Instructor</SelectItem>
-              <SelectItem value="admin">Admin</SelectItem>
+              <SelectItem value="student">Student / Learner</SelectItem>
+              <SelectItem value="instructor">Instructor (ADI)</SelectItem>
+              <SelectItem value="school_owner">Driving School Owner</SelectItem>
+              <SelectItem value="parent">Parent / Guardian</SelectItem>
+              <SelectItem value="support">Support Agent</SelectItem>
+              <SelectItem value="admin">Platform Admin</SelectItem>
+              <SelectItem value="super_admin">Super Administrator</SelectItem>
             </SelectContent>
           </Select>
           <DialogFooter>
