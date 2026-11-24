@@ -319,10 +319,81 @@ serve(async (req) => {
       }
 
       case "refund-charge": {
-        const { chargeId } = params;
-        const refund = await stripe.refunds.create({ charge: chargeId });
-        await logActivity("refund-charge", "payment", chargeId, { refundId: refund.id });
-        result = { success: true, refundId: refund.id, status: refund.status };
+        const { chargeId, paymentIntentId, paymentId, amount, reason } = params;
+        let pIntent = paymentIntentId;
+        let cId = chargeId;
+        let dbPayment: any = null;
+
+        // If paymentId from database provided, resolve payment_intent_id
+        if (paymentId) {
+          const { data: pmt } = await supabase
+            .from("payments")
+            .select("*")
+            .eq("id", paymentId)
+            .maybeSingle();
+          if (pmt) {
+            dbPayment = pmt;
+            pIntent = pmt.stripe_payment_intent_id || pIntent;
+            cId = pmt.stripe_charge_id || cId;
+          }
+        }
+
+        const refundParams: any = {};
+        if (pIntent) {
+          refundParams.payment_intent = pIntent;
+        } else if (cId) {
+          refundParams.charge = cId;
+        } else {
+          throw new Error("Either paymentIntentId, chargeId, or valid paymentId is required to process refund");
+        }
+
+        if (amount && Number(amount) > 0) {
+          refundParams.amount = Math.round(Number(amount) * 100); // Amount in pence
+        }
+        if (reason) {
+          refundParams.reason = reason === "fraudulent" ? "fraudulent" : "requested_by_customer";
+        }
+
+        const refund = await stripe!.refunds.create(refundParams);
+        const refundGbp = (refund.amount || 0) / 100;
+
+        // Sync with database payments table
+        const paymentFilter = pIntent
+          ? { stripe_payment_intent_id: pIntent }
+          : cId
+          ? { stripe_charge_id: cId }
+          : { id: paymentId };
+
+        await supabase
+          .from("payments")
+          .update({
+            status: "refunded",
+            refund_amount: refundGbp,
+            refund_reason: reason || "Admin refund",
+            refunded_at: new Date().toISOString(),
+          })
+          .match(paymentFilter);
+
+        // If booking associated, sync booking refund status
+        if (dbPayment?.booking_id) {
+          await supabase
+            .from("bookings")
+            .update({
+              payment_status: "refunded",
+              refund_status: "processed",
+              refund_amount: refundGbp,
+              updated_at: new Date().toISOString(),
+            })
+            .eq("id", dbPayment.booking_id);
+        }
+
+        await logActivity("refund-charge", "payment", pIntent || cId || paymentId, {
+          refundId: refund.id,
+          amount: refundGbp,
+          reason,
+        });
+
+        result = { success: true, refundId: refund.id, status: refund.status, amount: refundGbp };
         break;
       }
 

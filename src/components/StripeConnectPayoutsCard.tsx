@@ -10,6 +10,7 @@ export const StripeConnectPayoutsCard = () => {
   const { toast } = useToast();
   const [loading, setLoading] = useState(true);
   const [actionLoading, setActionLoading] = useState(false);
+  const [balance, setBalance] = useState<{ available: number; pending: number } | null>(null);
   const [status, setStatus] = useState<{
     connected: boolean;
     payoutsEnabled: boolean;
@@ -27,11 +28,22 @@ export const StripeConnectPayoutsCard = () => {
         body: { action: "check-status" },
       });
       if (error) throw error;
+      const isEnabled = data?.payoutsEnabled ?? false;
       setStatus({
         connected: data?.connected ?? false,
-        payoutsEnabled: data?.payoutsEnabled ?? false,
+        payoutsEnabled: isEnabled,
         detailsSubmitted: data?.detailsSubmitted ?? false,
       });
+
+      if (isEnabled) {
+        // Fetch balance
+        const { data: balData } = await supabase.functions.invoke("stripe-connect", {
+          body: { action: "get-balance" },
+        });
+        if (balData && typeof balData.available === "number") {
+          setBalance({ available: balData.available, pending: balData.pending });
+        }
+      }
     } catch (err: any) {
       console.warn("Stripe Connect status check failed:", err.message);
     } finally {
@@ -115,26 +127,55 @@ export const StripeConnectPayoutsCard = () => {
             <RefreshCw className="h-4 w-4 animate-spin text-primary" /> Checking Stripe Connect account status...
           </div>
         ) : status.payoutsEnabled ? (
-          <div className="space-y-3">
+          <div className="space-y-4">
             <div className="flex items-center gap-2.5 p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-900 dark:text-emerald-200 text-xs">
               <CheckCircle2 className="h-4 w-4 text-emerald-500 flex-shrink-0" />
               <div>
-                <span className="font-bold">Your UK bank account is connected.</span>
+                <span className="font-bold">Your UK bank account is connected & active.</span>
                 <p className="text-[11px] text-muted-foreground mt-0.5">
-                  Lesson fees paid by students are deposited automatically to your account.
+                  Lesson fees paid by students are deposited automatically into your account via Stripe Connect.
                 </p>
               </div>
             </div>
 
-            <Button
-              onClick={handleOpenDashboard}
-              disabled={actionLoading}
-              variant="outline"
-              size="sm"
-              className="text-xs rounded-xl"
-            >
-              <ExternalLink className="h-3.5 w-3.5 mr-1.5" /> Open Stripe Express Dashboard
-            </Button>
+            {/* Live Balance Grid */}
+            <div className="grid grid-cols-2 gap-3">
+              <div className="p-3.5 rounded-xl border border-border/50 bg-secondary/30">
+                <span className="text-[11px] text-muted-foreground uppercase font-medium">Available Balance</span>
+                <p className="text-xl font-bold font-mono text-foreground mt-1">
+                  £{(balance?.available ?? 0).toFixed(2)}
+                </p>
+                <span className="text-[10px] text-emerald-600 font-medium">Ready for payout</span>
+              </div>
+              <div className="p-3.5 rounded-xl border border-border/50 bg-secondary/30">
+                <span className="text-[11px] text-muted-foreground uppercase font-medium">Pending Processing</span>
+                <p className="text-xl font-bold font-mono text-muted-foreground mt-1">
+                  £{(balance?.pending ?? 0).toFixed(2)}
+                </p>
+                <span className="text-[10px] text-muted-foreground">Rolling 2-day transfer</span>
+              </div>
+            </div>
+
+            <div className="flex gap-2">
+              <Button
+                onClick={handleOpenDashboard}
+                disabled={actionLoading}
+                variant="outline"
+                size="sm"
+                className="text-xs rounded-xl"
+              >
+                <ExternalLink className="h-3.5 w-3.5 mr-1.5" /> Open Stripe Express Dashboard
+              </Button>
+              <Button
+                onClick={checkStatus}
+                disabled={loading}
+                variant="ghost"
+                size="sm"
+                className="text-xs rounded-xl text-muted-foreground hover:text-foreground"
+              >
+                <RefreshCw className={cn("h-3.5 w-3.5 mr-1.5", loading && "animate-spin")} /> Refresh Balance
+              </Button>
+            </div>
           </div>
         ) : (
           <div className="space-y-3">

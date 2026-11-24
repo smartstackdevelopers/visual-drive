@@ -7,7 +7,9 @@ import {
   ChevronRight, MapPin, Heart, Star, Target, Home, MoreHorizontal, Users,
   Sparkles, ArrowRight, Wallet, BookOpenCheck, Menu, X, Brain, Bell, Megaphone, ShieldAlert, Settings,
   Receipt,
+  CreditCard,
 } from "lucide-react";
+import { apiClient } from "@/lib/api-client";
 import { Repeat } from "lucide-react";
 import { EmptyStateView } from "@/components/ui/StatusState";
 import StudentProfileSettings from "@/components/StudentProfileSettings";
@@ -161,6 +163,43 @@ const StudentDashboard = () => {
   const [myDisputes, setMyDisputes] = useState<StudentDispute[]>([]);
   const [myInstructors, setMyInstructors] = useState<MyInstructor[]>([]);
   const [courseBookings, setCourseBookings] = useState<any[]>([]);
+  const [payingBookingId, setPayingBookingId] = useState<string | null>(null);
+
+  useEffect(() => {
+    const urlParams = new URLSearchParams(window.location.search);
+    if (urlParams.get("payment") === "success") {
+      toast({
+        title: "Payment Received! 🎉",
+        description: "Your lesson booking is confirmed and paid. Your VAT receipt has been issued.",
+      });
+      fetchBookings();
+    } else if (urlParams.get("payment") === "cancelled") {
+      toast({
+        title: "Payment Cancelled",
+        description: "Your lesson booking remains unpaid. You can complete payment at any time before your lesson.",
+        variant: "destructive",
+      });
+    }
+  }, []);
+
+  const handlePayLesson = async (bookingId: string) => {
+    setPayingBookingId(bookingId);
+    try {
+      const res = await apiClient.stripe.createLessonCheckout(bookingId);
+      if (!res.success || !res.data?.url) {
+        throw new Error(res.error || "Failed to initialize Stripe checkout");
+      }
+      window.location.href = res.data.url;
+    } catch (err: any) {
+      toast({
+        title: "Payment Error",
+        description: err.message || "Could not launch Stripe Checkout.",
+        variant: "destructive",
+      });
+    } finally {
+      setPayingBookingId(null);
+    }
+  };
 
   useEffect(() => {
     if (user) {
@@ -787,6 +826,17 @@ const StudentDashboard = () => {
                               </div>
                             </div>
                             <div className="flex items-center gap-2 flex-wrap">
+                              {b.payment_status !== "paid" && (
+                                <Button
+                                  size="sm"
+                                  className="h-8 text-xs rounded-xl font-bold bg-primary hover:bg-primary/90 text-primary-foreground gap-1.5 shadow-sm"
+                                  onClick={() => handlePayLesson(b.id)}
+                                  disabled={payingBookingId === b.id}
+                                >
+                                  <CreditCard className="h-3 w-3" />
+                                  {payingBookingId === b.id ? "Redirecting..." : `Pay £${b.price}`}
+                                </Button>
+                              )}
                               <RescheduleBookingDialog
                                 bookingId={b.id}
                                 instructorId={b.instructor_id}

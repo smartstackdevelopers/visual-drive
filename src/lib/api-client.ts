@@ -1098,6 +1098,10 @@ export const aiApi = {
  * 8. Stripe Payments & Subscriptions APIs
  */
 export interface CheckoutRequest {
+  mode?: "payment" | "subscription";
+  bookingId?: string;
+  planTier?: string;
+  interval?: "month" | "year";
   priceId?: string;
   plan?: string;
   successUrl?: string;
@@ -1105,10 +1109,23 @@ export interface CheckoutRequest {
 }
 
 export const stripeApi = {
-  async createCheckoutSession(params?: CheckoutRequest): Promise<ApiResponse<{ url: string }>> {
+  async createCheckoutSession(params?: CheckoutRequest): Promise<ApiResponse<{ url: string; sessionId?: string }>> {
     try {
       const { data, error } = await supabase.functions.invoke("create-checkout", {
         body: params || {},
+      });
+      if (error) throw error;
+      if (data?.error) throw new Error(data.error);
+      return { data, error: null, success: true };
+    } catch (err) {
+      return { data: null, error: normalizeApiError(err), success: false };
+    }
+  },
+
+  async createLessonCheckout(bookingId: string): Promise<ApiResponse<{ url: string; sessionId?: string }>> {
+    try {
+      const { data, error } = await supabase.functions.invoke("create-checkout", {
+        body: { mode: "payment", bookingId },
       });
       if (error) throw error;
       if (data?.error) throw new Error(data.error);
@@ -1166,13 +1183,23 @@ export const stripeConnectApi = {
     }
   },
 
-  async checkStatus(): Promise<ApiResponse<{ enabled: boolean; detailsSubmitted: boolean }>> {
+  async checkStatus(): Promise<ApiResponse<{ connected: boolean; enabled: boolean; payoutsEnabled: boolean; detailsSubmitted: boolean }>> {
     try {
       const { data, error } = await supabase.functions.invoke("stripe-connect", {
         body: { action: "check-status" },
       });
       if (error) throw error;
-      return { data, error: null, success: true };
+      const isPayoutsEnabled = data?.payoutsEnabled ?? data?.enabled ?? false;
+      return {
+        data: {
+          connected: data?.connected ?? false,
+          enabled: isPayoutsEnabled,
+          payoutsEnabled: isPayoutsEnabled,
+          detailsSubmitted: data?.detailsSubmitted ?? false,
+        },
+        error: null,
+        success: true,
+      };
     } catch (err) {
       return { data: null, error: normalizeApiError(err), success: false };
     }
@@ -1182,6 +1209,18 @@ export const stripeConnectApi = {
     try {
       const { data, error } = await supabase.functions.invoke("stripe-connect", {
         body: { action: "dashboard-link" },
+      });
+      if (error) throw error;
+      return { data, error: null, success: true };
+    } catch (err) {
+      return { data: null, error: normalizeApiError(err), success: false };
+    }
+  },
+
+  async getBalance(): Promise<ApiResponse<{ available: number; pending: number; currency: string }>> {
+    try {
+      const { data, error } = await supabase.functions.invoke("stripe-connect", {
+        body: { action: "get-balance" },
       });
       if (error) throw error;
       return { data, error: null, success: true };
@@ -1290,10 +1329,21 @@ export interface PaymentRecord {
   id: string;
   booking_id?: string | null;
   user_id: string;
+  instructor_id?: string | null;
   amount: number;
   currency: string;
   status: "pending" | "succeeded" | "failed" | "refunded";
   stripe_payment_intent_id?: string | null;
+  stripe_charge_id?: string | null;
+  application_fee_amount?: number;
+  platform_fee_amount?: number;
+  stripe_fee_amount?: number;
+  instructor_payout_amount?: number;
+  refund_amount?: number;
+  refund_reason?: string | null;
+  refunded_at?: string | null;
+  receipt_url?: string | null;
+  payment_method_type?: string | null;
   school_id?: string | null;
   created_at: string;
 }
@@ -1362,6 +1412,25 @@ export const paymentApi = {
         .single();
       if (error) throw error;
       return { data: data as PaymentRecord, error: null, success: true };
+    } catch (err) {
+      return { data: null, error: normalizeApiError(err), success: false };
+    }
+  },
+
+  async refundPayment(params: {
+    paymentId?: string;
+    chargeId?: string;
+    paymentIntentId?: string;
+    amount?: number;
+    reason?: string;
+  }): Promise<ApiResponse<{ success: boolean; refundId?: string; status?: string; amount?: number }>> {
+    try {
+      const { data, error } = await supabase.functions.invoke("admin-actions", {
+        body: { action: "refund-charge", ...params },
+      });
+      if (error) throw error;
+      if (data?.error) throw new Error(data.error);
+      return { data, error: null, success: true };
     } catch (err) {
       return { data: null, error: normalizeApiError(err), success: false };
     }

@@ -129,6 +129,31 @@ serve(async (req) => {
       );
     }
 
+    if (action === "get-balance") {
+      if (!accountId) {
+        return new Response(JSON.stringify({ available: 0, pending: 0, currency: "gbp" }), {
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+          status: 200,
+        });
+      }
+
+      const balance = await stripe.balance.retrieve({ stripeAccount: accountId });
+      const availableGbp = balance.available.find((b: any) => b.currency === "gbp")?.amount ?? 0;
+      const pendingGbp = balance.pending.find((b: any) => b.currency === "gbp")?.amount ?? 0;
+
+      return new Response(
+        JSON.stringify({
+          available: availableGbp / 100,
+          pending: pendingGbp / 100,
+          currency: "gbp",
+        }),
+        {
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+          status: 200,
+        }
+      );
+    }
+
     if (action === "dashboard-link") {
       if (!accountId) throw new Error("No connected Stripe account");
       const loginLink = await stripe.accounts.createLoginLink(accountId);
