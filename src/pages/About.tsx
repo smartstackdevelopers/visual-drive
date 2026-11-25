@@ -79,13 +79,13 @@ const About = () => {
           <SectionShell>
             <SectionHeader label="The mission" title="Finding a driving instructor" titleAccent="should be easy" description="It isn't. We fixed that." />
             <div className="max-w-5xl mx-auto grid grid-cols-1 md:grid-cols-2 gap-5">
-              <BentoTile index={0} eyebrow="The problem" className="bg-gradient-to-br from-[hsl(230_70%_18%)] via-primary to-[hsl(220_90%_28%)] border-primary/30 !text-white">
+              <BentoTile index={0} eyebrow="The problem" className="bg-gradient-to-br from-[hsl(165_75%_12%)] via-primary to-[hsl(158_85%_22%)] border-primary/30 !text-white shadow-[0_20px_50px_-20px_hsl(158_84%_37%/0.35)]">
                 <h3 className="font-display text-2xl sm:text-3xl font-semibold text-white tracking-[-0.02em] mb-4">Finding a driving instructor in the UK is broken.</h3>
                 <p className="text-sm sm:text-[15px] text-white/75 leading-relaxed">
                   Outdated directories. Unanswered phone calls. No way to compare. Zero transparency on pricing, pass rates or quality. Learners give up before they even start.
                 </p>
               </BentoTile>
-              <BentoTile index={1} eyebrow="Our fix" featured className="bg-gradient-to-br from-[hsl(230_70%_18%)] via-primary to-[hsl(220_90%_28%)] border-primary/30 !text-white">
+              <BentoTile index={1} eyebrow="Our fix" featured className="bg-gradient-to-br from-[hsl(165_75%_12%)] via-primary to-[hsl(158_85%_22%)] border-primary/30 !text-white shadow-[0_20px_50px_-20px_hsl(158_84%_37%/0.35)]">
                 <h3 className="font-display text-2xl sm:text-3xl font-semibold text-white tracking-[-0.02em] mb-4">One trusted home for learning to drive.</h3>
                 <p className="text-sm sm:text-[15px] text-white/75 leading-relaxed">
                   Search 3,200+ DVSA-verified instructors, compare real reviews and pass rates, then book instantly — all in under two minutes. Free for learners. Zero commission for instructors. Always.
@@ -112,7 +112,7 @@ const About = () => {
           {/* Founder quote */}
           <SectionShell>
             <div className="max-w-4xl mx-auto">
-              <m.div initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} className="relative rounded-3xl border border-primary/30 bg-gradient-to-br from-[hsl(230_70%_18%)] via-primary to-[hsl(220_90%_28%)] p-10 sm:p-14 text-center overflow-hidden shadow-[0_30px_80px_-30px_hsl(var(--primary)/0.4)]">
+              <m.div initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} className="relative rounded-3xl border border-primary/30 bg-gradient-to-br from-[hsl(165_75%_12%)] via-primary to-[hsl(158_85%_22%)] p-10 sm:p-14 text-center overflow-hidden shadow-[0_30px_80px_-20px_hsl(158_84%_37%/0.45),0_0_40px_hsl(152_95%_42%/0.25)]">
                 <span aria-hidden className="absolute inset-x-10 top-0 h-px bg-gradient-to-r from-transparent via-accent/50 to-transparent" />
                 <span aria-hidden className="pointer-events-none absolute -left-24 top-1/2 h-56 w-56 -translate-y-1/2 rounded-full bg-accent/20 blur-[90px]" />
                 <Quote className="h-12 w-12 text-accent/70 mx-auto mb-6" />
@@ -120,7 +120,7 @@ const About = () => {
                   "I tried for six weeks to find a decent instructor. The websites were broken, half the numbers didn't work, and I had no way to know who was good. So I built the thing I wished existed."
                 </p>
                 <div className="flex items-center justify-center gap-3">
-                  <div className="h-12 w-12 rounded-full bg-gradient-to-br from-accent to-[hsl(215_90%_55%)] grid place-items-center font-bold text-white ring-1 ring-inset ring-white/30">BH</div>
+                  <div className="h-12 w-12 rounded-full bg-gradient-to-br from-accent to-[hsl(158_84%_37%)] grid place-items-center font-bold text-white ring-1 ring-inset ring-white/30">BH</div>
                   <div className="text-left">
                     <p className="font-bold text-white text-sm">Bilal Hussain</p>
                     <p className="text-xs text-white/70">Founder & CEO, Visual Drive</p>
@@ -135,7 +135,7 @@ const About = () => {
             <SectionHeader label="Our values" title="What we" titleAccent="stand for" />
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 max-w-6xl mx-auto">
               {VALUES.map((v, i) => (
-                <BentoTile key={v.title} index={i} total={VALUES.length} className="bg-gradient-to-br from-[hsl(230_70%_18%)] via-primary to-[hsl(220_90%_28%)] border-primary/30 !text-white !p-8">
+                <BentoTile key={v.title} index={i} total={VALUES.length} className="bg-gradient-to-br from-[hsl(165_75%_12%)] via-primary to-[hsl(158_85%_22%)] border-primary/30 !text-white !p-8 shadow-[0_20px_50px_-20px_hsl(158_84%_37%/0.35)]">
                   <div className="h-14 w-14 rounded-2xl bg-white/10 flex items-center justify-center text-accent ring-1 ring-inset ring-accent/40 mb-5">
                     <v.icon className="h-7 w-7" strokeWidth={1.5} />
                   </div>
@@ -154,10 +154,10 @@ const About = () => {
               <div className="space-y-6">
                 {MILESTONES.map((mi, i) => (
                   <m.div key={mi.title + i} initial={{ opacity: 0, x: -20 }} whileInView={{ opacity: 1, x: 0 }} viewport={{ once: true }} transition={{ delay: i * 0.08 }} className="flex gap-5 sm:gap-7 items-start">
-                    <div className="relative z-10 shrink-0 h-14 w-14 rounded-2xl bg-gradient-to-br from-primary to-[hsl(215_90%_45%)] flex items-center justify-center shadow-lg shadow-primary/30 ring-4 ring-background">
+                    <div className="relative z-10 shrink-0 h-14 w-14 rounded-2xl bg-gradient-to-br from-primary to-[hsl(152_95%_42%)] flex items-center justify-center shadow-lg shadow-primary/30 ring-4 ring-background">
                       <span className="text-xs font-extrabold text-white">{mi.year}</span>
                     </div>
-                    <div className="group relative flex-1 rounded-2xl border border-primary/30 bg-gradient-to-br from-[hsl(230_70%_18%)] via-primary to-[hsl(220_90%_28%)] p-5 sm:p-6 hover:-translate-y-0.5 hover:shadow-[0_20px_50px_-30px_hsl(var(--primary)/0.4)] transition-all duration-500">
+                    <div className="group relative flex-1 rounded-2xl border border-primary/30 bg-gradient-to-br from-[hsl(165_75%_12%)] via-primary to-[hsl(158_85%_22%)] p-5 sm:p-6 hover:-translate-y-0.5 hover:shadow-[0_20px_50px_-20px_hsl(158_84%_37%/0.45),0_0_30px_hsl(152_95%_42%/0.25)] transition-all duration-500">
                       <span aria-hidden className="absolute inset-x-0 top-0 h-px origin-left scale-x-0 bg-gradient-to-r from-accent via-primary to-transparent transition-transform duration-700 group-hover:scale-x-100" />
                       <h3 className="font-display text-lg sm:text-xl font-semibold mb-1.5 text-white tracking-[-0.01em]">{mi.title}</h3>
                       <p className="text-white/75 leading-relaxed text-sm">{mi.desc}</p>

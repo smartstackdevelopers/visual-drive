@@ -106,6 +106,13 @@ const App = () => (
               <Route path="/status" element={<Navigate to="/health" replace />} />
               <Route path="/system-status" element={<Navigate to="/health" replace />} />
 
+              {/* Convenience Route Aliases */}
+              <Route path="/student" element={<Navigate to="/student-dashboard" replace />} />
+              <Route path="/instructor" element={<Navigate to="/instructor-dashboard" replace />} />
+              <Route path="/parent" element={<Navigate to="/parent-dashboard" replace />} />
+              <Route path="/school" element={<Navigate to="/school-dashboard" replace />} />
+              <Route path="/dashboard" element={<Navigate to="/login" replace />} />
+
               {/* Protected Role Portals */}
               <Route
                 path="/referrals"

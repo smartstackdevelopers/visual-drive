@@ -50,11 +50,12 @@ export default {
         sm: "calc(var(--radius) - 4px)",
       },
       boxShadow: {
-        "card-sm": "0 1px 2px 0 rgba(0, 0, 0, 0.05)",
-        "card-md": "0 4px 14px -2px rgba(0, 0, 0, 0.06), 0 2px 4px -2px rgba(0, 0, 0, 0.04)",
-        "card-hover": "0 14px 34px -4px rgba(10, 85, 184, 0.12), 0 4px 12px -2px rgba(0, 0, 0, 0.04)",
-        "glass": "0 8px 32px 0 rgba(0, 0, 0, 0.08)",
-        "glow": "0 0 24px -4px hsl(var(--primary) / 0.35)",
+        "card-sm": "0 1px 2px 0 rgba(0, 0, 0, 0.04)",
+        "card-md": "0 4px 16px -2px rgba(16, 155, 93, 0.06), 0 2px 4px -2px rgba(0, 0, 0, 0.03)",
+        "card-hover": "0 16px 36px -4px rgba(16, 155, 93, 0.16), 0 0 24px -2px rgba(34, 197, 94, 0.18)",
+        "glass": "0 8px 32px 0 rgba(16, 155, 93, 0.08)",
+        "glow": "0 0 28px -2px hsl(var(--accent) / 0.45), 0 10px 30px -5px hsl(var(--primary) / 0.35)",
+        "glow-lg": "0 0 45px -4px hsl(var(--accent) / 0.55), 0 20px 60px -10px hsl(var(--primary) / 0.40)",
       },
       keyframes: {
         "accordion-down": { from: { height: "0" }, to: { height: "var(--radix-accordion-content-height)" } },

@@ -60,8 +60,8 @@ export const SchoolOnboardingWizard: React.FC<SchoolOnboardingWizardProps> = ({
     // Step 3: White-Label Branding
     logoUrl: initialData?.logo_url || "",
     brandColors: initialData?.brand_colors || {
-      primary: "#0a55b8",
-      accent: "#1670d8",
+      primary: "#109b5d",
+      accent: "#22c55e",
       background: "#ffffff",
       card: "#ffffff",
     },

@@ -49,8 +49,8 @@ export const WhiteLabelSettings: React.FC<WhiteLabelSettingsProps> = ({
   const [logoUrl, setLogoUrl] = useState(school?.logo_url || "");
   const [brandColors, setBrandColors] = useState<BrandColors>(
     school?.brand_colors || {
-      primary: school?.brand_color || "#0a55b8",
-      accent: "#1670d8",
+      primary: school?.brand_color || "#109b5d",
+      accent: "#22c55e",
       background: "#ffffff",
       card: "#ffffff",
     }

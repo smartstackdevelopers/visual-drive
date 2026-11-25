@@ -270,8 +270,8 @@ export const AdvancedBIDashboard = ({
                       <stop offset="95%" stopColor="#10b981" stopOpacity={0.0} />
                     </linearGradient>
                     <linearGradient id="commGradient" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="5%" stopColor="#0a55b8" stopOpacity={0.3} />
-                      <stop offset="95%" stopColor="#0a55b8" stopOpacity={0.0} />
+                      <stop offset="5%" stopColor="#059669" stopOpacity={0.3} />
+                      <stop offset="95%" stopColor="#059669" stopOpacity={0.0} />
                     </linearGradient>
                   </defs>
                   <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e2e8f0" />
@@ -283,7 +283,7 @@ export const AdvancedBIDashboard = ({
                   />
                   <Legend wrapperStyle={{ fontSize: 11, paddingTop: 10 }} />
                   <Area type="monotone" dataKey="gmv" name="Gross Merchandise Value" stroke="#10b981" fillOpacity={1} fill="url(#gmvGradient)" strokeWidth={2} />
-                  <Area type="monotone" dataKey="platformCommission" name="Platform Commission" stroke="#0a55b8" fillOpacity={1} fill="url(#commGradient)" strokeWidth={2} />
+                  <Area type="monotone" dataKey="platformCommission" name="Platform Commission" stroke="#059669" fillOpacity={1} fill="url(#commGradient)" strokeWidth={2} />
                 </AreaChart>
               </ResponsiveContainer>
             </div>
