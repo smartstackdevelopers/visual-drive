@@ -35,6 +35,7 @@ import DashboardShell from "@/components/dashboard/DashboardShell";
 import LaunchPlatformButton from "@/components/LaunchPlatformButton";
 import SupportTicketDashboard from "@/components/SupportTicketDashboard";
 import AdminAIControlPanel from "@/components/AdminAIControlPanel";
+import AdminAIAutoApprover from "@/components/AdminAIAutoApprover";
 import AdvancedBIDashboard from "@/components/AdvancedBIDashboard";
 import SystemOperationsDashboard from "@/components/SystemOperationsDashboard";
 import { Cpu, Activity } from "lucide-react";
@@ -1068,6 +1069,16 @@ const AdminPanel = () => {
                 </div>
               </motion.div>
 
+              {/* VisualDrive Autonomous AI Operations & Approval Agent */}
+              <AdminAIAutoApprover
+                onCycleCompleted={() => {
+                  loadUsers();
+                  loadPayments();
+                  loadBookings();
+                  loadAnalytics();
+                }}
+              />
+
               {/* Super Admin High-Density KPI Grid */}
               <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3 sm:gap-4">
                 <StatCard icon={Users} label="Total Users" value={analytics?.totalUsers ?? users.length} color="bg-gradient-to-br from-primary to-primary/70" delay={0} />
@@ -2014,6 +2025,9 @@ const AdminPanel = () => {
                   <RotateCcw className="h-3.5 w-3.5 mr-1.5" /> Refresh
                 </Button>
               </div>
+
+              {/* AI Auto-Approver for Verifications */}
+              <AdminAIAutoApprover onCycleCompleted={loadUsers} />
 
               <div className="border border-border/50 rounded-2xl overflow-hidden bg-card/50 backdrop-blur-sm">
                 <div className="overflow-x-auto">

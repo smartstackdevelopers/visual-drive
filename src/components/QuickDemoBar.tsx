@@ -119,7 +119,7 @@ export const QuickDemoBar = () => {
                 <Shield className="h-4 w-4 text-primary shrink-0" />
                 <div className="flex-1">
                   <span className="block font-bold">Super Admin Panel</span>
-                  <span className="text-[10px] text-muted-foreground block">Payments, BI, operations</span>
+                  <span className="text-[10px] text-muted-foreground block">AI Auto-Approver, Payments, BI</span>
                 </div>
               </button>
 
