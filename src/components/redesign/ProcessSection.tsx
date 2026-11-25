@@ -1,57 +1,124 @@
 import { Link } from "react-router-dom";
 import { m } from "framer-motion";
-import { Search, Calendar, Car, Trophy, ArrowRight } from "lucide-react";
+import { Search, Calendar, Car, Trophy, ArrowRight, CheckCircle2 } from "lucide-react";
 import SectionHeader from "@/components/redesign/SectionHeader";
-import processBg from "@/assets/testimonial-bg.jpg";
 
 const steps = [
-  { num: "01", icon: Search, title: "Search", desc: "Filter DVSA-verified instructors by postcode, price, transmission and live availability.", meta: "≈ 30 seconds" },
-  { num: "02", icon: Calendar, title: "Book", desc: "Pick an open slot and confirm in seconds. Calendar sync, reminders and rescheduling built in.", meta: "Same-tab checkout" },
-  { num: "03", icon: Car, title: "Learn", desc: "Track every lesson with per-skill ratings, notes and a clear path from beginner to test-ready.", meta: "Live progress" },
-  { num: "04", icon: Trophy, title: "Pass", desc: "Mock tests, hazard perception and a test-readiness gauge that tells you when you're ready.", meta: "800+ DVSA questions" },
+  {
+    num: "01",
+    icon: Search,
+    title: "1. Search Instructors",
+    desc: "Enter your postcode to compare DVSA-verified instructors by price, reviews, and transmission (Manual or Automatic).",
+    badge: "Takes 30 seconds",
+  },
+  {
+    num: "02",
+    icon: Calendar,
+    title: "2. Instant Booking",
+    desc: "Select an available date and time slot that fits your schedule. Confirm instantly with zero student booking fees.",
+    badge: "Live Calendar Sync",
+  },
+  {
+    num: "03",
+    icon: Car,
+    title: "3. Learn with Confidence",
+    desc: "Practice with dual-controlled cars. Track your syllabus skills, lesson ratings, and personal instructor notes in your dashboard.",
+    badge: "27-Skill Tracker",
+  },
+  {
+    num: "04",
+    icon: Trophy,
+    title: "4. Pass Your Test",
+    desc: "Use our free 800+ DVSA theory questions, hazard perception clips, and mock test gauge to know exactly when you're test-ready.",
+    badge: "93.4% Pass Rate",
+  },
 ];
 
 const ProcessSection = () => (
-  <section className="relative isolate overflow-hidden border-t border-border/60 bg-card/40 py-14 sm:py-24">
-    <div aria-hidden className="pointer-events-none absolute inset-0 -z-10 opacity-[0.05]">
-      <img src={processBg} alt="" className="h-full w-full object-cover" loading="lazy" />
-    </div>
-    <div aria-hidden className="pointer-events-none absolute inset-0 -z-10 bg-gradient-to-b from-card/60 via-background/85 to-background" />
-    <div aria-hidden className="pointer-events-none absolute right-[-10%] top-1/4 h-[400px] w-[400px] rounded-full bg-primary/[0.06] blur-[140px]" />
+  <section className="relative isolate overflow-hidden border-t border-border/60 bg-background py-16 sm:py-24">
+    {/* Emerald Glow Flares */}
+    <div
+      aria-hidden
+      className="pointer-events-none absolute left-10 top-1/3 -z-10 h-80 w-80 rounded-full bg-accent/15 blur-[140px]"
+    />
+    <div
+      aria-hidden
+      className="pointer-events-none absolute right-10 bottom-10 -z-10 h-80 w-80 rounded-full bg-primary/15 blur-[130px]"
+    />
+
     <div className="container relative mx-auto px-5 sm:px-6 lg:px-12">
-      <SectionHeader label="How it works" index="04 steps" title="Four steps." titleAccent="Zero surprises." description="A transparent, predictable journey — from your first search to your test pass." />
+      <SectionHeader
+        label="Simple 4-Step Journey"
+        index="How It Works"
+        title="From First Lesson to Passing Your Test."
+        titleAccent="Crystal Clear."
+        description="A transparent, hassle-free path to getting your full UK driving licence."
+      />
 
-      <ol className="relative isolate mt-12 grid grid-cols-1 divide-y divide-white/10 overflow-hidden rounded-3xl border border-primary/30 bg-gradient-to-br from-[hsl(165_75%_12%)] via-primary to-[hsl(158_85%_22%)] shadow-[0_30px_80px_-20px_hsl(158_84%_37%/0.50),0_0_40px_hsl(152_95%_42%/0.25)] sm:mt-16 sm:grid-cols-2 sm:divide-y-0 sm:[&>*:nth-child(2)]:border-l sm:[&>*:nth-child(2)]:border-white/10 sm:[&>*:nth-child(3)]:border-t sm:[&>*:nth-child(3)]:border-white/10 sm:[&>*:nth-child(4)]:border-l sm:[&>*:nth-child(4)]:border-t sm:[&>*:nth-child(4)]:border-white/10 lg:grid-cols-4 lg:divide-y-0 lg:[&>*]:border-l lg:[&>*]:border-white/10 lg:[&>*]:border-t-0 lg:[&>*:first-child]:border-l-0">
-        {/* glow orbs inside the box */}
-        <div aria-hidden className="pointer-events-none absolute -left-20 top-1/2 -z-10 h-64 w-64 -translate-y-1/2 rounded-full bg-accent/30 blur-[100px]" />
-        <div aria-hidden className="pointer-events-none absolute -right-20 top-1/2 -z-10 h-64 w-64 -translate-y-1/2 rounded-full bg-accent/20 blur-[100px]" />
-
+      {/* 4 Clean, Bright White Step Cards */}
+      <div className="mt-12 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
         {steps.map((s, i) => (
-          <m.li key={s.num} initial={{ opacity: 0, y: 12 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, margin: "120px" }} transition={{ duration: 0.5, delay: i * 0.07, ease: [0.16, 1, 0.3, 1] }} className="group relative flex flex-col p-5 transition-colors duration-500 hover:bg-white/[0.04] sm:p-7">
-            <span aria-hidden className="absolute inset-x-0 bottom-0 h-px origin-left scale-x-0 bg-gradient-to-r from-accent via-white/70 to-transparent transition-transform duration-500 group-hover:scale-x-100" />
-            <div className="flex items-center justify-between">
-              <span className="font-mono text-[10px] font-medium uppercase tracking-[0.32em] tabular-nums text-primary-foreground/50">{s.num}</span>
-              <span className="relative flex h-11 w-11 items-center justify-center rounded-xl bg-white/10 text-primary-foreground ring-1 ring-inset ring-white/20 backdrop-blur-sm transition-all duration-500 group-hover:bg-white group-hover:text-primary group-hover:ring-white">
-                <s.icon className="h-5 w-5" strokeWidth={1.75} />
-                <span aria-hidden className="absolute inset-0 rounded-xl bg-accent/0 blur-md transition-all duration-500 group-hover:bg-accent/40" />
+          <m.div
+            key={s.num}
+            initial={{ opacity: 0, y: 18 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true, margin: "100px" }}
+            transition={{ duration: 0.5, delay: i * 0.08 }}
+            className="group relative flex flex-col justify-between rounded-3xl border border-primary/20 bg-card/95 p-6 sm:p-7 shadow-[0_10px_30px_-10px_hsl(var(--primary)/0.12)] transition-all duration-300 hover:-translate-y-1.5 hover:border-primary/50 hover:shadow-[0_20px_45px_-10px_hsl(var(--primary)/0.25),0_0_25px_hsl(var(--accent)/0.18)] backdrop-blur-md"
+          >
+            {/* Top glowing accent line */}
+            <span
+              aria-hidden
+              className="absolute inset-x-0 top-0 h-1 origin-left scale-x-0 rounded-t-3xl bg-gradient-to-r from-accent via-primary to-emerald-400 transition-transform duration-500 group-hover:scale-x-100"
+            />
+
+            <div>
+              <div className="flex items-center justify-between">
+                <span className="rounded-xl border border-primary/25 bg-primary/10 px-3 py-1 font-mono text-xs font-bold text-primary">
+                  Step {s.num}
+                </span>
+                <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-primary/15 to-accent/10 border border-primary/20 text-primary transition-all duration-300 group-hover:scale-110 group-hover:bg-primary group-hover:text-white group-hover:shadow-[0_0_20px_hsl(var(--accent)/0.4)]">
+                  <s.icon className="h-6 w-6" strokeWidth={1.75} />
+                </span>
+              </div>
+
+              <h3 className="mt-5 font-display text-lg font-bold text-foreground">
+                {s.title}
+              </h3>
+              <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+                {s.desc}
+              </p>
+            </div>
+
+            <div className="mt-6 pt-4 border-t border-border/60 flex items-center justify-between">
+              <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-800 dark:text-accent">
+                <CheckCircle2 className="h-3.5 w-3.5 text-accent" />
+                {s.badge}
               </span>
             </div>
-            <h3 className="mt-5 font-display text-[1.5rem] font-semibold leading-none tracking-[-0.035em] text-primary-foreground sm:mt-6 sm:text-[1.75rem]">{s.title}</h3>
-            <div className="mt-5 h-px w-7 bg-accent transition-all duration-500 group-hover:w-12" />
-            <p className="mt-4 text-[12.5px] leading-[1.55] text-primary-foreground/70">{s.desc}</p>
-            <p className="mt-5 text-[10px] font-semibold uppercase tracking-[0.22em] text-primary-foreground/85">{s.meta}</p>
-          </m.li>
+          </m.div>
         ))}
-      </ol>
+      </div>
 
-      <div className="mt-14 flex flex-col items-start justify-between gap-5 border-t border-border/60 pt-8 sm:mt-20 sm:flex-row sm:items-center">
-        <div>
-          <p className="font-display text-[1.125rem] font-semibold tracking-[-0.015em] text-foreground sm:text-[1.25rem]">Ready to begin?</p>
-          <p className="mt-1 text-[13px] text-foreground/75 sm:text-[13.5px]">Find a verified instructor near you in under a minute.</p>
+      {/* Callout Action Banner */}
+      <div className="mt-14 rounded-3xl border border-primary/30 bg-gradient-to-r from-primary/[0.08] via-card to-accent/[0.08] p-6 sm:p-8 backdrop-blur-md">
+        <div className="flex flex-col sm:flex-row items-center justify-between gap-6 text-center sm:text-left">
+          <div>
+            <h4 className="font-display text-xl font-bold text-foreground">
+              Ready to find the perfect driving instructor?
+            </h4>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Search by your UK postcode and book your first lesson in under 60 seconds.
+            </p>
+          </div>
+          <Link
+            to="/find-instructors"
+            className="inline-flex items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-primary via-emerald-600 to-accent px-8 py-3.5 text-xs font-bold uppercase tracking-wider text-white shadow-[0_10px_25px_-5px_hsl(var(--primary)/0.5)] hover:shadow-[0_14px_35px_hsl(var(--primary)/0.7)] transition-all duration-300 hover:scale-[1.02]"
+          >
+            <span>Find Instructors Near You</span>
+            <ArrowRight className="h-4 w-4" />
+          </Link>
         </div>
-        <Link to="/find-instructors" className="group inline-flex items-center justify-center gap-2 bg-primary px-7 py-3.5 text-[11.5px] font-bold uppercase tracking-[0.16em] text-primary-foreground transition-all hover:bg-primary/90 hover:shadow-[0_10px_30px_-10px_hsl(var(--primary)/0.5)] sm:px-8 sm:py-4 sm:text-[12px] sm:tracking-[0.2em]">
-          Find your instructor <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
-        </Link>
       </div>
     </div>
   </section>

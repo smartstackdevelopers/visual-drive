@@ -41,7 +41,7 @@ const ServicesSection = () => {
           {services.map((s, i) => (
             <m.article
               key={s.title}
-              className="group relative flex flex-col overflow-hidden border border-border/60 bg-background transition-all duration-500 hover:-translate-y-1 hover:border-primary/50 hover:shadow-[0_20px_60px_-20px_hsl(var(--primary)/0.25)]"
+              className="group relative flex flex-col overflow-hidden rounded-3xl border border-primary/20 bg-card/95 shadow-sm transition-all duration-300 hover:-translate-y-1.5 hover:border-primary/50 hover:shadow-[0_20px_50px_-15px_hsl(var(--primary)/0.22),0_0_25px_hsl(var(--accent)/0.15)] backdrop-blur-md"
               initial={{ opacity: 0, y: 18 }}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true, margin: "120px" }}
@@ -49,24 +49,24 @@ const ServicesSection = () => {
             >
               <div className="relative aspect-[16/10] overflow-hidden bg-primary/5">
                 <img src={s.image} alt={s.title} loading="lazy" className="absolute inset-0 h-full w-full object-cover transition-transform duration-700 group-hover:scale-105" />
-                <div aria-hidden className="absolute inset-0 bg-gradient-to-t from-background/85 via-background/30 to-transparent" />
+                <div aria-hidden className="absolute inset-0 bg-gradient-to-t from-background/90 via-background/30 to-transparent" />
                 <div aria-hidden className="absolute inset-0 bg-primary/10 mix-blend-multiply" />
-                <span className="absolute left-5 top-5 inline-flex items-center gap-2 border border-border/70 bg-background/90 px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.22em] tabular-nums text-foreground/85 backdrop-blur-md">
-                  <s.icon className="h-3 w-3 text-primary" strokeWidth={2} />
+                <span className="absolute left-4 top-4 inline-flex items-center gap-2 rounded-xl border border-border/80 bg-background/90 px-3 py-1.5 text-xs font-bold text-foreground backdrop-blur-md shadow-sm">
+                  <s.icon className="h-3.5 w-3.5 text-primary" strokeWidth={2} />
                   {`0${i + 1} / 06`}
                 </span>
-                <span className="absolute right-5 top-5 border border-primary/40 bg-primary/[0.08] px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.18em] text-primary backdrop-blur-md">
+                <span className="absolute right-4 top-4 rounded-xl border border-primary/30 bg-primary/10 px-3 py-1.5 text-xs font-bold text-primary backdrop-blur-md shadow-sm">
                   {s.price}
                 </span>
               </div>
 
-              <div className="flex flex-1 flex-col p-5 sm:p-7">
-                <h3 className="font-display text-[1.375rem] font-semibold tracking-[-0.015em] text-foreground">{s.title}</h3>
-                <p className="mt-3 flex-1 text-[14px] leading-[1.65] text-foreground/75">{s.desc}</p>
-                <div className="mt-6 flex items-center justify-between border-t border-border/60 pt-5">
-                  <span className="text-[10px] font-semibold uppercase tracking-[0.24em] text-foreground/60">Specialist tool</span>
-                  <Link to={s.href} className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.22em] text-primary transition-all duration-500 group-hover:gap-2.5">
-                    Learn more <ArrowUpRight className="h-3.5 w-3.5" />
+              <div className="flex flex-1 flex-col p-6 sm:p-7">
+                <h3 className="font-display text-xl font-bold tracking-tight text-foreground group-hover:text-primary transition-colors">{s.title}</h3>
+                <p className="mt-2.5 flex-1 text-sm sm:text-base leading-relaxed text-foreground/80">{s.desc}</p>
+                <div className="mt-6 flex items-center justify-between border-t border-border/60 pt-4">
+                  <span className="text-xs font-semibold text-muted-foreground">VisualDrive Core</span>
+                  <Link to={s.href} className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-bold text-primary transition-all duration-300 group-hover:gap-2.5">
+                    Explore feature <ArrowUpRight className="h-4 w-4" />
                   </Link>
                 </div>
               </div>
@@ -75,10 +75,10 @@ const ServicesSection = () => {
         </div>
 
         {!onPage && (
-          <div className="mt-10 flex justify-center sm:mt-14">
-            <Link to="/how-it-works" className="group inline-flex items-center gap-2 bg-primary px-7 py-3.5 text-[11.5px] font-bold uppercase tracking-[0.16em] text-primary-foreground transition-all hover:bg-primary/90 hover:shadow-[0_10px_30px_-10px_hsl(var(--primary)/0.5)] sm:px-9 sm:py-4 sm:text-[12px] sm:tracking-[0.2em]">
-              See how it works
-              <ArrowUpRight className="h-3.5 w-3.5 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
+          <div className="mt-12 flex justify-center sm:mt-16">
+            <Link to="/how-it-works" className="group inline-flex items-center gap-2 rounded-2xl bg-gradient-to-r from-primary via-emerald-600 to-accent px-8 py-4 text-xs sm:text-sm font-bold uppercase tracking-wider text-white shadow-[0_10px_25px_-5px_hsl(var(--primary)/0.5)] hover:shadow-[0_14px_35px_hsl(var(--primary)/0.7)] transition-all hover:scale-[1.02]">
+              See Full Step-by-Step Guide
+              <ArrowUpRight className="h-4 w-4 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
             </Link>
           </div>
         )}

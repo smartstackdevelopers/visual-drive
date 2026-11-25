@@ -19,25 +19,25 @@ const SectionHeader = ({
 }: SectionHeaderProps) => {
   const isCenter = align === "center";
   return (
-    <div className={`${isCenter ? "mx-auto max-w-3xl text-center" : "max-w-3xl"} mb-14 ${className}`}>
-      <div className={`mb-5 flex items-center gap-3 ${isCenter ? "justify-center" : "justify-start"}`}>
-        <span className="h-px w-10 bg-primary/70" />
-        <span className="text-[10px] font-semibold uppercase tracking-[0.34em] text-primary">{label}</span>
+    <div className={`${isCenter ? "mx-auto max-w-3xl text-center" : "max-w-3xl"} mb-12 sm:mb-14 ${className}`}>
+      <div className={`mb-4 flex items-center gap-2.5 ${isCenter ? "justify-center" : "justify-start"}`}>
+        <span className="h-0.5 w-6 rounded-full bg-primary" />
+        <span className="text-xs font-bold uppercase tracking-wider text-primary">{label}</span>
         {index && (
-          <span className="text-[10px] font-semibold uppercase tracking-[0.34em] tabular-nums text-foreground/55">— {index}</span>
+          <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">— {index}</span>
         )}
       </div>
-      <h2 className="text-balance font-display text-[28px] font-semibold leading-[1.08] tracking-[-0.025em] text-foreground sm:text-[34px] lg:text-[44px]">
+      <h2 className="text-balance font-display text-2xl sm:text-3xl lg:text-4xl font-extrabold leading-tight tracking-tight text-foreground">
         {title}
         {titleAccent && (
           <>
             {" "}
-            <span className="italic font-medium text-accent">{titleAccent}</span>
+            <span className="text-primary font-bold underline decoration-accent/40 underline-offset-4">{titleAccent}</span>
           </>
         )}
       </h2>
       {description && (
-        <p className={`mt-5 text-[15px] leading-[1.7] text-foreground/75 sm:text-[16px] ${isCenter ? "mx-auto max-w-xl" : "max-w-xl"}`}>
+        <p className={`mt-3.5 text-base sm:text-lg leading-relaxed text-foreground/80 ${isCenter ? "mx-auto max-w-2xl" : "max-w-2xl"}`}>
           {description}
         </p>
       )}

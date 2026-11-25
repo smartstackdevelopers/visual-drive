@@ -338,12 +338,12 @@ const ModuleExplorer = () => {
                   <div>
                     {/* Header Row: Phase badge + Status pill */}
                     <div className="flex items-center justify-between gap-2">
-                      <span className="inline-flex items-center gap-1.5 rounded-full border border-primary/25 bg-primary/[0.08] px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-primary">
-                        <span className="h-1.5 w-1.5 rounded-full bg-accent animate-pulse" />
+                      <span className="inline-flex items-center gap-1.5 rounded-full border border-primary/25 bg-primary/[0.08] px-3 py-1 text-xs font-bold uppercase tracking-wider text-primary">
+                        <span className="h-2 w-2 rounded-full bg-accent animate-pulse" />
                         {item.phase}
                       </span>
                       {item.isPopular && (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-accent/15 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-emerald-700 dark:text-accent border border-accent/30 shadow-[0_0_12px_hsl(var(--accent)/0.3)]">
+                        <span className="inline-flex items-center gap-1 rounded-full bg-accent/15 px-3 py-1 text-xs font-bold uppercase tracking-wider text-emerald-800 dark:text-accent border border-accent/30 shadow-[0_0_12px_hsl(var(--accent)/0.3)]">
                           <Sparkles className="h-3 w-3" />
                           Featured
                         </span>
@@ -356,25 +356,25 @@ const ModuleExplorer = () => {
                         <Icon className="h-6 w-6" strokeWidth={1.75} />
                       </div>
                       <div>
-                        <h3 className="font-display text-[1.15rem] font-bold text-foreground leading-snug group-hover:text-primary transition-colors">
+                        <h3 className="font-display text-lg font-bold text-foreground leading-snug group-hover:text-primary transition-colors">
                           {item.name}
                         </h3>
-                        <p className="mt-1 text-[11px] font-semibold text-accent uppercase tracking-wider">
+                        <p className="mt-1 text-xs font-bold text-emerald-800 dark:text-accent uppercase tracking-wider">
                           {item.badge}
                         </p>
                       </div>
                     </div>
 
                     {/* Description */}
-                    <p className="mt-3.5 text-xs text-muted-foreground leading-relaxed">
+                    <p className="mt-3 text-sm text-muted-foreground leading-relaxed">
                       {item.description}
                     </p>
 
                     {/* Feature Checklist */}
                     <ul className="mt-4 space-y-2 border-t border-border/50 pt-3.5">
                       {item.features.map((feat, fIdx) => (
-                        <li key={fIdx} className="flex items-start gap-2 text-xs text-foreground/85">
-                          <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 flex-shrink-0 text-accent" />
+                        <li key={fIdx} className="flex items-start gap-2 text-xs sm:text-sm text-foreground/90 font-medium">
+                          <CheckCircle2 className="mt-0.5 h-4 w-4 flex-shrink-0 text-accent" />
                           <span>{feat}</span>
                         </li>
                       ))}
@@ -385,10 +385,10 @@ const ModuleExplorer = () => {
                   <div className="mt-6 pt-4 border-t border-border/50">
                     <Link
                       to={item.primaryLink}
-                      className="group/btn inline-flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-primary/10 via-primary/[0.05] to-accent/10 hover:from-primary hover:via-primary hover:to-accent px-4 py-2.5 text-xs font-bold uppercase tracking-wider text-primary hover:text-white border border-primary/25 hover:border-transparent transition-all duration-300 hover:shadow-[0_8px_20px_hsl(var(--primary)/0.35)]"
+                      className="group/btn inline-flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-primary/10 via-primary/[0.05] to-accent/10 hover:from-primary hover:via-primary hover:to-accent px-4 py-3 text-xs sm:text-sm font-bold uppercase tracking-wider text-primary hover:text-white border border-primary/25 hover:border-transparent transition-all duration-300 hover:shadow-[0_8px_20px_hsl(var(--primary)/0.35)]"
                     >
                       <span>{item.linkText}</span>
-                      <ArrowRight className="h-3.5 w-3.5 transition-transform duration-300 group-hover/btn:translate-x-1" />
+                      <ArrowRight className="h-4 w-4 transition-transform duration-300 group-hover/btn:translate-x-1" />
                     </Link>
                   </div>
                 </m.div>

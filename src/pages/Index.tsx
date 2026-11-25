@@ -46,28 +46,30 @@ const TestimonialsSection = () => (
     <div className="container relative mx-auto px-5 sm:px-6 lg:px-12">
       <div className="mb-10 grid gap-8 sm:mb-12 lg:grid-cols-12 lg:items-end">
         <div className="lg:col-span-7">
-          <p className="mb-4 inline-flex items-center gap-2.5 text-[10px] font-semibold uppercase tracking-[0.34em] text-primary">
-            <span className="h-px w-10 bg-primary/60" />
-            Learner testimonials
+          <p className="mb-2.5 inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-primary">
+            <span className="h-0.5 w-6 rounded-full bg-primary" />
+            Verified Learner Reviews
           </p>
-          <h2 className="font-display text-[1.875rem] font-semibold leading-[1.05] tracking-[-0.025em] text-foreground sm:text-[2.5rem] lg:text-[3rem]">
-            Trusted by learners. <span className="italic font-medium text-accent">Reviewed by thousands.</span>
+          <h2 className="font-display text-2xl sm:text-4xl font-extrabold leading-tight tracking-tight text-foreground">
+            Trusted by Learners.{" "}
+            <span className="text-primary underline decoration-accent/40 underline-offset-4">
+              Reviewed by Thousands.
+            </span>
           </h2>
         </div>
         <div className="lg:col-span-5">
-          <div className="relative flex items-center gap-6 rounded-2xl border border-border/60 bg-card/50 p-6 backdrop-blur-sm lg:ml-auto lg:max-w-md">
-            <div aria-hidden className="absolute left-6 top-0 h-px w-12 bg-accent" />
+          <div className="relative flex items-center gap-6 rounded-3xl border border-primary/25 bg-card/95 p-6 backdrop-blur-md shadow-sm lg:ml-auto lg:max-w-md">
             <div>
-              <span className="font-display text-5xl font-semibold tabular-nums leading-none text-foreground">4.8</span>
-              <span className="mt-1 block text-[10px] font-semibold uppercase tracking-[0.28em] text-foreground/70">Out of 5</span>
+              <span className="font-display text-5xl font-extrabold tabular-nums leading-none text-foreground">4.8</span>
+              <span className="mt-1 block text-xs font-bold uppercase tracking-wider text-muted-foreground">Out of 5 Stars</span>
             </div>
-            <div className="h-14 w-px bg-border/60" />
+            <div className="h-14 w-px bg-border" />
             <div>
               <div className="flex items-center gap-1">
-                {[...Array(5)].map((_, i) => <Star key={i} className="h-4 w-4 fill-primary text-primary" strokeWidth={1.5} />)}
+                {[...Array(5)].map((_, i) => <Star key={i} className="h-4 w-4 fill-amber-400 text-amber-400" strokeWidth={1.5} />)}
               </div>
-              <p className="mt-2 text-sm font-medium text-foreground">1,200+ verified reviews</p>
-              <p className="mt-0.5 text-[11px] uppercase tracking-[0.22em] text-foreground/65">Sourced from learners</p>
+              <p className="mt-2 text-sm font-bold text-foreground">1,200+ Verified Reviews</p>
+              <p className="mt-0.5 text-xs font-medium text-muted-foreground">Independent UK Learner Feedback</p>
             </div>
           </div>
         </div>
@@ -75,26 +77,28 @@ const TestimonialsSection = () => (
 
       <div className="grid gap-5 sm:gap-6 md:grid-cols-3">
         {reviews.map((r, i) => (
-          <m.figure key={r.name} className="group relative flex h-full flex-col overflow-hidden rounded-2xl border border-border/70 bg-card/40 p-6 backdrop-blur-sm transition-all duration-500 hover:-translate-y-1 hover:border-primary/30 hover:bg-card/70 hover:shadow-[0_24px_60px_-30px_hsl(var(--primary)/0.35)] sm:p-8" initial={{ opacity: 0, y: 14 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, margin: "120px" }} transition={{ duration: 0.55, delay: i * 0.08 }}>
-            <span aria-hidden className="absolute inset-x-0 top-0 h-px origin-left scale-x-0 bg-gradient-to-r from-accent via-primary to-transparent transition-transform duration-700 group-hover:scale-x-100" />
+          <m.figure key={r.name} className="group relative flex h-full flex-col overflow-hidden rounded-3xl border border-primary/20 bg-card/95 p-6 backdrop-blur-md shadow-sm transition-all duration-300 hover:-translate-y-1.5 hover:border-primary/50 hover:shadow-[0_20px_45px_-10px_hsl(var(--primary)/0.22)] sm:p-7" initial={{ opacity: 0, y: 14 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, margin: "120px" }} transition={{ duration: 0.55, delay: i * 0.08 }}>
+            <span aria-hidden className="absolute inset-x-0 top-0 h-1 origin-left scale-x-0 rounded-t-3xl bg-gradient-to-r from-accent via-primary to-emerald-400 transition-transform duration-500 group-hover:scale-x-100" />
             <div className="flex items-start justify-between">
-              <span className="font-mono text-[10px] font-medium uppercase tracking-[0.32em] tabular-nums text-foreground/55">{String(i + 1).padStart(2, "0")} / 03</span>
-              <Quote className="h-7 w-7 -scale-x-100 text-primary/70" strokeWidth={1.4} />
+              <span className="font-mono text-xs font-bold uppercase tracking-wider text-primary">0{i + 1} / 03</span>
+              <Quote className="h-7 w-7 -scale-x-100 text-primary/70" strokeWidth={1.5} />
             </div>
-            <div className="mt-6 flex items-center gap-1">
-              {[...Array(5)].map((_, idx) => <Star key={idx} className="h-3.5 w-3.5 fill-accent text-accent" strokeWidth={1.5} />)}
-              <span className="ml-2 font-mono text-[10px] font-medium uppercase tracking-[0.24em] text-foreground/55">{r.date}</span>
+            <div className="mt-4 flex items-center gap-1.5">
+              {[...Array(5)].map((_, idx) => (
+                <Star key={idx} className="h-4 w-4 fill-amber-400 text-amber-400" strokeWidth={1.5} />
+              ))}
+              <span className="ml-2 font-mono text-xs font-bold text-muted-foreground">{r.date}</span>
             </div>
-            <blockquote className="mt-5 flex-1 font-display text-[14.5px] leading-[1.7] text-foreground/95 sm:text-[1rem]">&ldquo;{r.text}&rdquo;</blockquote>
-            <p className="mt-6 inline-flex w-fit items-center gap-2 rounded-full border border-primary/25 bg-primary/[0.05] px-3 py-1.5 text-[9.5px] font-semibold uppercase tracking-[0.22em] text-primary">
-              <span className="h-1 w-1 rounded-full bg-accent" />
+            <blockquote className="mt-4 flex-1 font-display text-base sm:text-lg leading-relaxed text-foreground font-medium">&ldquo;{r.text}&rdquo;</blockquote>
+            <p className="mt-5 inline-flex w-fit items-center gap-2 rounded-full border border-primary/25 bg-primary/10 px-3.5 py-1.5 text-xs font-bold text-primary">
+              <span className="h-2 w-2 rounded-full bg-accent" />
               {r.service}
             </p>
-            <figcaption className="mt-6 flex items-center gap-4 border-t border-border/60 pt-5">
-              <span className="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-primary to-[hsl(165_75%_12%)] font-display text-xs font-bold uppercase tracking-[0.14em] text-primary-foreground ring-1 ring-inset ring-white/10">{initials(r.name)}</span>
+            <figcaption className="mt-5 flex items-center gap-3.5 border-t border-border/60 pt-4">
+              <span className="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-primary to-accent font-display text-xs font-bold uppercase text-white shadow-sm">{initials(r.name)}</span>
               <div className="min-w-0">
-                <p className="font-display text-base font-semibold tracking-[-0.01em] text-foreground">{r.name}</p>
-                <p className="mt-0.5 text-[12px] text-foreground/70">{r.car} · {r.location}</p>
+                <p className="font-display text-base font-bold text-foreground">{r.name}</p>
+                <p className="mt-0.5 text-xs font-medium text-muted-foreground">{r.car} · {r.location}</p>
               </div>
             </figcaption>
           </m.figure>
@@ -115,30 +119,38 @@ const CTABanner = () => (
     <div className="container relative mx-auto px-5 sm:px-6 lg:px-12">
       <div className="mx-auto grid max-w-6xl items-stretch gap-8 sm:gap-10 lg:grid-cols-12 lg:gap-14">
         <div className="lg:col-span-7">
-          <div className="mb-5 flex items-center gap-3">
-            <span className="h-px w-10 bg-primary/70" />
-            <span className="text-[10px] font-semibold uppercase tracking-[0.34em] text-primary">Get started</span>
+          <div className="mb-4 flex items-center gap-2.5">
+            <span className="h-0.5 w-6 rounded-full bg-primary" />
+            <span className="text-xs font-bold uppercase tracking-wider text-primary">Get Started Today</span>
           </div>
-          <h2 className="font-display text-[1.75rem] font-semibold leading-[1.05] tracking-[-0.025em] text-foreground sm:text-[2.5rem] lg:text-[3rem]">
-            Book with confidence. <span className="italic text-accent">Drive with certainty.</span>
+          <h2 className="font-display text-2xl sm:text-4xl font-extrabold leading-tight tracking-tight text-foreground">
+            Book with Confidence.{" "}
+            <span className="text-primary underline decoration-accent/40 underline-offset-4">
+              Drive with Certainty.
+            </span>
           </h2>
-          <p className="mt-5 max-w-xl text-[15px] leading-[1.7] text-foreground/80 sm:text-[16px]">
-            Free for learners. 7-day trial for instructors. Zero commission, ever. Just an honest platform built for the UK driving industry.
+          <p className="mt-4 max-w-xl text-base sm:text-lg leading-relaxed text-foreground/80">
+            Free for learners. 7-day trial for instructors. Zero booking fees, ever. An honest, modern platform built specifically for the UK driving industry.
           </p>
-          <div className="mt-7 grid gap-2.5 sm:grid-cols-2">
-            {["DVSA-verified instructors only", "Free theory & mock tests for learners", "7-day instructor trial — no card", "Zero commission — keep 100%"].map((b) => (
-              <div key={b} className="flex items-start gap-2.5 text-[14px] text-foreground/90">
-                <CheckCircle2 className="mt-0.5 h-4 w-4 flex-shrink-0 text-primary" />
+          <div className="mt-6 grid gap-3 sm:grid-cols-2">
+            {[
+              "100% DVSA-verified instructors only",
+              "Free theory & mock tests for learners",
+              "7-day instructor trial — no card needed",
+              "Zero commission — instructors keep 100%",
+            ].map((b) => (
+              <div key={b} className="flex items-center gap-2.5 text-sm font-medium text-foreground">
+                <CheckCircle2 className="h-4 w-4 flex-shrink-0 text-primary" />
                 <span>{b}</span>
               </div>
             ))}
           </div>
           <div className="mt-8 flex w-full flex-col items-stretch gap-3 sm:w-auto sm:flex-row sm:items-center sm:gap-4">
-            <Link to="/find-instructors" className="group inline-flex items-center justify-center gap-2 bg-primary px-7 py-3.5 text-[11.5px] font-bold uppercase tracking-[0.16em] text-primary-foreground transition-all hover:bg-primary/90 hover:shadow-[0_10px_30px_-10px_hsl(var(--primary)/0.5)] sm:px-9 sm:py-4 sm:text-[12px] sm:tracking-[0.2em]">
-              Find your instructor <ArrowRight className="h-3.5 w-3.5" />
+            <Link to="/find-instructors" className="group inline-flex items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-primary via-emerald-600 to-accent px-8 py-4 text-xs sm:text-sm font-bold uppercase tracking-wider text-white shadow-md hover:shadow-lg transition-all hover:scale-[1.02]">
+              Find your instructor <ArrowRight className="h-4 w-4" />
             </Link>
-            <Link to="/register" className="inline-flex items-center justify-center gap-2 px-2 py-3 text-[11.5px] font-semibold uppercase tracking-[0.18em] text-foreground/85 transition-colors hover:text-primary sm:py-4 sm:text-[12px] sm:tracking-[0.2em]">
-              Start instructor trial
+            <Link to="/register" className="inline-flex items-center justify-center gap-2 rounded-2xl border border-border px-6 py-4 text-xs sm:text-sm font-bold uppercase tracking-wider text-foreground hover:bg-secondary transition-colors">
+              Start Instructor Trial
             </Link>
           </div>
         </div>
@@ -147,24 +159,24 @@ const CTABanner = () => (
           <div className="relative isolate h-full overflow-hidden rounded-3xl border border-primary/30 bg-gradient-to-br from-[hsl(165_75%_12%)] via-primary to-[hsl(158_85%_22%)] p-7 text-primary-foreground shadow-[0_30px_80px_-20px_hsl(158_84%_37%/0.50),0_0_40px_hsl(152_95%_42%/0.25)] sm:p-9">
             <div aria-hidden className="pointer-events-none absolute -right-20 -top-20 -z-10 h-56 w-56 rounded-full bg-accent/30 blur-[80px]" />
             <div aria-hidden className="pointer-events-none absolute -left-20 -bottom-20 -z-10 h-56 w-56 rounded-full bg-accent/20 blur-[80px]" />
-            <span className="font-mono text-[10px] font-medium uppercase tracking-[0.34em] text-primary-foreground/70">Our promise</span>
-            <h3 className="mt-4 font-display text-[1.5rem] font-semibold leading-[1.1] tracking-[-0.02em] text-primary-foreground sm:text-[1.875rem]">
-              Three guarantees, <span className="italic text-accent">every booking.</span>
+            <span className="font-mono text-xs font-bold uppercase tracking-wider text-primary-foreground/80">Our Promise</span>
+            <h3 className="mt-3 font-display text-xl sm:text-2xl font-extrabold text-white">
+              Three Guarantees with Every Booking
             </h3>
-            <div className="mt-7 space-y-3">
+            <div className="mt-6 space-y-3">
               {[
                 { icon: ShieldCheck, label: "DVSA Verified", sub: "Every instructor manually checked" },
                 { icon: Clock, label: "Real-Time Booking", sub: "Confirm in seconds, not days" },
                 { icon: CheckCircle2, label: "Zero Commission", sub: "Instructors keep 100%" },
               ].map((g, i) => (
-                <div key={g.label} className="group flex items-start gap-4 border-b border-white/10 pb-4 last:border-0 last:pb-0">
-                  <span className="font-mono text-[10px] font-medium uppercase tracking-[0.32em] tabular-nums text-primary-foreground/45">{String(i + 1).padStart(2, "0")}</span>
-                  <span className="relative flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-xl bg-white/10 ring-1 ring-inset ring-white/20 backdrop-blur-sm transition-all duration-500 group-hover:bg-white group-hover:text-primary group-hover:ring-white">
+                <div key={g.label} className="group flex items-center gap-3.5 border-b border-white/10 pb-3.5 last:border-0 last:pb-0">
+                  <span className="font-mono text-xs font-bold text-primary-foreground/60">0{i + 1}</span>
+                  <span className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-xl bg-white/10 ring-1 ring-inset ring-white/20 backdrop-blur-sm transition-all duration-300 group-hover:bg-white group-hover:text-primary">
                     <g.icon className="h-5 w-5" strokeWidth={1.75} />
                   </span>
                   <div className="leading-snug">
-                    <p className="text-[12.5px] font-bold uppercase tracking-[0.16em] text-primary-foreground">{g.label}</p>
-                    <p className="mt-1 text-[12.5px] text-primary-foreground/70">{g.sub}</p>
+                    <p className="text-sm font-bold text-white">{g.label}</p>
+                    <p className="text-xs text-white/80">{g.sub}</p>
                   </div>
                 </div>
               ))}
