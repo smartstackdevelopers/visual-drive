@@ -13,6 +13,7 @@ import HeroSection from "@/components/redesign/HeroSection";
 import StatsSection from "@/components/redesign/StatsSection";
 import MarqueeBand from "@/components/redesign/MarqueeBand";
 import ServicesSection from "@/components/redesign/ServicesSection";
+import ModuleExplorer from "@/components/redesign/ModuleExplorer";
 import InteractiveShowcase from "@/components/redesign/InteractiveShowcase";
 import ProcessSection from "@/components/redesign/ProcessSection";
 import WhyUsSection from "@/components/redesign/WhyUsSection";
@@ -197,6 +198,8 @@ const Index = () => {
           <MarqueeBand />
           <SectionDivider />
           <ServicesSection />
+          <SectionDivider />
+          <ModuleExplorer />
           <SectionDivider />
           <InteractiveShowcase />
           <SectionDivider />

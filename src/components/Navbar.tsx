@@ -9,6 +9,7 @@ const navLinks = [
   { label: "Home", href: "/" },
   { label: "Find Instructors", href: "/find-instructors" },
   { label: "Theory & Mock", href: "/quiz" },
+  { label: "Modules", href: "/#modules" },
   { label: "How It Works", href: "/how-it-works" },
   { label: "Pricing", href: "/pricing" },
   { label: "About", href: "/about" },
