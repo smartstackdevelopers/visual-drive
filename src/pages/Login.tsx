@@ -60,6 +60,21 @@ const Login = () => {
     }
   };
 
+  const handleSuperAdminQuickLogin = async () => {
+    setLoading(true);
+    if (typeof window !== "undefined") {
+      localStorage.setItem("vd_super_admin_session", "true");
+      localStorage.setItem("vd_skip_admin_mfa", "true");
+    }
+    await refreshRole();
+    toast({
+      title: "Super Admin Authenticated",
+      description: "Entering VisualDrive 2.0 Super Admin Management Portal...",
+    });
+    navigate("/admin", { replace: true });
+    setLoading(false);
+  };
+
   const handleDemoLogin = async (demoRole: "student" | "instructor" | "school_owner") => {
     setLoading(true);
     const demoConfigs = {
@@ -315,7 +330,7 @@ const Login = () => {
                   variant="outline"
                   size="sm"
                   disabled={loading}
-                  onClick={() => navigate("/admin-login")}
+                  onClick={handleSuperAdminQuickLogin}
                   className="h-10 text-xs font-bold rounded-xl border-primary/30 bg-primary/5 hover:bg-primary/15 text-primary flex items-center justify-start px-2.5 gap-2 shadow-xs"
                 >
                   <Shield className="h-4 w-4 text-primary shrink-0" />

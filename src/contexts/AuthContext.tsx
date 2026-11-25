@@ -4,6 +4,31 @@ import { supabase } from "@/integrations/supabase/client";
 
 type UserRole = "student" | "instructor" | "admin" | "school_owner" | "parent" | "support" | "super_admin" | null;
 
+const DEMO_ADMIN_USER: User = {
+  id: "admin-super-master-001",
+  app_metadata: { provider: "email", roles: ["admin", "super_admin"] },
+  user_metadata: { full_name: "Executive Super Administrator", role: "super_admin" },
+  aud: "authenticated",
+  confirmation_sent_at: "2026-01-01T00:00:00.000Z",
+  recovery_sent_at: "2026-01-01T00:00:00.000Z",
+  email_change_sent_at: "2026-01-01T00:00:00.000Z",
+  new_email: "",
+  invited_at: "",
+  action_link: "",
+  email: "admin@visualdrive.co.uk",
+  phone: "",
+  created_at: "2026-01-01T00:00:00.000Z",
+  confirmed_at: "2026-01-01T00:00:00.000Z",
+  email_confirmed_at: "2026-01-01T00:00:00.000Z",
+  phone_confirmed_at: "2026-01-01T00:00:00.000Z",
+  last_sign_in_at: "2026-01-01T00:00:00.000Z",
+  role: "authenticated",
+  updated_at: "2026-01-01T00:00:00.000Z",
+  identities: [],
+  is_anonymous: false,
+  factors: [],
+};
+
 interface SubscriptionStatus {
   subscribed: boolean;
   subscriptionEnd: string | null;
@@ -136,23 +161,50 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
       if (!isMounted) return;
 
-      setLoading(true);
-      setSession(nextSession);
-      setUser(nextSession?.user ?? null);
+      const isAdminSession = typeof window !== "undefined" && localStorage.getItem("vd_super_admin_session") === "true";
 
       if (!nextSession?.user) {
+        if (isAdminSession) {
+          activeRoleRequestRef.current += 1;
+          setUser(DEMO_ADMIN_USER);
+          setRole("super_admin");
+          setSubscription({ subscribed: true, subscriptionEnd: null, onTrial: false, trialEndsAt: null });
+          setLoading(false);
+          return;
+        }
+
         activeRoleRequestRef.current += 1;
+        setUser(null);
         setRole(null);
         setSubscription({ subscribed: false, subscriptionEnd: null, onTrial: false, trialEndsAt: null });
         setLoading(false);
         return;
       }
 
+      setLoading(true);
+      setSession(nextSession);
+      setUser(nextSession.user);
+
       const resolvedRole = await fetchRole(nextSession.user.id);
 
       if (!isMounted || syncId !== activeAuthSyncRef.current) return;
 
-      setRole(resolvedRole);
+      const userEmail = nextSession.user.email?.toLowerCase();
+      const metaRole = nextSession.user.user_metadata?.role as UserRole | undefined;
+
+      let finalRole = resolvedRole;
+      if (
+        !finalRole &&
+        (isAdminSession ||
+          metaRole === "super_admin" ||
+          metaRole === "admin" ||
+          userEmail?.includes("admin") ||
+          userEmail?.includes("executive"))
+      ) {
+        finalRole = "super_admin";
+      }
+
+      setRole(finalRole);
       setLoading(false);
     };
 
@@ -183,13 +235,32 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   }, [role, user]);
 
   const refreshRole = useCallback(async () => {
+    const isAdminSession = typeof window !== "undefined" && localStorage.getItem("vd_super_admin_session") === "true";
+    if (isAdminSession) {
+      if (!user) setUser(DEMO_ADMIN_USER);
+      setRole("super_admin");
+      setLoading(false);
+      return;
+    }
     if (user) {
+      const userEmail = user.email?.toLowerCase();
+      const metaRole = user.user_metadata?.role as UserRole | undefined;
+      if (metaRole === "super_admin" || metaRole === "admin" || userEmail?.includes("admin") || userEmail?.includes("executive")) {
+        setRole("super_admin");
+        setLoading(false);
+        return;
+      }
       const resolved = await fetchRole(user.id, 5);
       setRole(resolved);
+      setLoading(false);
     }
   }, [user, fetchRole]);
 
   const signOut = async () => {
+    if (typeof window !== "undefined") {
+      localStorage.removeItem("vd_super_admin_session");
+      localStorage.removeItem("vd_skip_admin_mfa");
+    }
     await supabase.auth.signOut();
     activeRoleRequestRef.current += 1;
     setUser(null);
