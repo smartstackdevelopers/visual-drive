@@ -1424,13 +1424,15 @@ const AdminPanel = () => {
           )}
 
           {/* ========== ANALYTICS ========== */}
-          {section === "analytics" && analytics && (
+          {section === "analytics" && (
             <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-6">
               <AdvancedBIDashboard mode="super_admin" />
 
-              <Separator className="my-6 border-border/60" />
+              {analytics && (
+                <>
+                  <Separator className="my-6 border-border/60" />
 
-              <h2 className="font-display text-xl font-bold">Historical Snapshot</h2>
+                  <h2 className="font-display text-xl font-bold">Historical Snapshot</h2>
 
               <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
                 <StatCard icon={DollarSign} label="Total Revenue" value={formatCurrency(analytics.totalRevenue)} color="bg-gradient-to-br from-emerald-500 to-emerald-600" />
@@ -1572,6 +1574,8 @@ const AdminPanel = () => {
               </div>
 
               <ConversionFunnel />
+                </>
+              )}
             </motion.div>
           )}
           {section === "analytics" && !analytics && loading && (

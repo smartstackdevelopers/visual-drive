@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { useSEO } from "@/hooks/useSEO";
 import { Link, useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
-import { Eye, EyeOff, Mail, Lock, Shield, Star, Users } from "lucide-react";
+import { Eye, EyeOff, Mail, Lock, Shield, Star, Users, GraduationCap, Car, Building2, Sparkles, ArrowRight } from "lucide-react";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import { Button } from "@/components/ui/button";
@@ -56,6 +56,96 @@ const Login = () => {
     const { error } = await supabase.auth.signInWithPassword({ email, password });
     if (error) {
       toast({ title: "Login failed", description: error.message, variant: "destructive" });
+      setLoading(false);
+    }
+  };
+
+  const handleDemoLogin = async (demoRole: "student" | "instructor" | "school_owner") => {
+    setLoading(true);
+    const demoConfigs = {
+      student: {
+        email: "student@visualdrive.co.uk",
+        pass: "VisualDrive2026!",
+        name: "Alex Morgan (Learner)",
+        redirect: "/student-dashboard",
+      },
+      instructor: {
+        email: "instructor@visualdrive.co.uk",
+        pass: "VisualDrive2026!",
+        name: "David Miller (DVSA ADI)",
+        redirect: "/instructor-dashboard",
+      },
+      school_owner: {
+        email: "school@visualdrive.co.uk",
+        pass: "VisualDrive2026!",
+        name: "Apex Driving Academy",
+        redirect: "/school-dashboard",
+      },
+    };
+
+    const config = demoConfigs[demoRole];
+
+    try {
+      let { data: signInData, error: signInErr } = await supabase.auth.signInWithPassword({
+        email: config.email,
+        password: config.pass,
+      });
+
+      let userId = signInData?.user?.id;
+
+      if (signInErr || !userId) {
+        const { data: signUpData } = await supabase.auth.signUp({
+          email: config.email,
+          password: config.pass,
+          options: { data: { full_name: config.name } },
+        });
+        userId = signUpData?.user?.id;
+
+        if (!userId) {
+          const { data: retryData } = await supabase.auth.signInWithPassword({
+            email: config.email,
+            password: config.pass,
+          });
+          userId = retryData?.user?.id;
+        }
+      }
+
+      if (userId) {
+        await supabase.from("user_roles").upsert(
+          [{ user_id: userId, role: demoRole }],
+          { onConflict: "user_id,role" }
+        );
+
+        await supabase.from("profiles").upsert(
+          {
+            user_id: userId,
+            full_name: config.name,
+            phone: "+44 7700 900077",
+            subscription_active: true,
+          },
+          { onConflict: "user_id" }
+        );
+
+        toast({
+          title: `Welcome, ${config.name}!`,
+          description: `Logged in as demo ${demoRole}. Redirecting to dashboard...`,
+        });
+
+        navigate(config.redirect, { replace: true });
+      } else {
+        toast({
+          title: "Demo login unavailable",
+          description: "Please check your network or sign in manually.",
+          variant: "destructive",
+        });
+      }
+    } catch (err: any) {
+      toast({
+        title: "Demo access error",
+        description: err.message || "Failed to initialize demo session.",
+        variant: "destructive",
+      });
+    } finally {
       setLoading(false);
     }
   };
@@ -178,10 +268,72 @@ const Login = () => {
               </div>
             </form>
 
+            {/* Quick 1-Click Demo Profiles for Seamless Testing */}
+            <div className="mt-6 pt-5 border-t border-border">
+              <div className="flex items-center gap-2 mb-3">
+                <Sparkles className="h-4 w-4 text-primary" />
+                <span className="text-xs font-bold uppercase tracking-wider text-foreground">
+                  Quick Demo Sign-In (1-Click)
+                </span>
+              </div>
+              <div className="grid grid-cols-2 gap-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  disabled={loading}
+                  onClick={() => handleDemoLogin("student")}
+                  className="h-10 text-xs font-bold rounded-xl border-primary/20 hover:bg-primary/10 hover:text-primary hover:border-primary/40 flex items-center justify-start px-2.5 gap-2"
+                >
+                  <GraduationCap className="h-4 w-4 text-primary shrink-0" />
+                  <span className="truncate">Learner Demo</span>
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  disabled={loading}
+                  onClick={() => handleDemoLogin("instructor")}
+                  className="h-10 text-xs font-bold rounded-xl border-primary/20 hover:bg-primary/10 hover:text-primary hover:border-primary/40 flex items-center justify-start px-2.5 gap-2"
+                >
+                  <Car className="h-4 w-4 text-emerald-600 shrink-0" />
+                  <span className="truncate">Instructor Demo</span>
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  disabled={loading}
+                  onClick={() => handleDemoLogin("school_owner")}
+                  className="h-10 text-xs font-bold rounded-xl border-primary/20 hover:bg-primary/10 hover:text-primary hover:border-primary/40 flex items-center justify-start px-2.5 gap-2"
+                >
+                  <Building2 className="h-4 w-4 text-teal-600 shrink-0" />
+                  <span className="truncate">School Demo</span>
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  disabled={loading}
+                  onClick={() => navigate("/admin-login")}
+                  className="h-10 text-xs font-bold rounded-xl border-primary/30 bg-primary/5 hover:bg-primary/15 text-primary flex items-center justify-start px-2.5 gap-2 shadow-xs"
+                >
+                  <Shield className="h-4 w-4 text-primary shrink-0" />
+                  <span className="truncate">Super Admin</span>
+                </Button>
+              </div>
+            </div>
+
             <p className="text-sm text-muted-foreground text-center mt-6">
               Don't have an account?{" "}
               <Link to="/register" className="text-primary hover:underline font-semibold">Register</Link>
             </p>
+
+            <div className="mt-4 pt-3 border-t border-border/60 text-center">
+              <Link to="/admin-login" className="inline-flex items-center gap-1.5 text-xs font-semibold text-primary hover:underline">
+                <Shield className="h-3.5 w-3.5" /> Platform Administrator or Super Admin? Sign in here
+              </Link>
+            </div>
           </motion.div>
         </div>
       </main>

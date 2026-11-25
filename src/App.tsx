@@ -111,10 +111,22 @@ const App = () => (
 
               {/* Convenience Route Aliases */}
               <Route path="/student" element={<Navigate to="/student-dashboard" replace />} />
+              <Route path="/students" element={<Navigate to="/student-dashboard" replace />} />
+              <Route path="/learner" element={<Navigate to="/student-dashboard" replace />} />
+              <Route path="/learners" element={<Navigate to="/student-dashboard" replace />} />
               <Route path="/instructor" element={<Navigate to="/instructor-dashboard" replace />} />
+              <Route path="/instructors" element={<Navigate to="/find-instructors" replace />} />
               <Route path="/parent" element={<Navigate to="/parent-dashboard" replace />} />
               <Route path="/school" element={<Navigate to="/school-dashboard" replace />} />
+              <Route path="/schools" element={<Navigate to="/school-dashboard" replace />} />
+              <Route path="/super-admin" element={<Navigate to="/admin" replace />} />
+              <Route path="/superadmin" element={<Navigate to="/admin" replace />} />
+              <Route path="/admin-dashboard" element={<Navigate to="/admin" replace />} />
+              <Route path="/admin-portal" element={<Navigate to="/admin" replace />} />
               <Route path="/dashboard" element={<Navigate to="/login" replace />} />
+              <Route path="/signin" element={<Navigate to="/login" replace />} />
+              <Route path="/signup" element={<Navigate to="/register" replace />} />
+              <Route path="/portal" element={<Navigate to="/login" replace />} />
 
               {/* Protected Role Portals */}
               <Route
