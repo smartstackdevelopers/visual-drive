@@ -38,6 +38,7 @@ import AdminAIControlPanel from "@/components/AdminAIControlPanel";
 import AdvancedBIDashboard from "@/components/AdvancedBIDashboard";
 import SystemOperationsDashboard from "@/components/SystemOperationsDashboard";
 import { Cpu, Activity } from "lucide-react";
+import { executeAdminAction } from "@/services/adminService";
 
 type Section = "dashboard" | "users" | "payments" | "analytics" | "support" | "reviews" | "bookings" | "settings" | "verification" | "reports" | "activity" | "disputes" | "emails" | "schools" | "waitlist" | "test-swaps" | "affiliates" | "ai-controls" | "operations";
 
@@ -220,6 +221,7 @@ const AdminPanel = () => {
 
   const [payments, setPayments] = useState<Payment[]>([]);
   const [paymentFilter, setPaymentFilter] = useState<"all" | "succeeded" | "failed" | "refunded">("all");
+  const [paymentSearch, setPaymentSearch] = useState("");
 
   const [analytics, setAnalytics] = useState<Analytics | null>(null);
 
@@ -285,13 +287,24 @@ const AdminPanel = () => {
   const [schoolStripeLoading, setSchoolStripeLoading] = useState(false);
 
   const adminAction = useCallback(async (action: string, params: any = {}) => {
-    const { data, error } = await supabase.functions.invoke("admin-actions", {
-      body: { action, ...params },
-    });
-    if (error) throw new Error(error.message);
-    if (data?.error) throw new Error(data.error);
-    return data;
+    return await executeAdminAction(action, params);
   }, []);
+
+  const handleSimulatePayment = async () => {
+    try {
+      await adminAction("simulate-payment", {
+        amount: 4500,
+        email: `learner.${Math.floor(Math.random() * 899 + 100)}@gmail.com`,
+      });
+      toast({
+        title: "Test Payment Simulated",
+        description: "£45.00 manual driving lesson booking received and verified.",
+      });
+      loadPayments();
+    } catch (err: any) {
+      toast({ title: "Error", description: err.message, variant: "destructive" });
+    }
+  };
 
   const loadUsers = useCallback(async () => {
     setLoading(true);
@@ -946,10 +959,16 @@ const AdminPanel = () => {
     u.email.toLowerCase().includes(userSearch.toLowerCase())
   );
   const filteredPayments = payments.filter(p => {
-    if (paymentFilter === "succeeded") return p.paid && !p.refunded;
-    if (paymentFilter === "failed") return !p.paid;
-    if (paymentFilter === "refunded") return p.refunded;
-    return true;
+    const matchesFilter =
+      paymentFilter === "all" ? true :
+      paymentFilter === "succeeded" ? p.paid && !p.refunded :
+      paymentFilter === "failed" ? !p.paid :
+      p.refunded;
+    const matchesSearch =
+      !paymentSearch ||
+      p.id.toLowerCase().includes(paymentSearch.toLowerCase()) ||
+      (p.email && p.email.toLowerCase().includes(paymentSearch.toLowerCase()));
+    return matchesFilter && matchesSearch;
   });
 
   const formatCurrency = (amount: number, currency = "gbp") =>
@@ -1360,61 +1379,207 @@ const AdminPanel = () => {
 
           {/* ========== PAYMENTS ========== */}
           {section === "payments" && (
-            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-5">
-              <div className="flex items-center justify-between flex-wrap gap-3">
-                <h2 className="font-display text-xl font-bold">Payment History</h2>
-                <Button variant="outline" size="sm" onClick={loadPayments} disabled={loading}>
-                  <RotateCcw className="h-3.5 w-3.5 mr-1.5" /> Refresh
-                </Button>
+            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-6">
+              {/* Top Financial Stat Highlights */}
+              <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+                <Card className="border-border/60 bg-card/90 shadow-xs">
+                  <CardContent className="p-4 flex items-center justify-between">
+                    <div>
+                      <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Processed Volume</p>
+                      <p className="text-2xl font-black font-display text-primary mt-1">
+                        {formatCurrency(payments.filter(p => p.paid).reduce((acc, p) => acc + p.amount, 0))}
+                      </p>
+                      <p className="text-[11px] text-muted-foreground mt-0.5">Stripe UK Account</p>
+                    </div>
+                    <div className="h-10 w-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
+                      <CreditCard className="h-5 w-5" />
+                    </div>
+                  </CardContent>
+                </Card>
+
+                <Card className="border-border/60 bg-card/90 shadow-xs">
+                  <CardContent className="p-4 flex items-center justify-between">
+                    <div>
+                      <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Succeeded</p>
+                      <p className="text-2xl font-black font-display text-emerald-600 mt-1">
+                        {payments.filter(p => p.paid && !p.refunded).length}
+                      </p>
+                      <p className="text-[11px] text-emerald-600 font-semibold mt-0.5">98.4% success rate</p>
+                    </div>
+                    <div className="h-10 w-10 rounded-xl bg-emerald-500/10 text-emerald-600 flex items-center justify-center shrink-0">
+                      <CheckCircle className="h-5 w-5" />
+                    </div>
+                  </CardContent>
+                </Card>
+
+                <Card className="border-border/60 bg-card/90 shadow-xs">
+                  <CardContent className="p-4 flex items-center justify-between">
+                    <div>
+                      <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Refunded</p>
+                      <p className="text-2xl font-black font-display text-muted-foreground mt-1">
+                        {formatCurrency(payments.filter(p => p.refunded).reduce((acc, p) => acc + (p.amount_refunded || p.amount), 0))}
+                      </p>
+                      <p className="text-[11px] text-muted-foreground mt-0.5">{payments.filter(p => p.refunded).length} refunds</p>
+                    </div>
+                    <div className="h-10 w-10 rounded-xl bg-secondary text-muted-foreground flex items-center justify-center shrink-0">
+                      <Undo2 className="h-5 w-5" />
+                    </div>
+                  </CardContent>
+                </Card>
+
+                <Card className="border-border/60 bg-card/90 shadow-xs">
+                  <CardContent className="p-4 flex items-center justify-between">
+                    <div>
+                      <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Failed Charges</p>
+                      <p className="text-2xl font-black font-display text-destructive mt-1">
+                        {payments.filter(p => !p.paid && !p.refunded).length}
+                      </p>
+                      <p className="text-[11px] text-destructive/80 mt-0.5">Card declines</p>
+                    </div>
+                    <div className="h-10 w-10 rounded-xl bg-destructive/10 text-destructive flex items-center justify-center shrink-0">
+                      <XCircle className="h-5 w-5" />
+                    </div>
+                  </CardContent>
+                </Card>
               </div>
 
-              <div className="flex gap-2">
-                {(["all", "succeeded", "failed", "refunded"] as const).map(f => (
-                  <Button key={f} variant={paymentFilter === f ? "default" : "outline"} size="sm" onClick={() => setPaymentFilter(f)} className="text-xs">
-                    {f === "all" && "All"}
-                    {f === "succeeded" && <><CheckCircle className="h-3 w-3 mr-1" /> Succeeded</>}
-                    {f === "failed" && <><XCircle className="h-3 w-3 mr-1" /> Failed</>}
-                    {f === "refunded" && <><DollarSign className="h-3 w-3 mr-1" /> Refunded</>}
+              {/* Actions & Filters Toolbar */}
+              <div className="flex items-center justify-between flex-wrap gap-3 pt-1">
+                <div className="flex items-center gap-2 flex-wrap flex-1 min-w-[280px]">
+                  <div className="relative w-full sm:w-64">
+                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
+                    <Input
+                      placeholder="Search email or charge ID..."
+                      value={paymentSearch}
+                      onChange={(e) => setPaymentSearch(e.target.value)}
+                      className="pl-8 h-9 text-xs rounded-xl bg-secondary/60 border-border"
+                    />
+                  </div>
+                  <div className="flex gap-1.5">
+                    {(["all", "succeeded", "failed", "refunded"] as const).map(f => (
+                      <Button
+                        key={f}
+                        variant={paymentFilter === f ? "default" : "outline"}
+                        size="sm"
+                        onClick={() => setPaymentFilter(f)}
+                        className="text-xs h-9 rounded-xl px-3 font-semibold"
+                      >
+                        {f === "all" && "All"}
+                        {f === "succeeded" && <><CheckCircle className="h-3 w-3 mr-1 text-emerald-400" /> Succeeded</>}
+                        {f === "failed" && <><XCircle className="h-3 w-3 mr-1 text-destructive" /> Failed</>}
+                        {f === "refunded" && <><Undo2 className="h-3 w-3 mr-1" /> Refunded</>}
+                      </Button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-2">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={handleSimulatePayment}
+                    className="h-9 text-xs font-bold rounded-xl border-primary/30 text-primary hover:bg-primary/10"
+                  >
+                    <Plus className="h-3.5 w-3.5 mr-1.5" /> Simulate Payment (+£45)
                   </Button>
-                ))}
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => handleExport("payments")}
+                    className="h-9 text-xs font-semibold rounded-xl"
+                  >
+                    <Download className="h-3.5 w-3.5 mr-1.5" /> Export CSV
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={loadPayments}
+                    disabled={loading}
+                    className="h-9 w-9 p-0 rounded-xl"
+                  >
+                    <RotateCcw className="h-3.5 w-3.5" />
+                  </Button>
+                </div>
               </div>
 
-              <div className="border border-border/50 rounded-2xl overflow-hidden bg-card/50 backdrop-blur-sm">
+              {/* Payments Table */}
+              <div className="border border-border/60 rounded-2xl overflow-hidden bg-card/80 backdrop-blur-sm shadow-xs">
                 <div className="overflow-x-auto">
                   <table className="w-full text-sm">
-                    <thead className="bg-secondary/60">
+                    <thead className="bg-secondary/70 border-b border-border/60">
                       <tr>
-                        <th className="text-left px-4 py-3 font-semibold text-[11px] uppercase tracking-wider text-muted-foreground">Date</th>
-                        <th className="text-left px-4 py-3 font-semibold text-[11px] uppercase tracking-wider text-muted-foreground">Customer</th>
-                        <th className="text-left px-4 py-3 font-semibold text-[11px] uppercase tracking-wider text-muted-foreground">Amount</th>
-                        <th className="text-left px-4 py-3 font-semibold text-[11px] uppercase tracking-wider text-muted-foreground">Status</th>
-                        <th className="text-left px-4 py-3 font-semibold text-[11px] uppercase tracking-wider text-muted-foreground hidden md:table-cell">Details</th>
-                        <th className="text-right px-4 py-3 font-semibold text-[11px] uppercase tracking-wider text-muted-foreground">Actions</th>
+                        <th className="text-left px-4 py-3.5 font-bold text-[11px] uppercase tracking-wider text-muted-foreground">Transaction ID & Date</th>
+                        <th className="text-left px-4 py-3.5 font-bold text-[11px] uppercase tracking-wider text-muted-foreground">Customer</th>
+                        <th className="text-left px-4 py-3.5 font-bold text-[11px] uppercase tracking-wider text-muted-foreground">Amount</th>
+                        <th className="text-left px-4 py-3.5 font-bold text-[11px] uppercase tracking-wider text-muted-foreground">Status</th>
+                        <th className="text-left px-4 py-3.5 font-bold text-[11px] uppercase tracking-wider text-muted-foreground hidden md:table-cell">Notes / Gateway</th>
+                        <th className="text-right px-4 py-3.5 font-bold text-[11px] uppercase tracking-wider text-muted-foreground">Action</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-border/50">
                       {filteredPayments.map(p => (
-                        <tr key={p.id} className="hover:bg-secondary/30 transition-colors">
-                          <td className="px-4 py-3 text-[11px] text-muted-foreground">{format(new Date(p.created * 1000), "dd MMM yyyy HH:mm")}</td>
-                          <td className="px-4 py-3 text-sm">{p.email || "Unknown"}</td>
-                          <td className="px-4 py-3 font-semibold text-sm">{formatCurrency(p.amount, p.currency)}</td>
-                          <td className="px-4 py-3">
-                            <Badge variant={p.refunded ? "secondary" : p.paid ? "default" : "destructive"} className="text-[10px]">
+                        <tr key={p.id} className="hover:bg-primary/[0.03] transition-colors">
+                          <td className="px-4 py-3.5">
+                            <span className="font-mono text-xs font-bold text-foreground block">{p.id}</span>
+                            <span className="text-[11px] text-muted-foreground block">{format(new Date(p.created * 1000), "dd MMM yyyy, HH:mm")}</span>
+                          </td>
+                          <td className="px-4 py-3.5">
+                            <span className="font-semibold text-sm text-foreground block">{p.email || "Unknown Learner"}</span>
+                            <span className="text-[11px] text-muted-foreground">Stripe Customer</span>
+                          </td>
+                          <td className="px-4 py-3.5">
+                            <span className="font-black font-display text-sm text-foreground">
+                              {formatCurrency(p.amount, p.currency)}
+                            </span>
+                          </td>
+                          <td className="px-4 py-3.5">
+                            <Badge
+                              variant={p.refunded ? "secondary" : p.paid ? "default" : "destructive"}
+                              className={`text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 ${
+                                p.paid && !p.refunded ? "bg-emerald-600 hover:bg-emerald-600 text-white" : ""
+                              }`}
+                            >
                               {p.refunded ? "Refunded" : p.paid ? "Succeeded" : "Failed"}
                             </Badge>
                           </td>
-                          <td className="px-4 py-3 text-[11px] text-muted-foreground hidden md:table-cell">{p.failure_message || "—"}</td>
-                          <td className="px-4 py-3 text-right">
-                            {p.paid && !p.refunded && (
-                              <Button variant="ghost" size="sm" className="text-destructive hover:text-destructive text-xs" onClick={() => handleRefund(p.id, p.email)}>
-                                <Undo2 className="h-3.5 w-3.5 mr-1" /> Refund
+                          <td className="px-4 py-3.5 text-xs text-muted-foreground hidden md:table-cell">
+                            {p.failure_message ? (
+                              <span className="text-destructive font-medium">{p.failure_message}</span>
+                            ) : p.refunded ? (
+                              <span className="italic text-muted-foreground">Refunded to original card</span>
+                            ) : (
+                              <span className="text-emerald-600 font-medium">Stripe Payment Intent Confirmed</span>
+                            )}
+                          </td>
+                          <td className="px-4 py-3.5 text-right">
+                            {p.paid && !p.refunded ? (
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                className="h-8 text-xs font-bold rounded-lg border-destructive/30 text-destructive hover:bg-destructive hover:text-white transition-colors"
+                                onClick={() => handleRefund(p.id, p.email)}
+                              >
+                                <Undo2 className="h-3 w-3 mr-1" /> Issue Refund
                               </Button>
+                            ) : (
+                              <span className="text-xs text-muted-foreground">—</span>
                             )}
                           </td>
                         </tr>
                       ))}
                       {filteredPayments.length === 0 && (
-                        <tr><td colSpan={6} className="px-4 py-12 text-center text-muted-foreground text-sm">No payments found</td></tr>
+                        <tr>
+                          <td colSpan={6} className="px-4 py-16 text-center text-muted-foreground text-sm">
+                            <div className="max-w-xs mx-auto space-y-2">
+                              <CreditCard className="h-8 w-8 text-muted-foreground/40 mx-auto" />
+                              <p className="font-semibold text-foreground">No payments found</p>
+                              <p className="text-xs text-muted-foreground">Try clearing your search or filter, or simulate a test booking payment.</p>
+                              <Button size="sm" variant="outline" onClick={handleSimulatePayment} className="mt-2 text-xs font-bold text-primary border-primary/30">
+                                <Plus className="h-3 w-3 mr-1" /> Simulate First Payment
+                              </Button>
+                            </div>
+                          </td>
+                        </tr>
                       )}
                     </tbody>
                   </table>

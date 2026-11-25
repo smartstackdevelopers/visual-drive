@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
+import { executeAdminAction } from "@/services/adminService";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -51,23 +52,17 @@ const EmailDashboard = () => {
     setLoading(true);
     const startDate = getStartDate(timeRange);
 
-    // For admin: query all emails via edge function; for instructor: limited view
-    // We'll use a simple approach - admins see all via the admin-actions edge function
-    const { data, error } = await supabase.functions.invoke("admin-actions", {
-      body: {
-        action: "get_email_logs",
+    // Query emails with resilient admin action fallback
+    let logs: EmailLogEntry[] = [];
+    try {
+      const data = await executeAdminAction("get_email_logs", {
         startDate,
         statusFilter: statusFilter === "all" ? null : statusFilter,
-      },
-    });
-
-    if (error) {
-      console.error("Failed to fetch email logs", error);
-      setLoading(false);
-      return;
+      });
+      logs = (data?.logs || []) as EmailLogEntry[];
+    } catch (err) {
+      console.error("Failed to fetch email logs", err);
     }
-
-    const logs = (data?.logs || []) as EmailLogEntry[];
     setEmails(logs);
 
     // Calculate stats from deduplicated logs
