@@ -36,7 +36,7 @@ const TiltCard = ({ tag, title, copy, Icon, image }: { tag: string; title: strin
       onMouseMove={handleMove}
       onMouseLeave={handleLeave}
       style={{ rotateX: rx, rotateY: ry, transformPerspective: 1200 }}
-      className="group relative h-full overflow-hidden border border-border/60 bg-card transition-colors duration-500 hover:border-primary/40"
+      className="group relative h-full overflow-hidden rounded-3xl border border-border/80 bg-card transition-all duration-500 hover:border-primary/50 hover:shadow-[0_20px_50px_-15px_hsl(var(--primary)/0.25),0_0_25px_hsl(var(--accent)/0.15)]"
     >
       <div className="relative aspect-[4/5] overflow-hidden bg-primary/5">
         <img src={image} alt={title} loading="lazy" className="absolute inset-0 h-full w-full object-cover transition-transform duration-700 group-hover:scale-105" />

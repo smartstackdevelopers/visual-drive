@@ -90,7 +90,7 @@ const TestimonialsSection = () => (
               {r.service}
             </p>
             <figcaption className="mt-6 flex items-center gap-4 border-t border-border/60 pt-5">
-              <span className="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-primary to-[hsl(220_90%_28%)] font-display text-xs font-bold uppercase tracking-[0.14em] text-primary-foreground ring-1 ring-inset ring-white/10">{initials(r.name)}</span>
+              <span className="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-primary to-[hsl(165_75%_12%)] font-display text-xs font-bold uppercase tracking-[0.14em] text-primary-foreground ring-1 ring-inset ring-white/10">{initials(r.name)}</span>
               <div className="min-w-0">
                 <p className="font-display text-base font-semibold tracking-[-0.01em] text-foreground">{r.name}</p>
                 <p className="mt-0.5 text-[12px] text-foreground/70">{r.car} · {r.location}</p>
@@ -143,7 +143,7 @@ const CTABanner = () => (
         </div>
 
         <div className="lg:col-span-5">
-          <div className="relative isolate h-full overflow-hidden rounded-2xl border border-primary/30 bg-gradient-to-br from-primary via-primary to-[hsl(220_90%_28%)] p-7 text-primary-foreground shadow-[0_30px_80px_-30px_hsl(var(--primary)/0.55)] sm:p-9">
+          <div className="relative isolate h-full overflow-hidden rounded-3xl border border-primary/30 bg-gradient-to-br from-[hsl(165_75%_12%)] via-primary to-[hsl(158_85%_22%)] p-7 text-primary-foreground shadow-[0_30px_80px_-20px_hsl(158_84%_37%/0.50),0_0_40px_hsl(152_95%_42%/0.25)] sm:p-9">
             <div aria-hidden className="pointer-events-none absolute -right-20 -top-20 -z-10 h-56 w-56 rounded-full bg-accent/30 blur-[80px]" />
             <div aria-hidden className="pointer-events-none absolute -left-20 -bottom-20 -z-10 h-56 w-56 rounded-full bg-accent/20 blur-[80px]" />
             <span className="font-mono text-[10px] font-medium uppercase tracking-[0.34em] text-primary-foreground/70">Our promise</span>

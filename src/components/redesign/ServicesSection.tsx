@@ -14,8 +14,8 @@ type Service = { icon: LucideIcon; title: string; desc: string; price: string; h
 const services: Service[] = [
   { icon: Search, title: "Find Instructors", desc: "Filter by postcode, price, transmission and live availability.", price: "Free for learners", href: "/find-instructors", image: imgFind },
   { icon: Calendar, title: "Real-time Booking", desc: "See open slots and book in seconds. No back-and-forth required.", price: "Same-tab checkout", href: "/find-instructors", image: imgBook },
-  { icon: BookOpen, title: "Theory Practice", desc: "800+ DVSA-aligned questions, mock tests and hazard perception.", price: "Always free", href: "/test-readiness-quiz", image: imgTheory },
-  { icon: Award, title: "Mock & Hazard", desc: "Full mock tests with pass marks 43/50 and 44/75 — exam-realistic.", price: "Always free", href: "/test-readiness-quiz", image: imgMock },
+  { icon: BookOpen, title: "Theory Practice", desc: "800+ DVSA-aligned questions, mock tests and hazard perception.", price: "Always free", href: "/quiz", image: imgTheory },
+  { icon: Award, title: "Mock & Hazard", desc: "Full mock tests with pass marks 43/50 and 44/75 — exam-realistic.", price: "Always free", href: "/quiz", image: imgMock },
   { icon: BarChart3, title: "Progress Tracking", desc: "Per-skill ratings, lesson notes and a clear path to test-ready.", price: "Built-in", href: "/how-it-works", image: imgTrack },
   { icon: Building2, title: "School Tools", desc: "White-label branding, analytics and course booking for schools.", price: "From £79.99/mo", href: "/pricing", image: imgSchool },
 ];

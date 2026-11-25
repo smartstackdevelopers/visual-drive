@@ -8,9 +8,9 @@ import logoVD from "@/assets/logo-vd-social.png";
 const navLinks = [
   { label: "Home", href: "/" },
   { label: "Find Instructors", href: "/find-instructors" },
+  { label: "Theory & Mock", href: "/quiz" },
   { label: "How It Works", href: "/how-it-works" },
   { label: "Pricing", href: "/pricing" },
-  { label: "Blog", href: "/blog" },
   { label: "About", href: "/about" },
 ];
 
@@ -41,6 +41,7 @@ const Navbar = () => {
         <Link to="/" className="flex items-center gap-2.5 select-none" aria-label="Visual Drive Home">
           <img src={logoVD} alt="Visual Drive logo" className="h-9 w-9 rounded-xl shadow-glow object-cover" />
           <span className="font-display text-[18px] font-bold tracking-tight text-foreground">Visual Drive</span>
+          <span className="hidden sm:inline-flex items-center text-[10px] font-bold uppercase tracking-wider text-primary bg-primary/10 border border-primary/25 px-2 py-0.5 rounded-full ml-1">UK</span>
         </Link>
 
         <div className="hidden md:flex items-center gap-1">

@@ -155,7 +155,7 @@ const Pricing = () => {
             <div aria-hidden className="pointer-events-none absolute -left-32 bottom-0 h-[360px] w-[360px] rounded-full bg-primary/[0.05] blur-[120px]" />
 
             <div className="container relative mx-auto px-5 sm:px-6 lg:px-12">
-              <div className="relative isolate grid grid-cols-1 divide-y divide-white/10 overflow-hidden rounded-2xl border border-primary/30 bg-gradient-to-br from-primary via-primary to-[hsl(220_90%_28%)] shadow-[0_30px_80px_-30px_hsl(var(--primary)/0.5)] sm:grid-cols-2 sm:divide-y-0 sm:[&>*:nth-child(2)]:border-l sm:[&>*:nth-child(2)]:border-white/10 sm:[&>*:nth-child(3)]:border-t sm:[&>*:nth-child(3)]:border-white/10 sm:[&>*:nth-child(4)]:border-l sm:[&>*:nth-child(4)]:border-t sm:[&>*:nth-child(4)]:border-white/10 lg:grid-cols-4 lg:divide-y-0 lg:[&>*]:border-l lg:[&>*]:border-white/10 lg:[&>*]:border-t-0 lg:[&>*:first-child]:border-l-0">
+              <div className="relative isolate grid grid-cols-1 divide-y divide-white/10 overflow-hidden rounded-3xl border border-primary/30 bg-gradient-to-br from-[hsl(165_75%_12%)] via-primary to-[hsl(158_85%_22%)] shadow-[0_30px_80px_-20px_hsl(158_84%_37%/0.50),0_0_40px_hsl(152_95%_42%/0.25)] sm:grid-cols-2 sm:divide-y-0 sm:[&>*:nth-child(2)]:border-l sm:[&>*:nth-child(2)]:border-white/10 sm:[&>*:nth-child(3)]:border-t sm:[&>*:nth-child(3)]:border-white/10 sm:[&>*:nth-child(4)]:border-l sm:[&>*:nth-child(4)]:border-t sm:[&>*:nth-child(4)]:border-white/10 lg:grid-cols-4 lg:divide-y-0 lg:[&>*]:border-l lg:[&>*]:border-white/10 lg:[&>*]:border-t-0 lg:[&>*:first-child]:border-l-0">
                 <div aria-hidden className="pointer-events-none absolute -left-20 top-1/2 -z-10 h-64 w-64 -translate-y-1/2 rounded-full bg-accent/30 blur-[100px]" />
                 <div aria-hidden className="pointer-events-none absolute -right-20 top-1/2 -z-10 h-64 w-64 -translate-y-1/2 rounded-full bg-accent/20 blur-[100px]" />
 
@@ -186,7 +186,7 @@ const Pricing = () => {
           {/* Value props */}
           <SectionShell>
             <SectionHeader label="What you get" title="Honest pricing," titleAccent="serious value" description="Every plan ships with the things instructors actually need — no upsells, no commission, no surprises." />
-            <div className="relative isolate grid grid-cols-1 divide-y divide-white/10 overflow-hidden rounded-2xl border border-primary/30 bg-gradient-to-br from-primary via-primary to-[hsl(220_90%_28%)] shadow-[0_30px_80px_-30px_hsl(var(--primary)/0.5)] sm:grid-cols-2 sm:divide-y-0 sm:[&>*:nth-child(2)]:border-l sm:[&>*:nth-child(2)]:border-white/10 sm:[&>*:nth-child(3)]:border-t sm:[&>*:nth-child(3)]:border-white/10 sm:[&>*:nth-child(4)]:border-l sm:[&>*:nth-child(4)]:border-t sm:[&>*:nth-child(4)]:border-white/10 lg:grid-cols-4 lg:divide-y-0 lg:[&>*]:border-l lg:[&>*]:border-white/10 lg:[&>*]:border-t-0 lg:[&>*:first-child]:border-l-0">
+            <div className="relative isolate grid grid-cols-1 divide-y divide-white/10 overflow-hidden rounded-3xl border border-primary/30 bg-gradient-to-br from-[hsl(165_75%_12%)] via-primary to-[hsl(158_85%_22%)] shadow-[0_30px_80px_-20px_hsl(158_84%_37%/0.50),0_0_40px_hsl(152_95%_42%/0.25)] sm:grid-cols-2 sm:divide-y-0 sm:[&>*:nth-child(2)]:border-l sm:[&>*:nth-child(2)]:border-white/10 sm:[&>*:nth-child(3)]:border-t sm:[&>*:nth-child(3)]:border-white/10 sm:[&>*:nth-child(4)]:border-l sm:[&>*:nth-child(4)]:border-t sm:[&>*:nth-child(4)]:border-white/10 lg:grid-cols-4 lg:divide-y-0 lg:[&>*]:border-l lg:[&>*]:border-white/10 lg:[&>*]:border-t-0 lg:[&>*:first-child]:border-l-0">
               <div aria-hidden className="pointer-events-none absolute -left-20 top-1/2 -z-10 h-64 w-64 -translate-y-1/2 rounded-full bg-accent/30 blur-[100px]" />
               <div aria-hidden className="pointer-events-none absolute -right-20 top-1/2 -z-10 h-64 w-64 -translate-y-1/2 rounded-full bg-accent/20 blur-[100px]" />
               {VALUE_PROPS.map((v, i) => (
@@ -220,55 +220,55 @@ const Pricing = () => {
                   transition={{ delay: i * 0.08 }}
                   className={`group relative rounded-[1.75rem] p-8 flex flex-col overflow-hidden ${
                     plan.featured
-                      ? "pt-14 border border-white/10 bg-gradient-to-br from-[hsl(230_70%_18%)] via-primary to-[hsl(220_90%_28%)] text-white shadow-[0_30px_80px_-25px_hsl(var(--primary)/0.55),inset_0_1px_0_hsl(0_0%_100%/0.1)] ring-1 ring-inset ring-white/5 lg:scale-[1.03] z-10"
-                      : "border border-border bg-card hover:border-primary/30 hover:shadow-[0_20px_60px_-30px_hsl(var(--primary)/0.3)] transition-all"
+                      ? "pt-14 border border-white/10 bg-gradient-to-br from-[hsl(165_75%_12%)] via-primary to-[hsl(158_85%_22%)] text-white shadow-[0_30px_80px_-20px_hsl(158_84%_37%/0.55),0_0_40px_hsl(152_95%_42%/0.30)] ring-1 ring-inset ring-white/10 lg:scale-[1.03] z-10"
+                      : "border border-border bg-card hover:border-primary/40 hover:shadow-[0_20px_60px_-20px_hsl(var(--primary)/0.25)] transition-all"
                   }`}
                 >
                   {plan.featured && (
                     <>
                       <div aria-hidden className="pointer-events-none absolute -left-20 top-0 h-56 w-56 rounded-full bg-accent/25 blur-[90px]" />
                       <div aria-hidden className="pointer-events-none absolute -right-20 bottom-0 h-56 w-56 rounded-full bg-accent/15 blur-[90px]" />
-                      <div aria-hidden className="pointer-events-none absolute inset-x-10 top-0 h-px bg-gradient-to-r from-transparent via-[hsl(42_85%_65%/0.6)] to-transparent" />
+                      <div aria-hidden className="pointer-events-none absolute inset-x-10 top-0 h-px bg-gradient-to-r from-transparent via-accent/70 to-transparent" />
                     </>
                   )}
                   {plan.badge && (
-                    <span className="absolute top-4 left-1/2 -translate-x-1/2 z-10 rounded-full border border-[hsl(215_90%_65%/0.6)] bg-[hsl(215_90%_55%)] px-4 py-1 text-[10px] font-bold text-white uppercase tracking-[0.2em] shadow-[0_8px_24px_-8px_hsl(215_90%_50%/0.5)]">
+                    <span className="absolute top-4 left-1/2 -translate-x-1/2 z-10 rounded-full border border-accent/40 bg-accent px-4 py-1 text-[10px] font-bold text-white uppercase tracking-[0.2em] shadow-[0_8px_24px_-8px_hsl(152_95%_42%/0.6)]">
                       {plan.badge}
                     </span>
                   )}
 
                   <div className="relative mb-6">
-                    <div className={`mb-5 inline-flex h-12 w-12 items-center justify-center rounded-xl ${plan.featured ? "bg-white/10 border border-white/15 text-white" : "bg-gradient-to-br from-primary/10 to-primary/[0.03] border border-primary/15 text-primary"}`}>
+                    <div className={`mb-5 inline-flex h-12 w-12 items-center justify-center rounded-xl ${plan.featured ? "bg-white/15 border border-white/20 text-white shadow-[0_0_15px_hsl(var(--accent)/0.35)]" : "bg-primary/10 border border-primary/20 text-primary"}`}>
                       <plan.icon className="h-5 w-5" strokeWidth={1.75} />
                     </div>
-                    <p className={`font-mono text-[10px] uppercase tracking-[0.24em] mb-2 ${plan.featured ? "text-[hsl(42_85%_75%)]" : "text-primary"}`}>{plan.tagline}</p>
+                    <p className={`font-mono text-[10px] uppercase tracking-[0.24em] mb-2 ${plan.featured ? "text-accent" : "text-primary font-bold"}`}>{plan.tagline}</p>
                     <h3 className={`font-display text-2xl font-semibold mb-1.5 tracking-[-0.01em] ${plan.featured ? "text-white" : "text-foreground"}`}>{plan.name}</h3>
-                    <p className={`text-[13px] leading-relaxed ${plan.featured ? "text-white/70" : "text-muted-foreground"}`}>{plan.desc}</p>
+                    <p className={`text-[13px] leading-relaxed ${plan.featured ? "text-white/80" : "text-muted-foreground"}`}>{plan.desc}</p>
                   </div>
 
                   <div className="relative mb-1 flex items-baseline gap-2">
                     <span className={`font-display text-[3.25rem] font-semibold tracking-[-0.03em] leading-none ${plan.featured ? "text-white" : "text-foreground"}`}>{fmt(plan)}</span>
-                    {plan.monthly !== "free" && (<span className={`text-sm font-medium ${plan.featured ? "text-white/60" : "text-muted-foreground"}`}>/ month</span>)}
-                    {plan.monthly === "free" && <span className={`text-sm ${plan.featured ? "text-white/60" : "text-muted-foreground"}`}>forever</span>}
+                    {plan.monthly !== "free" && (<span className={`text-sm font-medium ${plan.featured ? "text-white/70" : "text-muted-foreground"}`}>/ month</span>)}
+                    {plan.monthly === "free" && <span className={`text-sm ${plan.featured ? "text-white/70" : "text-muted-foreground"}`}>forever</span>}
                   </div>
                   {plan.monthly !== "free" && annual && (
-                    <p className={`mt-2 mb-6 text-xs font-semibold ${plan.featured ? "text-[hsl(42_85%_75%)]" : "text-primary"}`}>Billed annually — save £{((+plan.monthly - +plan.annual) * 12).toFixed(2)}/yr</p>
+                    <p className={`mt-2 mb-6 text-xs font-semibold ${plan.featured ? "text-accent" : "text-primary"}`}>Billed annually — save £{((+plan.monthly - +plan.annual) * 12).toFixed(2)}/yr</p>
                   )}
-                  <div aria-hidden className={`my-6 h-px ${plan.featured ? "bg-white/10" : "bg-border"}`} />
+                  <div aria-hidden className={`my-6 h-px ${plan.featured ? "bg-white/15" : "bg-border"}`} />
 
                   <ul className="relative space-y-3 mb-8 flex-1">
                     {plan.features.map((f) => (
                       <li key={f} className="flex items-start gap-3 text-sm">
-                        <div className={`h-5 w-5 rounded-full flex items-center justify-center shrink-0 mt-0.5 ${plan.featured ? "bg-[hsl(42_85%_60%)] text-[hsl(230_70%_15%)]" : "bg-primary/10 text-primary"}`}>
+                        <div className={`h-5 w-5 rounded-full flex items-center justify-center shrink-0 mt-0.5 ${plan.featured ? "bg-accent text-white shadow-[0_0_10px_hsl(var(--accent)/0.5)]" : "bg-primary/10 text-primary"}`}>
                           <Check className="h-3 w-3" strokeWidth={3} />
                         </div>
-                        <span className={`leading-snug ${plan.featured ? "text-white/90" : "text-foreground/90"}`}>{f}</span>
+                        <span className={`leading-snug ${plan.featured ? "text-white/95" : "text-foreground/90"}`}>{f}</span>
                       </li>
                     ))}
                   </ul>
 
                   <Button
-                    className={`relative w-full h-12 font-bold text-[14px] rounded-full tracking-wide ${plan.featured ? "bg-[hsl(42_85%_60%)] hover:bg-[hsl(42_85%_55%)] text-[hsl(230_70%_15%)] shadow-[0_12px_30px_-12px_hsl(42_85%_50%/0.6)]" : "bg-foreground hover:bg-foreground/90 text-background"}`}
+                    className={`relative w-full h-12 font-bold text-[14px] rounded-full tracking-wide transition-all ${plan.featured ? "bg-white hover:bg-white/95 text-primary shadow-[0_12px_30px_-8px_rgba(255,255,255,0.45)] hover:scale-[1.02]" : "bg-foreground hover:bg-foreground/90 text-background"}`}
                     asChild
                   >
                     <Link to="/register">{plan.cta} <ArrowRight className="ml-1.5 h-4 w-4" /></Link>
@@ -316,7 +316,7 @@ const Pricing = () => {
                     { icon: Car, name: "Instructor", price: "£8.99", per: "/mo", featured: true },
                     { icon: Building2, name: "School", price: "£79.99", per: "/mo", featured: false },
                   ].map((col) => (
-                    <div key={col.name} className={`relative px-3 pb-6 pt-10 text-center ${col.featured ? "bg-gradient-to-b from-[hsl(220_90%_28%)] via-primary to-primary" : "border-l border-border/70"}`}>
+                    <div key={col.name} className={`relative px-3 pb-6 pt-10 text-center ${col.featured ? "bg-gradient-to-b from-[hsl(165_75%_12%)] via-primary to-primary" : "border-l border-border/70"}`}>
                       <span className={`mx-auto mb-3 inline-flex h-10 w-10 items-center justify-center rounded-xl ring-1 ring-inset ${col.featured ? "bg-white/25 text-white ring-white/50" : "bg-primary/[0.07] text-primary ring-primary/15"}`}>
                         <col.icon className="h-[18px] w-[18px]" strokeWidth={1.75} />
                       </span>
@@ -407,7 +407,7 @@ const Pricing = () => {
             <div className="relative mx-auto max-w-5xl">
               <div className="relative grid gap-0 overflow-hidden rounded-[1.75rem] border border-border/70 bg-card shadow-[0_40px_120px_-50px_hsl(var(--primary)/0.35)] md:grid-cols-[1.1fr_2fr]">
                 {/* Left: brand panel with author */}
-                <div className="relative isolate overflow-hidden bg-gradient-to-br from-[hsl(220_90%_28%)] via-primary to-[hsl(215_90%_45%)] p-8 sm:p-10 flex flex-col justify-between min-h-[280px]">
+                <div className="relative isolate overflow-hidden bg-gradient-to-br from-[hsl(165_75%_12%)] via-primary to-[hsl(158_85%_22%)] p-8 sm:p-10 flex flex-col justify-between min-h-[280px]">
                   <div aria-hidden className="pointer-events-none absolute -right-16 -top-16 h-56 w-56 rounded-full bg-accent/30 blur-[80px]" />
                   <div aria-hidden className="pointer-events-none absolute -left-10 -bottom-10 h-48 w-48 rounded-full bg-[hsl(215_90%_70%)]/30 blur-[80px]" />
                   <div aria-hidden className="pointer-events-none absolute inset-0 opacity-[0.08]" style={{ backgroundImage: "radial-gradient(circle at 1px 1px, white 1px, transparent 0)", backgroundSize: "18px 18px" }} />
@@ -475,23 +475,23 @@ const Pricing = () => {
 
           {/* CTA */}
           <SectionShell tight bordered={false}>
-            <div className="relative isolate overflow-hidden rounded-3xl border border-primary/30 bg-gradient-to-br from-primary via-primary to-[hsl(220_90%_28%)] p-10 sm:p-16 text-center shadow-[0_30px_80px_-30px_hsl(var(--primary)/0.55)]">
+            <div className="relative isolate overflow-hidden rounded-3xl border border-primary/30 bg-gradient-to-br from-[hsl(165_75%_12%)] via-primary to-[hsl(158_85%_22%)] p-10 sm:p-16 text-center shadow-[0_30px_80px_-20px_hsl(158_84%_37%/0.55),0_0_40px_hsl(152_95%_42%/0.30)]">
               <div aria-hidden className="pointer-events-none absolute -left-20 top-1/2 -z-10 h-64 w-64 -translate-y-1/2 rounded-full bg-accent/30 blur-[100px]" />
               <div aria-hidden className="pointer-events-none absolute -right-20 top-1/2 -z-10 h-64 w-64 -translate-y-1/2 rounded-full bg-accent/20 blur-[100px]" />
-              <div aria-hidden className="pointer-events-none absolute inset-x-10 top-0 h-px bg-gradient-to-r from-transparent via-[hsl(42_85%_65%/0.6)] to-transparent" />
+              <div aria-hidden className="pointer-events-none absolute inset-x-10 top-0 h-px bg-gradient-to-r from-transparent via-accent/70 to-transparent" />
               <div className="relative z-10">
-                <p className="mb-4 inline-flex items-center gap-2.5 font-mono text-[10px] font-semibold uppercase tracking-[0.32em] text-[hsl(42_85%_75%)]">
-                  <span className="h-px w-8 bg-[hsl(42_85%_65%)]" />Get started
+                <p className="mb-4 inline-flex items-center gap-2.5 font-mono text-[10px] font-semibold uppercase tracking-[0.32em] text-accent">
+                  <span className="h-px w-8 bg-accent" />Get started
                 </p>
                 <h2 className="font-display text-[1.75rem] sm:text-[2.5rem] font-semibold text-white mb-3 tracking-[-0.025em]">
                   Start free. <span className="italic text-accent">Cancel anytime.</span>
                 </h2>
-                <p className="text-white/75 mb-8 text-sm sm:text-base max-w-md mx-auto">7 days of full access. No card required. No commission. Ever.</p>
+                <p className="text-white/80 mb-8 text-sm sm:text-base max-w-md mx-auto">7 days of full access. No card required. No commission. Ever.</p>
                 <div className="flex flex-wrap gap-3 justify-center">
-                  <Button size="lg" className="h-12 px-8 text-[15px] font-bold bg-[hsl(42_85%_60%)] hover:bg-[hsl(42_85%_55%)] text-[hsl(230_70%_15%)] rounded-full shadow-[0_12px_30px_-12px_hsl(42_85%_50%/0.6)]" asChild>
+                  <Button size="lg" className="h-12 px-8 text-[15px] font-bold bg-white hover:bg-white/95 text-primary rounded-full shadow-[0_12px_30px_-10px_rgba(255,255,255,0.45)] hover:scale-[1.02] transition-all" asChild>
                     <Link to="/register">Create account <ArrowRight className="ml-2 h-4 w-4" /></Link>
                   </Button>
-                  <Button size="lg" className="h-12 px-8 text-[15px] font-bold bg-transparent border-2 border-white text-white hover:bg-white hover:text-primary rounded-full transition-colors" asChild>
+                  <Button size="lg" className="h-12 px-8 text-[15px] font-bold bg-transparent border-2 border-white/80 text-white hover:bg-white hover:text-primary rounded-full transition-colors" asChild>
                     <Link to="/contact">Talk to sales</Link>
                   </Button>
                 </div>

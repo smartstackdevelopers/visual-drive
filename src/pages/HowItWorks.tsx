@@ -49,15 +49,15 @@ const HowItWorks = () => {
           <PageHero
             eyebrow="How it works"
             eyebrowIcon={Route}
-            title={<>Four steps to your <span className="italic font-medium text-[hsl(45_95%_55%)]">first lesson</span></>}
+            title={<>Four steps to your <span className="italic font-medium text-accent">first lesson</span></>}
             subtitle="From search to behind the wheel — built to be the fastest, most transparent way to learn to drive in the UK."
             backgroundImage={howHeroBg}
           >
             <div className="flex flex-col sm:flex-row gap-3 justify-center">
-              <Link to="/find-instructors" className="group inline-flex items-center justify-center gap-2 bg-white px-8 py-3.5 text-[11.5px] font-bold uppercase tracking-[0.18em] text-primary transition-all hover:bg-white/90 sm:text-[12px] sm:tracking-[0.2em]">
+              <Link to="/find-instructors" className="group inline-flex items-center justify-center gap-2 bg-white px-8 py-3.5 text-[11.5px] font-bold uppercase tracking-[0.18em] text-primary shadow-lg hover:shadow-[0_12px_30px_-10px_rgba(255,255,255,0.4)] transition-all hover:bg-white/95 sm:text-[12px] sm:tracking-[0.2em] rounded-full">
                 Find an instructor <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
               </Link>
-              <Link to="/pricing" className="inline-flex items-center justify-center gap-2 border border-white/30 bg-transparent px-8 py-3.5 text-[11.5px] font-bold uppercase tracking-[0.18em] text-primary-foreground transition-colors hover:bg-white/10 sm:text-[12px] sm:tracking-[0.2em]">
+              <Link to="/pricing" className="inline-flex items-center justify-center gap-2 border border-white/30 bg-transparent px-8 py-3.5 text-[11.5px] font-bold uppercase tracking-[0.18em] text-white transition-colors hover:bg-white/10 sm:text-[12px] sm:tracking-[0.2em] rounded-full">
                 See pricing
               </Link>
             </div>
@@ -68,7 +68,7 @@ const HowItWorks = () => {
             <div aria-hidden className="pointer-events-none absolute -right-32 top-0 h-[420px] w-[420px] rounded-full bg-primary/[0.06] blur-[140px]" />
             <div aria-hidden className="pointer-events-none absolute -left-32 bottom-0 h-[360px] w-[360px] rounded-full bg-primary/[0.05] blur-[120px]" />
             <div className="container relative mx-auto px-5 sm:px-6 lg:px-12">
-              <div className="relative isolate grid grid-cols-1 divide-y divide-white/10 overflow-hidden rounded-2xl border border-primary/30 bg-gradient-to-br from-primary via-primary to-[hsl(220_90%_28%)] shadow-[0_30px_80px_-30px_hsl(var(--primary)/0.5)] sm:grid-cols-2 sm:divide-y-0 sm:[&>*:nth-child(2)]:border-l sm:[&>*:nth-child(2)]:border-white/10 sm:[&>*:nth-child(3)]:border-t sm:[&>*:nth-child(3)]:border-white/10 sm:[&>*:nth-child(4)]:border-l sm:[&>*:nth-child(4)]:border-t sm:[&>*:nth-child(4)]:border-white/10 lg:grid-cols-4 lg:divide-y-0 lg:[&>*]:border-l lg:[&>*]:border-white/10 lg:[&>*]:border-t-0 lg:[&>*:first-child]:border-l-0">
+              <div className="relative isolate grid grid-cols-1 divide-y divide-white/10 overflow-hidden rounded-3xl border border-primary/30 bg-gradient-to-br from-[hsl(165_75%_12%)] via-primary to-[hsl(158_85%_22%)] shadow-[0_30px_80px_-20px_hsl(158_84%_37%/0.50),0_0_40px_hsl(152_95%_42%/0.25)] sm:grid-cols-2 sm:divide-y-0 sm:[&>*:nth-child(2)]:border-l sm:[&>*:nth-child(2)]:border-white/10 sm:[&>*:nth-child(3)]:border-t sm:[&>*:nth-child(3)]:border-white/10 sm:[&>*:nth-child(4)]:border-l sm:[&>*:nth-child(4)]:border-t sm:[&>*:nth-child(4)]:border-white/10 lg:grid-cols-4 lg:divide-y-0 lg:[&>*]:border-l lg:[&>*]:border-white/10 lg:[&>*]:border-t-0 lg:[&>*:first-child]:border-l-0">
                 <div aria-hidden className="pointer-events-none absolute -left-20 top-1/2 -z-10 h-64 w-64 -translate-y-1/2 rounded-full bg-accent/30 blur-[100px]" />
                 <div aria-hidden className="pointer-events-none absolute -right-20 top-1/2 -z-10 h-64 w-64 -translate-y-1/2 rounded-full bg-accent/20 blur-[100px]" />
                 {[
@@ -104,12 +104,12 @@ const HowItWorks = () => {
                 {STEPS.map((step, i) => (
                   <m.div key={step.title} initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ delay: i * 0.08 }} className="relative flex gap-5 sm:gap-8">
                     <div className="relative shrink-0">
-                      <div className="h-14 w-14 rounded-2xl bg-gradient-to-br from-primary to-[hsl(220_90%_30%)] flex items-center justify-center shadow-lg shadow-primary/20 ring-4 ring-background">
+                      <div className="h-14 w-14 rounded-2xl bg-gradient-to-br from-primary to-[hsl(165_75%_12%)] flex items-center justify-center shadow-lg shadow-primary/25 ring-4 ring-background">
                         <step.icon className="h-6 w-6 text-white" />
                       </div>
-                      <span className="absolute -top-1.5 -right-1.5 h-6 w-6 rounded-full bg-accent text-primary text-[11px] font-extrabold flex items-center justify-center ring-2 ring-background shadow">{i + 1}</span>
+                      <span className="absolute -top-1.5 -right-1.5 h-6 w-6 rounded-full bg-accent text-white text-[11px] font-extrabold flex items-center justify-center ring-2 ring-background shadow-[0_0_10px_hsl(var(--accent)/0.5)]">{i + 1}</span>
                     </div>
-                    <div className="group relative flex-1 overflow-hidden rounded-2xl border border-white/10 bg-gradient-to-br from-[hsl(230_70%_18%)] via-primary to-[hsl(220_90%_28%)] text-primary-foreground p-6 sm:p-7 shadow-[0_25px_70px_-35px_hsl(var(--primary)/0.55)] ring-1 ring-inset ring-white/5 hover:-translate-y-0.5 transition-all duration-500">
+                    <div className="group relative flex-1 overflow-hidden rounded-3xl border border-white/10 bg-gradient-to-br from-[hsl(165_75%_12%)] via-primary to-[hsl(158_85%_22%)] text-primary-foreground p-6 sm:p-7 shadow-[0_25px_70px_-35px_hsl(158_84%_37%/0.55),0_0_30px_hsl(152_95%_42%/0.20)] ring-1 ring-inset ring-white/10 hover:-translate-y-0.5 transition-all duration-500">
                       <div aria-hidden className="pointer-events-none absolute -left-20 -top-20 h-56 w-56 rounded-full bg-accent/20 blur-[100px]" />
                       <div aria-hidden className="pointer-events-none absolute -right-20 -bottom-20 h-56 w-56 rounded-full bg-accent/10 blur-[100px]" />
                       <span aria-hidden className="absolute inset-x-0 top-0 h-px origin-left scale-x-0 bg-gradient-to-r from-accent via-white/70 to-transparent transition-transform duration-700 group-hover:scale-x-100" />
@@ -138,7 +138,7 @@ const HowItWorks = () => {
           {/* Why us — homepage-style gradient grid */}
           <SectionShell variant="muted">
             <SectionHeader label="Why Visual Drive" title="The UK's most trusted" titleAccent="place to learn" />
-            <div className="relative isolate grid grid-cols-1 divide-y divide-white/10 overflow-hidden rounded-2xl border border-primary/30 bg-gradient-to-br from-primary via-primary to-[hsl(220_90%_28%)] shadow-[0_30px_80px_-30px_hsl(var(--primary)/0.5)] sm:grid-cols-2 sm:divide-y-0 sm:[&>*:nth-child(2)]:border-l sm:[&>*:nth-child(2)]:border-white/10 sm:[&>*:nth-child(3)]:border-t sm:[&>*:nth-child(3)]:border-white/10 sm:[&>*:nth-child(4)]:border-l sm:[&>*:nth-child(4)]:border-t sm:[&>*:nth-child(4)]:border-white/10 lg:grid-cols-4 lg:divide-y-0 lg:[&>*]:border-l lg:[&>*]:border-white/10 lg:[&>*]:border-t-0 lg:[&>*:first-child]:border-l-0">
+            <div className="relative isolate grid grid-cols-1 divide-y divide-white/10 overflow-hidden rounded-3xl border border-primary/30 bg-gradient-to-br from-[hsl(165_75%_12%)] via-primary to-[hsl(158_85%_22%)] shadow-[0_30px_80px_-20px_hsl(158_84%_37%/0.50),0_0_40px_hsl(152_95%_42%/0.25)] sm:grid-cols-2 sm:divide-y-0 sm:[&>*:nth-child(2)]:border-l sm:[&>*:nth-child(2)]:border-white/10 sm:[&>*:nth-child(3)]:border-t sm:[&>*:nth-child(3)]:border-white/10 sm:[&>*:nth-child(4)]:border-l sm:[&>*:nth-child(4)]:border-t sm:[&>*:nth-child(4)]:border-white/10 lg:grid-cols-4 lg:divide-y-0 lg:[&>*]:border-l lg:[&>*]:border-white/10 lg:[&>*]:border-t-0 lg:[&>*:first-child]:border-l-0">
               <div aria-hidden className="pointer-events-none absolute -left-20 top-1/2 -z-10 h-64 w-64 -translate-y-1/2 rounded-full bg-accent/30 blur-[100px]" />
               <div aria-hidden className="pointer-events-none absolute -right-20 top-1/2 -z-10 h-64 w-64 -translate-y-1/2 rounded-full bg-accent/20 blur-[100px]" />
               {BENEFITS.map((b, i) => (
@@ -159,10 +159,10 @@ const HowItWorks = () => {
             </div>
           </SectionShell>
 
-          {/* Featured testimonial + stats — blue bg, black & yellow text */}
+          {/* Featured testimonial + stats */}
           <section className="relative isolate overflow-hidden py-14 sm:py-20">
             <div className="container relative mx-auto px-5 sm:px-6 lg:px-12">
-              <div className="relative isolate overflow-hidden rounded-2xl border border-primary/30 bg-gradient-to-br from-primary via-primary to-[hsl(220_90%_28%)] shadow-[0_30px_80px_-30px_hsl(var(--primary)/0.5)]">
+              <div className="relative isolate overflow-hidden rounded-3xl border border-primary/30 bg-gradient-to-br from-[hsl(165_75%_12%)] via-primary to-[hsl(158_85%_22%)] shadow-[0_30px_80px_-20px_hsl(158_84%_37%/0.50),0_0_40px_hsl(152_95%_42%/0.25)]">
                 <div aria-hidden className="pointer-events-none absolute -left-20 top-1/2 -z-10 h-64 w-64 -translate-y-1/2 rounded-full bg-accent/30 blur-[100px]" />
                 <div aria-hidden className="pointer-events-none absolute -right-20 top-1/2 -z-10 h-64 w-64 -translate-y-1/2 rounded-full bg-accent/20 blur-[100px]" />
                 <div className="grid lg:grid-cols-2 gap-0">
@@ -170,18 +170,18 @@ const HowItWorks = () => {
                   <m.div initial={{ opacity: 0, x: -20 }} whileInView={{ opacity: 1, x: 0 }} viewport={{ once: true }} className="relative p-8 sm:p-12 lg:p-14 flex flex-col justify-center">
                     <span className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-accent/60 to-transparent" />
                     <div className="inline-flex items-center gap-2 mb-5">
-                      <Star className="h-4 w-4 fill-[hsl(45_95%_55%)] text-[hsl(45_95%_55%)]" />
-                      <span className="font-display text-[1.25rem] font-bold text-[hsl(45_95%_55%)]">5.0</span>
-                      <span className="text-[11px] font-bold uppercase tracking-[0.2em] text-[hsl(45_95%_55%)]">Rating</span>
+                      <Star className="h-4 w-4 fill-accent text-accent" />
+                      <span className="font-display text-[1.25rem] font-bold text-accent">5.0</span>
+                      <span className="text-[11px] font-bold uppercase tracking-[0.2em] text-accent">Rating</span>
                     </div>
                     <blockquote className="font-display text-xl sm:text-2xl font-semibold leading-[1.3] tracking-[-0.02em] text-white mb-6">
-                      "I had 12 students booked in my first month. The dashboard is clean, the bookings are real, and the <span className="text-[hsl(45_95%_55%)]">£8.99 pays for itself</span> in a single lesson."
+                      "I had 12 students booked in my first month. The dashboard is clean, the bookings are real, and the <span className="text-accent font-bold">£8.99 pays for itself</span> in a single lesson."
                     </blockquote>
                     <div className="flex items-center gap-3.5 mt-auto">
-                      <div className="h-12 w-12 rounded-full bg-gradient-to-br from-accent to-[hsl(215_90%_55%)] grid place-items-center font-bold text-white text-sm">RP</div>
+                      <div className="h-12 w-12 rounded-full bg-gradient-to-br from-accent to-[hsl(158_84%_37%)] grid place-items-center font-bold text-white text-sm">RP</div>
                       <div>
                         <p className="font-bold text-white text-sm">Rachel Patel</p>
-                        <p className="text-[11px] font-semibold uppercase tracking-wider text-[hsl(45_95%_55%)]">DVSA-Approved · Manchester</p>
+                        <p className="text-[11px] font-semibold uppercase tracking-wider text-accent">DVSA-Approved · Manchester</p>
                       </div>
                     </div>
                   </m.div>
@@ -231,7 +231,7 @@ const HowItWorks = () => {
 
           {/* CTA */}
           <SectionShell tight bordered={false}>
-            <div className="relative isolate overflow-hidden rounded-3xl border border-primary/30 bg-gradient-to-br from-primary via-primary to-[hsl(220_90%_28%)] p-10 sm:p-16 text-center shadow-[0_30px_80px_-30px_hsl(var(--primary)/0.55)]">
+            <div className="relative isolate overflow-hidden rounded-3xl border border-primary/30 bg-gradient-to-br from-[hsl(165_75%_12%)] via-primary to-[hsl(158_85%_22%)] p-10 sm:p-16 text-center shadow-[0_30px_80px_-20px_hsl(158_84%_37%/0.55),0_0_40px_hsl(152_95%_42%/0.30)]">
               <div aria-hidden className="pointer-events-none absolute -left-20 top-1/2 -z-10 h-64 w-64 -translate-y-1/2 rounded-full bg-accent/30 blur-[100px]" />
               <div aria-hidden className="pointer-events-none absolute -right-20 top-1/2 -z-10 h-64 w-64 -translate-y-1/2 rounded-full bg-accent/20 blur-[100px]" />
               <div aria-hidden className="pointer-events-none absolute inset-x-10 top-0 h-px bg-gradient-to-r from-transparent via-accent/60 to-transparent" />
