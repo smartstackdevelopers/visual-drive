@@ -12,6 +12,57 @@ export interface QuizQuestion {
   category: string;
 }
 
+export interface StoppingDistanceResult {
+  speedMph: number;
+  condition: "dry" | "wet" | "ice";
+  thinkingFeet: number;
+  brakingFeet: number;
+  totalFeet: number;
+  thinkingMeters: number;
+  brakingMeters: number;
+  totalMeters: number;
+  carLengths: number;
+  ruleReference: string;
+}
+
+/**
+ * Official Rule 126 Stopping Distance Calculation
+ * Thinking distance (ft) = Speed (mph)
+ * Braking distance (ft) = (Speed * (Speed / 10)) / 2
+ * Weather multiplier: Dry = 1x, Wet = 2x, Ice = 10x
+ */
+export function calculateStoppingDistance(speedMph: number, condition: "dry" | "wet" | "ice" = "dry"): StoppingDistanceResult {
+  const speed = Math.max(20, Math.min(70, Math.round(speedMph / 10) * 10));
+  const thinkingFeet = speed;
+  const baseBrakingFeet = (speed * (speed / 10)) / 2;
+
+  let multiplier = 1;
+  if (condition === "wet") multiplier = 2;
+  if (condition === "ice") multiplier = 10;
+
+  const brakingFeet = Math.round(baseBrakingFeet * multiplier);
+  const totalFeet = thinkingFeet + brakingFeet;
+
+  const ftToM = 0.3048;
+  const thinkingMeters = Math.round(thinkingFeet * ftToM * 10) / 10;
+  const brakingMeters = Math.round(brakingFeet * ftToM * 10) / 10;
+  const totalMeters = Math.round(totalFeet * ftToM * 10) / 10;
+  const carLengths = Math.round((totalFeet / 13) * 10) / 10; // average UK car is 4m / 13ft
+
+  return {
+    speedMph: speed,
+    condition,
+    thinkingFeet,
+    brakingFeet,
+    totalFeet,
+    thinkingMeters,
+    brakingMeters,
+    totalMeters,
+    carLengths,
+    ruleReference: "Highway Code Rule 126",
+  };
+}
+
 export const DVSA_MOCK_QUESTIONS: QuizQuestion[] = [
   {
     id: "q-1",
@@ -74,115 +125,132 @@ export const DVSA_MOCK_QUESTIONS: QuizQuestion[] = [
     question: "In the DVSA 'Show Me Tell Me', how would you check that the brakes are working before starting a journey?",
     options: ["Pump the handbrake 3 times", "Brakes should not feel spongy or slack, and the vehicle should not pull to one side when tested just as you move off", "Check the brake lights reflection against a wall", "Inspect the brake discs visually through the alloys"],
     correctIndex: 1,
-    explanation: "Official DVSA Tell Me Question: Brakes should be tested as you set off. They should not feel spongy or slack and the vehicle should not pull to one side.",
-    category: "Show Me Tell Me Vehicle Safety",
+    explanation: "Official DVSA Tell Me Question: Brakes should be tested as you set off. They should not feel spongy or slack, and the vehicle should not pull to either side.",
+    category: "Vehicle Safety (Show Me / Tell Me)",
+  },
+  {
+    id: "q-9",
+    question: "What is the legal minimum tyre tread depth for cars in the UK?",
+    options: ["1.0 mm across the entire tyre", "1.6 mm across the central three-quarters and around the entire circumference", "2.0 mm on the outer edges", "2.5 mm on front tyres and 1.6 mm on rear tyres"],
+    correctIndex: 1,
+    explanation: "Highway Code Annex 6: The legal minimum tyre tread depth for cars in the UK is 1.6 mm throughout a continuous band comprising the central three-quarters of the breadth of the tread and around the entire outer circumference.",
+    category: "Vehicle Safety & Maintenance",
+  },
+  {
+    id: "q-10",
+    question: "When approaching a zebra crossing, when MUST you stop for pedestrians?",
+    options: ["Only if they wave at you", "As soon as they step onto the crossing", "Only if there are 3 or more people waiting", "Only during daylight hours"],
+    correctIndex: 1,
+    explanation: "Highway Code Rule 195: You MUST give way when a pedestrian has moved onto a crossing. You should also watch out for pedestrians waiting to cross and be prepared to slow down and stop.",
+    category: "Pedestrian Safety",
   },
 ];
 
-const TOPIC_RESPONSES: Record<string, { title: string; answer: string; tips: string[]; followUps: string[] }> = {
+export const TOPIC_RESPONSES = {
   stopping_distances: {
-    title: "🛑 UK Highway Code Stopping Distances (Rule 126)",
-    answer: `Here are the official DVSA stopping distances (Thinking + Braking = Total):\n
-• **20 mph:** 6m (thinking) + 6m (braking) = **12 metres** (approx 3 car lengths)
-• **30 mph:** 9m (thinking) + 14m (braking) = **23 metres** (approx 6 car lengths)
-• **40 mph:** 12m (thinking) + 24m (braking) = **36 metres** (approx 9 car lengths)
-• **50 mph:** 15m (thinking) + 38m (braking) = **53 metres** (approx 13 car lengths)
-• **60 mph:** 18m (thinking) + 55m (braking) = **73 metres** (approx 18 car lengths)
-• **70 mph:** 21m (thinking) + 75m (braking) = **96 metres** (approx 24 car lengths)\n
-🌧️ **Wet Weather:** Distances are **DOUBLE** (at least 4-second gap).
-❄️ **Icy / Snow:** Distances can be up to **10 TIMES LONGER** (at least 20-second gap).`,
+    answer: `Official **UK Highway Code Rule 126** Stopping Distances (Dry Conditions):
+
+• **20 mph:** 12m (40 ft) = 6m thinking + 6m braking (approx. 3 car lengths)
+• **30 mph:** 23m (75 ft) = 9m thinking + 14m braking (approx. 6 car lengths)
+• **40 mph:** 36m (118 ft) = 12m thinking + 24m braking (approx. 9 car lengths)
+• **50 mph:** 53m (175 ft) = 15m thinking + 38m braking (approx. 13 car lengths)
+• **60 mph:** 73m (240 ft) = 18m thinking + 55m braking (approx. 18 car lengths)
+• **70 mph:** 96m (315 ft) = 21m thinking + 75m braking (approx. 24 car lengths)
+
+⚠️ **Weather Critical Multipliers:**
+• **Wet Weather:** Stopping distances **DOUBLE** (x2). Leave at least a 4-second gap.
+• **Icy / Snow Weather:** Stopping distances increase up to **TEN TIMES** (x10). Leave at least a 20-second gap.`,
     tips: [
-      "Always apply the 2-second rule behind the car in front on dry roads.",
-      "Thinking distance increases if you are fatigued, distracted, or under medication.",
+      "Thinking distance (in feet) is roughly equal to your speed in mph (e.g. 50 mph = 50 ft thinking).",
+      "Always apply the 2-second rule by picking a fixed marker like an overhead bridge or signpost.",
     ],
-    followUps: ["Try Stopping Distance Quiz", "Roundabouts Rules", "Show Me Tell Me"],
+    interactiveType: "stopping_calculator",
+    followUps: ["Try Stopping Calculator", "Roundabouts Rules", "Speed Limits UK", "Show Me Tell Me"],
   },
   roundabouts: {
-    title: "🔄 Roundabouts Rules & Lane Discipline (Rules 185–187)",
-    answer: `Official DVSA Roundabout Procedure (MSPSL routine):\n
-1. **Priority:** Always give priority to traffic approaching from your **RIGHT**, unless signs or lights say otherwise.
-2. **Turning Left (1st Exit):**
-   • Signal **LEFT** on approach.
-   • Approach in the **left-hand lane**.
-   • Keep in the left lane and keep indicating left until you leave.
-3. **Going Straight Ahead (Intermediate Exit):**
-   • Select the **left-hand lane** (or appropriate lane marked by arrows).
-   • **DO NOT signal** on approach.
-   • Signal **LEFT** after you have passed the exit immediately before the one you intend to take.
-4. **Turning Right (Last Exit / >180°):**
-   • Signal **RIGHT** on approach.
-   • Approach in the **right-hand lane**.
-   • Keep in the right lane until indicating left after passing the exit before yours to exit smoothly.\n
-⚠️ **Mini-Roundabouts (Rule 188):** Approach the same way. All vehicles MUST pass around the central circle; do not cut across it unless your vehicle's size makes it impossible.`,
+    answer: `Official **UK Highway Code Rules 185-188** Roundabouts Navigation:
+
+• **Rule of Priority:** Always give way to traffic approaching from your **RIGHT**, unless road markings, signs, or traffic signals instruct otherwise.
+• **1st Exit (Turning Left):**
+  - Signal left on approach and approach in the left-hand lane.
+  - Keep to the left on the roundabout and continue signalling left to leave.
+• **Intermediate Exits (Going Straight On - 2nd Exit):**
+  - Select the appropriate lane on approach (usually left lane unless signs indicate otherwise).
+  - Stay in lane; do NOT signal on approach.
+  - Signal **LEFT** immediately after passing the exit before the one you want.
+• **Right Exits (3rd Exit or Further):**
+  - Signal right on approach and approach in the right-hand lane.
+  - Keep to the right on the roundabout until you need to change lanes to exit.
+  - Signal left after passing the exit before the one you want.`,
     tips: [
-      "Watch out for cyclists and pedestrians crossing exit arms.",
-      "Check your left mirror before indicating left to exit.",
+      "Always check your interior mirror, then left door mirror, before signalling to exit.",
+      "Watch out for motorcyclists, cyclists, and horse riders who may stay in the left lane even when turning right.",
     ],
-    followUps: ["Box Junctions Rules", "Pedestrian Crossings", "Take Roundabout Quiz"],
+    interactiveType: "roundabout_navigator",
+    followUps: ["Roundabout Navigator", "Stopping Distances", "Pedestrian Crossings", "Mock Theory Quiz"],
   },
   crossings: {
-    title: "🚶 UK Pedestrian Crossings (Rules 195–199)",
-    answer: `How to identify and navigate every UK pedestrian crossing:\n
-• **🦓 Zebra Crossing:** Black and white stripes with flashing yellow Belisha beacons. You **MUST give way** once a pedestrian has stepped onto the crossing. Always be prepared to stop.
-• **🚦 Pelican Crossing:** Controlled by traffic lights with a **FLASHING AMBER** phase. You MUST give way to pedestrians on the crossing; if clear, you may proceed even while flashing amber.
-• **🐥 Puffin Crossing:** Controlled by infrared/optical sensors with **NO flashing amber**. The lights change back to green only after the crossing is completely clear.
-• **🚲 Toucan Crossing:** Shared crossing for **Pedestrians AND Cyclists** ('Two-Can' cross together). Cyclists are legally permitted to ride across.
-• **🐎 Pegasus Crossing:** Specifically designed for **Horse Riders** with higher-mounted push buttons.`,
+    answer: `Official **UK Highway Code Rules 195-199** Pedestrian Crossings:
+
+• **Zebra Crossing:** Striped black-and-white road markings with flashing yellow Belisha beacons. You **MUST** stop and give way once a pedestrian steps onto the crossing.
+• **Pelican Crossing:** Signal-controlled crossing with a **FLASHING AMBER** phase. During flashing amber, you MUST give way to pedestrians already on the crossing; if clear, you may proceed.
+• **Puffin Crossing (Pedestrian User-Friendly Intelligent):** Sensor-controlled. There is **NO flashing amber** phase. The red light stays on until pedestrians have safely crossed.
+• **Toucan Crossing:** Designed for both pedestrians and cyclists to cross together (unmounted cycling permitted).
+• **Pegasus Crossing:** Elevated push buttons and special signals designed for horse riders and pedestrians.`,
     tips: [
-      "Never overtake on the approach to a pedestrian crossing marked by zigzag lines.",
-      "Zigzag lines mean strictly NO parking and NO overtaking.",
+      "Never overtake another vehicle on the approach to any pedestrian crossing.",
+      "Keep crossings completely clear during slow-moving or queuing traffic.",
     ],
-    followUps: ["Speed Limits UK", "Show Me Tell Me", "Stopping Distances"],
+    followUps: ["Zebra vs Pelican", "Stopping Distances", "Roundabouts Rules", "Mock Theory Quiz"],
   },
   show_me_tell_me: {
-    title: "🚗 DVSA Show Me / Tell Me Questions (Practical Test)",
-    answer: `At the start of your UK practical test, the examiner will ask you **1 'Tell Me' question** before driving, and **1 'Show Me' question** while driving:\n
-**Top 'Tell Me' Questions:**
-1. *How to check tyre tread depth & condition?*
-   • Minimum legal depth is **1.6mm** across the central three-quarters of the tyre and around the entire circumference. No cuts or bulges.
-2. *How to check engine oil level?*
-   • Open bonnet, remove dipstick, wipe clean with cloth, insert fully, remove again, and check level is between min and max markers.
-3. *How to check tyre pressures?*
-   • Check manufacturer guide (door pillar/handbook), use reliable pressure gauge on cold tyres, check all 4 tyres and spare, refit valve caps.\n
-**Top 'Show Me' Questions (while driving safely):**
-• Show me how to wash and clean the front / rear windscreen.
-• Show me how to operate the horn.
-• Show me how to demist the front windscreen.
-• Show me how to open and close a side window.`,
+    answer: `Official **DVSA Practical Test: 'Show Me, Tell Me' Vehicle Safety Questions**:
+
+At the start of your test, the examiner asks **1 'Tell Me' question** before you drive, and **1 'Show Me' question** while you are driving.
+
+• **Tell Me - Brakes Check:**
+  "Brakes should not feel spongy or slack. Test them as you move off; the vehicle should not pull to one side."
+• **Tell Me - Tyre Pressure & Tread:**
+  "Check manufacturer handbook for correct PSI. Use a reliable pressure gauge when tyres are cold. Tread depth must be at least 1.6 mm across central 3/4 and full circumference, with no cuts or bulges."
+• **Tell Me - Head Restraint:**
+  "Adjust the rigid part of the head restraint so it is at least as high as your eye level or top of your ears, and as close to the back of the head as comfortable."
+• **Show Me - Wash & Clean Windscreen:**
+  Operate the windscreen washer control using the wiper stalk while keeping safe control of the car.`,
     tips: [
-      "Do not look away from the road for more than a second when performing a 'Show Me' question.",
-      "If unsafe to do it immediately, wait for a straight road before operating the control.",
+      "A mistake on 'Tell Me' is 1 minor driving fault (not a fail).",
+      "A loss of vehicle control during the 'Show Me' question can result in a serious or dangerous fault.",
     ],
-    followUps: ["Mock Theory Question", "Road Signs Guide", "Stopping Distances"],
+    followUps: ["Under the Bonnet Checks", "Stopping Distances", "Mock Theory Quiz"],
   },
   speed_limits: {
-    title: "⚡ UK National Speed Limits (Rule 124)",
-    answer: `National speed limits for cars and car-derived vans in the UK:\n
-• **Built-up areas (street lights present):** **30 mph** (unless signed 20 mph, e.g. Wales / London residential).
-• **Single carriageway:** **60 mph** for cars (50 mph for vans/towing).
-• **Dual carriageway:** **70 mph** for cars (60 mph for vans/towing).
-• **Motorways:** **70 mph** for cars (60 mph for towing).\n
-💡 *Note:* The presence of street lights generally indicates a 30 mph limit unless signs indicate otherwise.`,
+    answer: `Official **UK Highway Code Rule 124** National Speed Limits (Cars & Motorcycles):
+
+• **Built-Up Areas (Street Lights Present):** **30 mph** (unless signed 20 mph, e.g. Wales & London Boroughs).
+• **Single Carriageway (No Street Lights):** **60 mph**.
+• **Dual Carriageway:** **70 mph**.
+• **Motorways:** **70 mph**.
+
+⚠️ **Towing a Caravan or Trailer?**
+• Single carriageways: **50 mph**
+• Dual carriageways & motorways: **60 mph** (and prohibited from lane 3 on 3-lane motorways).`,
     tips: [
-      "Speed limits are absolute maximums, not targets. Adjust for weather and traffic.",
-      "Dual carriageway is defined by a central reservation dividing the opposing lanes.",
+      "Street lights generally mean a 30 mph speed limit applies unless signs indicate otherwise.",
+      "The speed limit is an absolute maximum, not a target. Adjust down for rain, fog, and ice.",
     ],
-    followUps: ["Motorways Rules", "Stopping Distances", "Roundabouts Rules"],
+    followUps: ["Stopping Distances", "Motorway Rules", "Mock Theory Quiz"],
   },
   motorways: {
-    title: "🛣️ UK Motorway Driving (Rules 253–273)",
-    answer: `Essential motorway driving rules for learners and full licence holders:\n
-1. **Lane Discipline (Rule 264):** You MUST stay in the left-hand lane unless overtaking. Once you have overtaken, move back to the left when safe. Middle lane hogging is an offence.
-2. **Smart Motorways:**
-   • A **Red 'X'** indicates a closed lane. Do not drive in it!
-   • Variable speed limits displayed in red circles are mandatory and enforceable by cameras.
-3. **Emergency Refuge Areas (ERA):**
-   • For emergencies only. Pull in as far left as possible, leave via passenger doors, get behind the barrier, and call National Highways or 999.`,
+    answer: `Official **UK Highway Code Rules 253-273** Motorway Driving:
+
+• **Lane Discipline (Rule 264):** You MUST stay in the left-hand lane unless overtaking. Once you have overtaken, return safely to the left lane.
+• **Smart Motorways & Red 'X' (Rule 258):** A red 'X' over a lane means it is **CLOSED**. Driving in a closed lane carries an automatic £100 fine and 3 penalty points.
+• **Hard Shoulder:** For emergency use ONLY. Never use it for making phone calls, resting, or undertaking.
+• **Breakdown Routine:** If possible, exit at the next junction or pull into an Emergency Refuge Area (ERA). Put hazard lights on, exit via left-hand passenger doors, get behind the safety barrier, and call 999 or National Highways.`,
     tips: [
       "Learner drivers may only drive on motorways with an Approved Driving Instructor in a dual-controlled car.",
       "Never reverse, cross the central reservation, or make a U-turn on a motorway.",
     ],
-    followUps: ["Stopping Distances", "Speed Limits UK", "Show Me Tell Me"],
+    followUps: ["Stopping Distances", "Speed Limits UK", "Show Me Tell Me", "Mock Theory Quiz"],
   },
 };
 
@@ -194,12 +262,13 @@ export function resolveHighwayCodeQuery(query: string, mode = "chat"): {
   disclaimer: string;
   isQuiz?: boolean;
   quiz?: QuizQuestion;
+  interactiveType?: "stopping_calculator" | "roundabout_navigator";
   followUps?: string[];
 } {
   const q = query.trim().toLowerCase();
 
   // 1. Quiz Mode request
-  if (mode === "mock_quiz" || q.includes("mock") || q.includes("quiz") || q.includes("test question")) {
+  if (mode === "mock_quiz" || q.includes("mock") || q.includes("quiz") || q.includes("test question") || q.includes("next question")) {
     const randomQuestion = DVSA_MOCK_QUESTIONS[Math.floor(Math.random() * DVSA_MOCK_QUESTIONS.length)];
     return {
       answer: `Here is an official **DVSA Theory Mock Question**:\n\n**${randomQuestion.question}**\n\n` +
@@ -208,26 +277,28 @@ export function resolveHighwayCodeQuery(query: string, mode = "chat"): {
       disclaimer: "Official DVSA Standard Theory Mock Question (Pass Mark 86%)",
       isQuiz: true,
       quiz: randomQuestion,
-      followUps: ["Next Question ➡️", "Stopping Distances", "Roundabouts Rules"],
+      followUps: ["Next Question ➡️", "🛑 Stopping Distances", "🔄 Roundabouts Rules", "🎬 Hazard Perception"],
     };
   }
 
   // 2. Stopping Distances
-  if (q.includes("stop") || q.includes("distance") || q.includes("braking") || q.includes("thinking distance")) {
+  if (q.includes("stop") || q.includes("distance") || q.includes("braking") || q.includes("thinking distance") || q.includes("calculator")) {
     const t = TOPIC_RESPONSES.stopping_distances;
     return {
       answer: `${t.answer}\n\n**Instructor Tips:**\n${t.tips.map((tip) => `• ${tip}`).join("\n")}`,
       disclaimer: "Official Highway Code Rule 126 Guidance",
+      interactiveType: "stopping_calculator",
       followUps: t.followUps,
     };
   }
 
   // 3. Roundabouts
-  if (q.includes("roundabout") || q.includes("mini-roundabout") || q.includes("circle")) {
+  if (q.includes("roundabout") || q.includes("mini-roundabout") || q.includes("circle") || q.includes("navigator")) {
     const t = TOPIC_RESPONSES.roundabouts;
     return {
       answer: `${t.answer}\n\n**Key Test Tips:**\n${t.tips.map((tip) => `• ${tip}`).join("\n")}`,
       disclaimer: "Official Highway Code Rules 185-188 Guidance",
+      interactiveType: "roundabout_navigator",
       followUps: t.followUps,
     };
   }
@@ -278,8 +349,8 @@ export function resolveHighwayCodeQuery(query: string, mode = "chat"): {
 • **Core Safety Principle:** Every road maneuver requires the **MSPSL** routine (Mirrors, Signal, Position, Speed, Look) before changing speed or direction.
 • **Following Gap:** Maintain a minimum 2-second gap in dry conditions, doubling to 4 seconds in the wet.
 • **Vulnerable Road Users:** Give cyclists at least 1.5 metres of clearance when overtaking at speeds up to 30 mph, and more space at higher speeds.\n
-Would you like to test your knowledge with a mock theory question or explore specific road signs?`,
+Would you like to test your knowledge with an interactive stopping calculator, a mock theory question, or roundabouts navigation?`,
     disclaimer: "Official DVSA Note: VisualDrive AI Tutor provides theory guidance and does not replace an Approved Driving Instructor (ADI).",
-    followUps: ["🛑 Stopping Distances", "🔄 Roundabouts Rules", "❓ Mock Theory Quiz", "🚗 Show Me Tell Me"],
+    followUps: ["🛑 Stopping Distances", "🔄 Roundabouts Rules", "❓ Mock Theory Quiz", "🎬 Hazard Perception"],
   };
 }

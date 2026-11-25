@@ -3,7 +3,7 @@ import { useNavigate, useLocation, Link } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   Sparkles, GraduationCap, Car, Building2, Shield,
-  BookOpen, ChevronUp, ChevronDown, Compass, Home, X
+  BookOpen, ChevronUp, ChevronDown, Compass, Home, X, Eye, Brain
 } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/hooks/use-toast";
@@ -127,17 +127,48 @@ export const QuickDemoBar = () => {
                 to="/quiz"
                 onClick={() => setCollapsed(true)}
                 className={`flex items-center gap-2.5 px-3 py-2 rounded-xl border transition-all text-left ${
-                  location.pathname === "/quiz"
+                  location.pathname === "/quiz" && !location.search.includes("hazard")
                     ? "bg-primary text-primary-foreground border-primary"
                     : "bg-secondary/50 hover:bg-primary/10 hover:border-primary/30 text-foreground border-border/60"
                 }`}
               >
-                <BookOpen className="h-4 w-4 text-accent shrink-0" />
+                <BookOpen className="h-4 w-4 text-emerald-500 shrink-0" />
                 <div className="flex-1">
                   <span className="block font-bold">Mock Theory Test</span>
-                  <span className="text-[10px] text-muted-foreground block">800+ DVSA mock questions</span>
+                  <span className="text-[10px] text-muted-foreground block">800+ DVSA questions</span>
                 </div>
               </Link>
+
+              <Link
+                to="/quiz?mode=hazard-perception"
+                onClick={() => setCollapsed(true)}
+                className={`flex items-center gap-2.5 px-3 py-2 rounded-xl border transition-all text-left ${
+                  location.search.includes("hazard")
+                    ? "bg-primary text-primary-foreground border-primary"
+                    : "bg-secondary/50 hover:bg-primary/10 hover:border-primary/30 text-foreground border-border/60"
+                }`}
+              >
+                <Eye className="h-4 w-4 text-teal-500 shrink-0" />
+                <div className="flex-1">
+                  <span className="block font-bold">Hazard Simulator</span>
+                  <span className="text-[10px] text-muted-foreground block">14 DVSA video scenarios</span>
+                </div>
+              </Link>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setCollapsed(true);
+                  window.dispatchEvent(new CustomEvent("open-ai-tutor"));
+                }}
+                className="flex items-center gap-2.5 px-3 py-2 rounded-xl border transition-all text-left bg-gradient-to-r from-emerald-500/15 to-teal-500/15 hover:from-emerald-500/25 hover:to-teal-500/25 border-emerald-500/40 text-foreground"
+              >
+                <Brain className="h-4 w-4 text-emerald-600 dark:text-emerald-400 shrink-0 animate-pulse" />
+                <div className="flex-1">
+                  <span className="block font-bold text-emerald-700 dark:text-emerald-300">Highway Code AI Tutor</span>
+                  <span className="text-[10px] text-muted-foreground block">Voice, quiz & rule lookup</span>
+                </div>
+              </button>
             </div>
           </motion.div>
         )}

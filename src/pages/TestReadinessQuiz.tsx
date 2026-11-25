@@ -2,7 +2,7 @@ import { useState, useMemo, useEffect } from "react";
 import { useSEO } from "@/hooks/useSEO";
 import { motion, AnimatePresence } from "framer-motion";
 import { Brain, CheckCircle, XCircle, RotateCw, Trophy, ArrowLeft, Timer, ChevronRight, Lock, Target, BarChart3, Clock, Flame, Zap, Calendar, Eye, RotateCcw, FileText, BookOpen, Flag, History } from "lucide-react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import Navbar from "@/components/Navbar";
 import RoadSign from "@/components/RoadSign";
 import Footer from "@/components/Footer";
@@ -45,8 +45,15 @@ const TestReadinessQuiz = () => {
   });
   const { user, role, loading } = useAuth();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const urlMode = (searchParams.get("mode") || (searchParams.get("tab") === "hazard" ? "hazard-perception" : null)) as Mode | null;
   const { progress, saveProgress, loading: progressLoading } = useTheoryProgress();
-  const [mode, setMode] = useState<Mode>("dashboard");
+  const [mode, setMode] = useState<Mode>(urlMode || "dashboard");
+
+  useEffect(() => {
+    const m = (searchParams.get("mode") || (searchParams.get("tab") === "hazard" ? "hazard-perception" : null)) as Mode | null;
+    if (m) setMode(m);
+  }, [searchParams]);
   const [questions, setQuestions] = useState<TheoryQuestion[]>([]);
   const [currentQ, setCurrentQ] = useState(0);
   const [selected, setSelected] = useState<number | null>(null);
