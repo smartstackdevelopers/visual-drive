@@ -47,6 +47,7 @@ const DownloadApp = lazy(() => import("./pages/DownloadApp"));
 const Referrals = lazy(() => import("./pages/Referrals"));
 const HealthCheck = lazy(() => import("./pages/HealthCheck"));
 const AIHighwayCodeTutorWidget = lazy(() => import("./components/AIHighwayCodeTutorWidget"));
+const QuickDemoBar = lazy(() => import("./components/QuickDemoBar"));
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -183,6 +184,7 @@ const App = () => (
           </main>
           <Suspense fallback={null}>
             <AIHighwayCodeTutorWidget />
+            <QuickDemoBar />
           </Suspense>
           <CookieConsent />
         </AuthProvider>
