@@ -3,7 +3,7 @@ import { useNavigate, useLocation, Link } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   Sparkles, GraduationCap, Car, Building2, Shield,
-  BookOpen, ChevronUp, ChevronDown, Compass, Home, X, Eye, Brain
+  BookOpen, ChevronUp, ChevronDown, Compass, Home, X, Eye, Brain, Zap
 } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/hooks/use-toast";
@@ -152,6 +152,22 @@ export const QuickDemoBar = () => {
                 <div className="flex-1">
                   <span className="block font-bold">Hazard Simulator</span>
                   <span className="text-[10px] text-muted-foreground block">14 DVSA video scenarios</span>
+                </div>
+              </Link>
+
+              <Link
+                to="/auto-approval"
+                onClick={() => setCollapsed(true)}
+                className={`flex items-center gap-2.5 px-3 py-2 rounded-xl border transition-all text-left ${
+                  location.pathname === "/auto-approval"
+                    ? "bg-primary text-primary-foreground border-primary"
+                    : "bg-emerald-500/10 hover:bg-emerald-500/20 text-foreground border-emerald-500/30"
+                }`}
+              >
+                <Zap className="h-4 w-4 text-emerald-600 dark:text-emerald-400 shrink-0 fill-current" />
+                <div className="flex-1">
+                  <span className="block font-bold text-emerald-700 dark:text-emerald-300">AI Auto-Approvals Agent</span>
+                  <span className="text-[10px] text-muted-foreground block">Autonomous queue approvals</span>
                 </div>
               </Link>
 

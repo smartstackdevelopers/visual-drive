@@ -48,6 +48,7 @@ const Referrals = lazy(() => import("./pages/Referrals"));
 const HealthCheck = lazy(() => import("./pages/HealthCheck"));
 const AIHighwayCodeTutorWidget = lazy(() => import("./components/AIHighwayCodeTutorWidget"));
 const QuickDemoBar = lazy(() => import("./components/QuickDemoBar"));
+const AutoApprovalCenter = lazy(() => import("./pages/AutoApprovalCenter"));
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -104,6 +105,9 @@ const App = () => (
               <Route path="/hazard-perception" element={<Navigate to="/quiz?mode=hazard-perception" replace />} />
               <Route path="/hazard" element={<Navigate to="/quiz?mode=hazard-perception" replace />} />
               <Route path="/hazard-test" element={<Navigate to="/quiz?mode=hazard-perception" replace />} />
+              <Route path="/auto-approval" element={<AutoApprovalCenter />} />
+              <Route path="/ai-approver" element={<AutoApprovalCenter />} />
+              <Route path="/auto-approvals" element={<AutoApprovalCenter />} />
               <Route path="/test-centres" element={<TestCentres />} />
               <Route path="/forum" element={<Forum />} />
               <Route path="/download" element={<DownloadApp />} />

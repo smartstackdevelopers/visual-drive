@@ -72,6 +72,15 @@ const ProtectedRoute = ({ children, requiredRole }: ProtectedRouteProps) => {
     );
   }
 
+  // Allow instant demo session for testing Super Admin
+  const isDemoAdmin =
+    typeof window !== "undefined" &&
+    localStorage.getItem("vd_super_admin_session") === "true";
+
+  if (isDemoAdmin && (requiredRole === "admin" || requiredRole === "super_admin")) {
+    return <>{children}</>;
+  }
+
   if (!user) {
     if (requiredRole === "admin" || requiredRole === "super_admin") {
       return <Navigate to="/admin-login" replace />;

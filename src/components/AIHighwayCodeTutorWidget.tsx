@@ -32,6 +32,7 @@ interface Message {
 }
 
 const QUICK_PROMPTS = [
+  { label: "⚡ AI Auto-Approver", route: "/auto-approval" },
   { label: "🛑 Stopping Distances", query: "stopping distances" },
   { label: "🔄 Roundabouts Rules", query: "roundabouts rules" },
   { label: "❓ Mock Theory Quiz", query: "Give me a mock theory test question", mode: "mock_quiz" },
@@ -405,11 +406,19 @@ export const AIHighwayCodeTutorWidget = () => {
               <span className="text-muted-foreground font-medium">Quick Jump:</span>
               <div className="flex items-center gap-2">
                 <Link
+                  to="/auto-approval"
+                  onClick={() => setIsOpen(false)}
+                  className="text-emerald-600 dark:text-emerald-400 font-bold hover:underline flex items-center gap-0.5"
+                >
+                  <Zap className="h-3 w-3 fill-current" /> Auto-Approvals
+                </Link>
+                <span className="text-muted-foreground/40">•</span>
+                <Link
                   to="/quiz?mode=hazard-perception"
                   onClick={() => setIsOpen(false)}
                   className="text-emerald-600 dark:text-emerald-400 font-semibold hover:underline flex items-center gap-0.5"
                 >
-                  <Eye className="h-3 w-3" /> Hazard Simulator
+                  <Eye className="h-3 w-3" /> Hazard
                 </Link>
                 <span className="text-muted-foreground/40">•</span>
                 <Link
@@ -417,7 +426,7 @@ export const AIHighwayCodeTutorWidget = () => {
                   onClick={() => setIsOpen(false)}
                   className="text-emerald-600 dark:text-emerald-400 font-semibold hover:underline flex items-center gap-0.5"
                 >
-                  <Trophy className="h-3 w-3" /> 800+ Theory Test
+                  <Trophy className="h-3 w-3" /> Theory
                 </Link>
               </div>
             </div>
