@@ -15,7 +15,7 @@ import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { useSEO } from "@/hooks/useSEO";
-import logoVD from "@/assets/logo-vd-social.png";
+import VisualDriveLogo from "@/components/VisualDriveLogo";
 
 const PreLaunch = () => {
   useSEO({
@@ -212,9 +212,8 @@ const PreLaunch = () => {
     <div className="min-h-screen bg-background">
       {/* Top bar */}
       <header className="absolute top-0 left-0 right-0 z-20 px-6 lg:px-12 py-5 flex items-center justify-between">
-        <div className="flex items-center gap-2.5 text-white">
-          <img src={logoVD} alt="Visual Drive logo" className="h-10 w-10 rounded-xl shadow-lg shadow-black/20" />
-          <span className="font-bold text-lg tracking-tight">Visual Drive</span>
+        <div className="flex items-center text-white">
+          <VisualDriveLogo size="md" />
         </div>
         <Button onClick={scrollToForm} variant="secondary" className="rounded-full">Join waitlist</Button>
       </header>

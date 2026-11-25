@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import logoVD from "@/assets/logo-vd-social.png";
+import VisualDriveLogo from "@/components/VisualDriveLogo";
 
 const footerLinks = {
   Product: [
@@ -27,9 +27,8 @@ const Footer = () => (
     <div className="max-w-7xl mx-auto px-6 lg:px-8 pt-20 pb-10">
       <div className="grid grid-cols-2 md:grid-cols-5 gap-10 mb-14">
         <div className="col-span-2">
-          <Link to="/" className="flex items-center gap-2.5" aria-label="Visual Drive Home">
-            <img src={logoVD} alt="Visual Drive logo" className="h-10 w-10 rounded-xl shadow-glow object-cover" />
-            <span className="font-display text-[19px] font-bold tracking-tight text-foreground">Visual Drive</span>
+          <Link to="/" aria-label="Visual Drive Home">
+            <VisualDriveLogo size="md" />
           </Link>
           <p className="text-sm text-muted-foreground leading-relaxed max-w-sm mt-5">
             The UK's premium platform for learner drivers, DVSA-verified instructors, and driving schools.

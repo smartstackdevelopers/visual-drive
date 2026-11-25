@@ -3,7 +3,7 @@ import { Menu, X, ArrowRight } from "lucide-react";
 import { Link, useLocation } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/contexts/AuthContext";
-import logoVD from "@/assets/logo-vd-social.png";
+import VisualDriveLogo from "@/components/VisualDriveLogo";
 
 const navLinks = [
   { label: "Home", href: "/" },
@@ -38,10 +38,8 @@ const Navbar = () => {
   return (
     <nav aria-label="Main Navigation" className="fixed top-0 left-0 right-0 z-50 glass border-b border-border/40">
       <div className="max-w-7xl mx-auto flex h-16 items-center justify-between px-6 lg:px-8">
-        <Link to="/" className="flex items-center gap-2.5 select-none" aria-label="Visual Drive Home">
-          <img src={logoVD} alt="Visual Drive logo" className="h-9 w-9 rounded-xl shadow-glow object-cover" />
-          <span className="font-display text-[18px] font-bold tracking-tight text-foreground">Visual Drive</span>
-          <span className="hidden sm:inline-flex items-center text-[10px] font-bold uppercase tracking-wider text-primary bg-primary/10 border border-primary/25 px-2 py-0.5 rounded-full ml-1">UK</span>
+        <Link to="/" aria-label="Visual Drive Home">
+          <VisualDriveLogo size="sm" />
         </Link>
 
         <div className="hidden md:flex items-center gap-1">
