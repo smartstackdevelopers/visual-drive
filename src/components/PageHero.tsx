@@ -34,7 +34,7 @@ const PageHero = ({
     <LazyMotion features={domAnimation} strict>
       <section className="relative isolate overflow-hidden bg-background pt-24 pb-12 sm:pt-28 sm:pb-16">
         <div className="container relative mx-auto px-5 sm:px-6 lg:px-12">
-          <div className="relative isolate overflow-hidden rounded-[1.5rem] sm:rounded-[2rem] border border-white/10 bg-gradient-to-br from-[hsl(165_75%_12%)] via-primary to-[hsl(158_85%_22%)] px-5 py-12 shadow-[0_40px_120px_-40px_hsl(var(--primary)/0.6),0_0_50px_hsl(152_95%_42%/0.25),inset_0_1px_0_hsl(0_0%_100%/0.08)] ring-1 ring-inset ring-white/5 sm:px-14 sm:py-24 lg:px-20 lg:py-28">
+          <div className="relative isolate overflow-hidden rounded-[1.5rem] sm:rounded-[2rem] border border-white/10 bg-gradient-to-br from-[hsl(230_70%_18%)] via-primary to-[hsl(220_90%_28%)] px-5 py-12 shadow-[0_40px_120px_-40px_hsl(var(--primary)/0.6),inset_0_1px_0_hsl(0_0%_100%/0.08)] ring-1 ring-inset ring-white/5 sm:px-14 sm:py-24 lg:px-20 lg:py-28">
             {backgroundImage && (
               <>
                 <img
@@ -44,15 +44,15 @@ const PageHero = ({
                   className="pointer-events-none absolute inset-0 -z-20 h-full w-full object-cover opacity-30 mix-blend-luminosity"
                   loading="eager"
                 />
-                <div aria-hidden className="pointer-events-none absolute inset-0 -z-10 bg-gradient-to-br from-[hsl(165_75%_12%)]/90 via-primary/80 to-[hsl(158_85%_22%)]/90" />
+                <div aria-hidden className="pointer-events-none absolute inset-0 -z-10 bg-gradient-to-br from-[hsl(230_70%_18%)]/90 via-primary/80 to-[hsl(220_90%_28%)]/90" />
               </>
             )}
             {/* glow orbs */}
-            <div aria-hidden className="pointer-events-none absolute -left-24 top-1/3 -z-10 h-72 w-72 rounded-full bg-accent/35 blur-[110px]" />
-            <div aria-hidden className="pointer-events-none absolute -right-24 bottom-0 -z-10 h-72 w-72 rounded-full bg-accent/25 blur-[110px]" />
-            <div aria-hidden className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,_hsl(152_95%_45%_/_0.35)_0%,_transparent_55%)]" />
+            <div aria-hidden className="pointer-events-none absolute -left-24 top-1/3 -z-10 h-72 w-72 rounded-full bg-accent/30 blur-[110px]" />
+            <div aria-hidden className="pointer-events-none absolute -right-24 bottom-0 -z-10 h-72 w-72 rounded-full bg-accent/20 blur-[110px]" />
+            <div aria-hidden className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,_hsl(217_91%_60%_/_0.35)_0%,_transparent_55%)]" />
             {/* premium vignette */}
-            <div aria-hidden className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_center,_transparent_55%,_hsl(165_75%_10%/0.35)_100%)]" />
+            <div aria-hidden className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_center,_transparent_55%,_hsl(230_70%_10%/0.35)_100%)]" />
             {/* film grain */}
             <div aria-hidden className="pointer-events-none absolute inset-0 opacity-[0.12] mix-blend-overlay" style={{ backgroundImage: grainUrl, backgroundSize: "160px 160px" }} />
             {/* brand hairline accents */}

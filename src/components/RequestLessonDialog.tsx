@@ -692,7 +692,7 @@ const RequestLessonDialog = ({
                       setPickupPostcode("SW1A 1AA");
                       setPickupNotes("Ring buzzer 4");
                     }}
-                    className="text-[11px] text-emerald-600 dark:text-emerald-400 hover:underline font-semibold flex items-center gap-1"
+                    className="text-[11px] text-primary hover:underline font-semibold flex items-center gap-1"
                   >
                     <Zap className="h-3 w-3" /> Auto-Fill Demo Address
                   </button>
@@ -953,8 +953,8 @@ const RequestLessonDialog = ({
                   disabled={simulatedAccepted}
                   className={`w-full py-2 px-3 rounded-xl text-xs font-bold border transition-colors flex items-center justify-center gap-2 ${
                     simulatedAccepted
-                      ? "bg-emerald-500/20 border-emerald-500 text-emerald-700 dark:text-emerald-300 cursor-default"
-                      : "bg-secondary hover:bg-secondary/80 border-border text-foreground hover:border-emerald-500/50"
+                      ? "bg-primary/20 border-primary text-primary cursor-default"
+                      : "bg-secondary hover:bg-secondary/80 border-border text-foreground hover:border-primary/50"
                   }`}
                 >
                   <Zap className="h-3.5 w-3.5 text-amber-500" />

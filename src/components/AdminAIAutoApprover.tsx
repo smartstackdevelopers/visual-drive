@@ -94,18 +94,18 @@ export const AdminAIAutoApprover: React.FC<AdminAIAutoApproverProps> = ({ onCycl
   };
 
   return (
-    <Card className="border-emerald-500/30 bg-gradient-to-br from-card via-card to-emerald-950/10 shadow-xl overflow-hidden">
+    <Card className="border-primary/30 bg-gradient-to-br from-card via-card to-primary/5 shadow-xl overflow-hidden">
       {/* Header Banner */}
-      <div className="bg-gradient-to-r from-emerald-600/15 via-teal-600/10 to-transparent p-5 sm:p-6 border-b border-border/60">
+      <div className="bg-gradient-to-r from-primary/15 via-blue-600/10 to-transparent p-5 sm:p-6 border-b border-border/60">
         <div className="flex items-start justify-between gap-4 flex-wrap">
           <div className="space-y-1">
             <div className="flex items-center gap-2.5">
-              <div className="h-9 w-9 rounded-xl bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 flex items-center justify-center border border-emerald-500/30">
+              <div className="h-9 w-9 rounded-xl bg-primary/20 text-primary dark:text-accent flex items-center justify-center border border-primary/30">
                 <Brain className="h-5 w-5" />
               </div>
               <h3 className="font-display font-bold text-lg text-foreground flex items-center gap-2">
                 VisualDrive AI Auto-Approval Agent
-                <Badge className="bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 border-emerald-500/40 text-[10px] px-2 py-0.5 animate-pulse">
+                <Badge className="bg-primary/20 text-primary dark:text-accent border-primary/40 text-[10px] px-2 py-0.5 animate-pulse">
                   AUTO-PILOT ACTIVE
                 </Badge>
               </h3>
@@ -119,7 +119,7 @@ export const AdminAIAutoApprover: React.FC<AdminAIAutoApproverProps> = ({ onCycl
             <Button
               onClick={handleRunCycle}
               disabled={runningCycle || !settings.autoPilotEnabled}
-              className="h-10 px-4 rounded-xl font-bold bg-emerald-600 hover:bg-emerald-700 text-white shadow-lg shadow-emerald-600/20 flex items-center gap-2"
+              className="h-10 px-4 rounded-xl font-bold bg-primary hover:bg-primary-hover text-white shadow-lg shadow-primary/20 flex items-center gap-2"
             >
               <Zap className={`h-4 w-4 ${runningCycle ? "animate-spin" : "fill-current"}`} />
               {runningCycle ? "Running AI Audit..." : "Run Instant AI Approval Cycle"}
@@ -129,7 +129,7 @@ export const AdminAIAutoApprover: React.FC<AdminAIAutoApproverProps> = ({ onCycl
 
         {/* Scanning step ticker */}
         {runningCycle && (
-          <div className="mt-3 p-2.5 rounded-xl bg-emerald-500/15 border border-emerald-500/30 flex items-center gap-2 text-xs text-emerald-700 dark:text-emerald-300 font-mono animate-pulse">
+          <div className="mt-3 p-2.5 rounded-xl bg-primary/15 border border-primary/30 flex items-center gap-2 text-xs text-primary dark:text-accent font-mono animate-pulse">
             <RefreshCw className="h-3.5 w-3.5 animate-spin shrink-0" />
             <span>{scanStep}</span>
           </div>
@@ -144,14 +144,14 @@ export const AdminAIAutoApprover: React.FC<AdminAIAutoApproverProps> = ({ onCycl
             <span className="text-xl font-bold font-mono text-foreground mt-0.5 block">
               {history.length + 24}
             </span>
-            <span className="text-[10px] text-emerald-600 dark:text-emerald-400 font-semibold flex items-center gap-0.5 mt-0.5">
+            <span className="text-[10px] text-primary dark:text-accent font-semibold flex items-center gap-0.5 mt-0.5">
               <CheckCheck className="h-3 w-3" /> 100% Policy compliant
             </span>
           </div>
 
           <div className="p-3.5 rounded-2xl bg-secondary/40 border border-border/50">
             <span className="text-[11px] text-muted-foreground block font-medium">Auto-Approval Rate</span>
-            <span className="text-xl font-bold font-mono text-emerald-600 dark:text-emerald-400 mt-0.5 block">
+            <span className="text-xl font-bold font-mono text-primary dark:text-accent mt-0.5 block">
               96.8%
             </span>
             <span className="text-[10px] text-muted-foreground block mt-0.5">
@@ -195,7 +195,7 @@ export const AdminAIAutoApprover: React.FC<AdminAIAutoApproverProps> = ({ onCycl
             <div className="flex items-center justify-between p-3 rounded-xl bg-card border border-border/50">
               <div className="space-y-0.5 pr-2">
                 <span className="font-semibold block text-foreground flex items-center gap-1.5">
-                  <UserCheck className="h-4 w-4 text-emerald-600 shrink-0" />
+                  <UserCheck className="h-4 w-4 text-primary shrink-0" />
                   Auto-Verify Compliant ADIs
                 </span>
                 <span className="text-[11px] text-muted-foreground block">
@@ -272,13 +272,13 @@ export const AdminAIAutoApprover: React.FC<AdminAIAutoApproverProps> = ({ onCycl
             {history.slice(0, 6).map((item) => (
               <div
                 key={item.id}
-                className="p-3.5 rounded-2xl bg-card border border-border/60 hover:border-emerald-500/40 transition-colors flex items-start justify-between gap-3 text-xs"
+                className="p-3.5 rounded-2xl bg-card border border-border/60 hover:border-primary/40 transition-colors flex items-start justify-between gap-3 text-xs"
               >
                 <div className="flex items-start gap-3 min-w-0">
                   <div
                     className={`h-8 w-8 rounded-xl flex items-center justify-center shrink-0 mt-0.5 ${
                       item.status === "auto_approved"
-                        ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400"
+                        ? "bg-primary/15 text-primary dark:text-accent"
                         : "bg-amber-500/15 text-amber-600"
                     }`}
                   >
@@ -296,7 +296,7 @@ export const AdminAIAutoApprover: React.FC<AdminAIAutoApproverProps> = ({ onCycl
                         variant={item.status === "auto_approved" ? "default" : "secondary"}
                         className={`text-[9px] px-1.5 py-0 h-4 ${
                           item.status === "auto_approved"
-                            ? "bg-emerald-600 text-white"
+                            ? "bg-primary text-white"
                             : "bg-amber-500/15 text-amber-600 border-amber-500/30"
                         }`}
                       >

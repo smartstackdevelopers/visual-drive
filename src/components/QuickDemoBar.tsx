@@ -86,7 +86,7 @@ export const QuickDemoBar = () => {
                     : "bg-secondary/50 hover:bg-primary/10 hover:border-primary/30 text-foreground border-border/60"
                 }`}
               >
-                <Car className="h-4 w-4 text-emerald-600 shrink-0" />
+                <Car className="h-4 w-4 text-primary shrink-0" />
                 <div className="flex-1">
                   <span className="block font-bold">Instructor Diary</span>
                   <span className="text-[10px] text-muted-foreground block">Schedule, students, earnings</span>
@@ -132,7 +132,7 @@ export const QuickDemoBar = () => {
                     : "bg-secondary/50 hover:bg-primary/10 hover:border-primary/30 text-foreground border-border/60"
                 }`}
               >
-                <BookOpen className="h-4 w-4 text-emerald-500 shrink-0" />
+                <BookOpen className="h-4 w-4 text-primary shrink-0" />
                 <div className="flex-1">
                   <span className="block font-bold">Mock Theory Test</span>
                   <span className="text-[10px] text-muted-foreground block">800+ DVSA questions</span>
@@ -161,12 +161,12 @@ export const QuickDemoBar = () => {
                 className={`flex items-center gap-2.5 px-3 py-2 rounded-xl border transition-all text-left ${
                   location.pathname === "/auto-approval"
                     ? "bg-primary text-primary-foreground border-primary"
-                    : "bg-emerald-500/10 hover:bg-emerald-500/20 text-foreground border-emerald-500/30"
+                    : "bg-primary/10 hover:bg-primary/20 text-foreground border-primary/30"
                 }`}
               >
-                <Zap className="h-4 w-4 text-emerald-600 dark:text-emerald-400 shrink-0 fill-current" />
+                <Zap className="h-4 w-4 text-primary dark:text-accent shrink-0 fill-current" />
                 <div className="flex-1">
-                  <span className="block font-bold text-emerald-700 dark:text-emerald-300">AI Auto-Approvals Agent</span>
+                  <span className="block font-bold text-primary dark:text-accent">AI Auto-Approvals Agent</span>
                   <span className="text-[10px] text-muted-foreground block">Autonomous queue approvals</span>
                 </div>
               </Link>
@@ -177,11 +177,11 @@ export const QuickDemoBar = () => {
                   setCollapsed(true);
                   window.dispatchEvent(new CustomEvent("open-ai-tutor"));
                 }}
-                className="flex items-center gap-2.5 px-3 py-2 rounded-xl border transition-all text-left bg-gradient-to-r from-emerald-500/15 to-teal-500/15 hover:from-emerald-500/25 hover:to-teal-500/25 border-emerald-500/40 text-foreground"
+                className="flex items-center gap-2.5 px-3 py-2 rounded-xl border transition-all text-left bg-gradient-to-r from-primary/15 to-blue-500/15 hover:from-primary/25 hover:to-blue-500/25 border-primary/40 text-foreground"
               >
-                <Brain className="h-4 w-4 text-emerald-600 dark:text-emerald-400 shrink-0 animate-pulse" />
+                <Brain className="h-4 w-4 text-primary dark:text-accent shrink-0 animate-pulse" />
                 <div className="flex-1">
-                  <span className="block font-bold text-emerald-700 dark:text-emerald-300">Highway Code AI Tutor</span>
+                  <span className="block font-bold text-primary dark:text-accent">Highway Code AI Tutor</span>
                   <span className="text-[10px] text-muted-foreground block">Voice, quiz & rule lookup</span>
                 </div>
               </button>
@@ -195,7 +195,7 @@ export const QuickDemoBar = () => {
         onClick={() => setCollapsed(!collapsed)}
         className="h-10 px-3.5 rounded-full bg-card/90 backdrop-blur-md border border-primary/30 text-foreground hover:bg-primary/10 hover:text-primary shadow-lg flex items-center gap-2 text-xs font-bold transition-all"
       >
-        <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
+        <span className="h-2 w-2 rounded-full bg-primary animate-pulse" />
         <span className="flex items-center gap-1">
           <Sparkles className="h-3.5 w-3.5 text-primary" /> Fast Portal Switcher
         </span>

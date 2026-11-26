@@ -288,12 +288,12 @@ export const AIHighwayCodeTutorWidget = () => {
               initial={{ opacity: 0, x: 20, scale: 0.9 }}
               animate={{ opacity: 1, x: 0, scale: 1 }}
               exit={{ opacity: 0, scale: 0.9 }}
-              className="bg-card text-foreground px-3.5 py-2 rounded-2xl shadow-xl border border-emerald-500/30 flex items-center gap-2 text-xs font-semibold cursor-pointer hidden sm:flex hover:border-emerald-500"
+              className="bg-card text-foreground px-3.5 py-2 rounded-2xl shadow-xl border border-primary/30 flex items-center gap-2 text-xs font-semibold cursor-pointer hidden sm:flex hover:border-primary"
               onClick={() => setIsOpen(true)}
             >
               <span className="relative flex h-2 w-2">
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-                <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
+                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-accent opacity-75"></span>
+                <span className="relative inline-flex rounded-full h-2 w-2 bg-primary"></span>
               </span>
               <span>Ask Highway Code AI 🇬🇧</span>
             </motion.div>
@@ -304,7 +304,7 @@ export const AIHighwayCodeTutorWidget = () => {
           whileHover={{ scale: 1.06 }}
           whileTap={{ scale: 0.94 }}
           onClick={() => setIsOpen(!isOpen)}
-          className="relative h-14 w-14 rounded-full bg-gradient-to-tr from-emerald-600 via-emerald-500 to-teal-400 text-white shadow-2xl flex items-center justify-center border-2 border-white/30 hover:shadow-emerald-500/40 transition-shadow focus:outline-none"
+          className="relative h-14 w-14 rounded-full bg-gradient-to-tr from-primary via-blue-600 to-accent text-white shadow-2xl flex items-center justify-center border-2 border-white/30 hover:shadow-primary/40 transition-shadow focus:outline-none"
           aria-label="Toggle Highway Code AI Tutor"
         >
           {isOpen ? (
@@ -313,8 +313,8 @@ export const AIHighwayCodeTutorWidget = () => {
             <>
               <Brain className="h-7 w-7 text-white" />
               <span className="absolute -top-1 -right-1 flex h-4 w-4">
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-300 opacity-75" />
-                <span className="relative inline-flex rounded-full h-4 w-4 bg-emerald-400 border-2 border-white" />
+                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-accent opacity-75" />
+                <span className="relative inline-flex rounded-full h-4 w-4 bg-accent border-2 border-white" />
               </span>
             </>
           )}
@@ -329,23 +329,23 @@ export const AIHighwayCodeTutorWidget = () => {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 30, scale: 0.95 }}
             transition={{ duration: 0.2 }}
-            className="fixed bottom-24 right-4 sm:right-6 w-[calc(100vw-2rem)] sm:w-[460px] h-[640px] max-h-[85vh] bg-card/95 backdrop-blur-xl border border-emerald-500/30 rounded-3xl shadow-2xl z-50 flex flex-col overflow-hidden"
+            className="fixed bottom-24 right-4 sm:right-6 w-[calc(100vw-2rem)] sm:w-[460px] h-[640px] max-h-[85vh] bg-card/95 backdrop-blur-xl border border-primary/30 rounded-3xl shadow-2xl z-50 flex flex-col overflow-hidden"
           >
             {/* Header */}
-            <div className="bg-gradient-to-r from-emerald-600 via-emerald-700 to-teal-800 text-white p-4 flex items-center justify-between border-b border-white/10 shrink-0">
+            <div className="bg-gradient-to-r from-[hsl(230_70%_18%)] via-primary to-[hsl(220_90%_28%)] text-white p-4 flex items-center justify-between border-b border-white/10 shrink-0">
               <div className="flex items-center gap-3">
                 <div className="h-10 w-10 rounded-2xl bg-white/15 backdrop-blur-md flex items-center justify-center border border-white/20">
-                  <Brain className="h-6 w-6 text-emerald-200" />
+                  <Brain className="h-6 w-6 text-white" />
                 </div>
                 <div>
                   <div className="flex items-center gap-2">
                     <h3 className="font-bold text-sm tracking-wide">Highway Code AI Tutor</h3>
-                    <Badge className="bg-emerald-400/20 text-emerald-100 border-emerald-300/30 text-[10px] px-1.5 py-0 h-4">
+                    <Badge className="bg-white/20 text-white border-emerald-300/30 text-[10px] px-1.5 py-0 h-4">
                       DVSA 2026
                     </Badge>
                   </div>
-                  <p className="text-[11px] text-emerald-100/90 flex items-center gap-1.5">
-                    <span className="h-1.5 w-1.5 rounded-full bg-emerald-300 inline-block animate-pulse" />
+                  <p className="text-[11px] text-white/80 flex items-center gap-1.5">
+                    <span className="h-1.5 w-1.5 rounded-full bg-accent inline-block animate-pulse" />
                     Instant Answers • Voice • Interactive Quiz
                   </p>
                 </div>
@@ -365,7 +365,7 @@ export const AIHighwayCodeTutorWidget = () => {
                       }
                     }}
                     title={voiceEnabled ? "Mute voice readout" : "Enable UK Voice readout"}
-                    className={`h-8 w-8 rounded-full text-white hover:bg-white/20 ${voiceEnabled ? "bg-white/25 text-emerald-200" : ""}`}
+                    className={`h-8 w-8 rounded-full text-white hover:bg-white/20 ${voiceEnabled ? "bg-white/25 text-white" : ""}`}
                   >
                     {voiceEnabled ? <Volume2 className="h-4 w-4" /> : <VolumeX className="h-4 w-4 opacity-70" />}
                   </Button>
@@ -408,7 +408,7 @@ export const AIHighwayCodeTutorWidget = () => {
                 <Link
                   to="/auto-approval"
                   onClick={() => setIsOpen(false)}
-                  className="text-emerald-600 dark:text-emerald-400 font-bold hover:underline flex items-center gap-0.5"
+                  className="text-primary dark:text-accent font-bold hover:underline flex items-center gap-0.5"
                 >
                   <Zap className="h-3 w-3 fill-current" /> Auto-Approvals
                 </Link>
@@ -416,7 +416,7 @@ export const AIHighwayCodeTutorWidget = () => {
                 <Link
                   to="/quiz?mode=hazard-perception"
                   onClick={() => setIsOpen(false)}
-                  className="text-emerald-600 dark:text-emerald-400 font-semibold hover:underline flex items-center gap-0.5"
+                  className="text-primary dark:text-accent font-semibold hover:underline flex items-center gap-0.5"
                 >
                   <Eye className="h-3 w-3" /> Hazard
                 </Link>
@@ -424,7 +424,7 @@ export const AIHighwayCodeTutorWidget = () => {
                 <Link
                   to="/quiz"
                   onClick={() => setIsOpen(false)}
-                  className="text-emerald-600 dark:text-emerald-400 font-semibold hover:underline flex items-center gap-0.5"
+                  className="text-primary dark:text-accent font-semibold hover:underline flex items-center gap-0.5"
                 >
                   <Trophy className="h-3 w-3" /> Theory
                 </Link>
@@ -441,7 +441,7 @@ export const AIHighwayCodeTutorWidget = () => {
                   <div
                     className={`max-w-[92%] rounded-2xl px-4 py-3 text-xs leading-relaxed ${
                       m.sender === "user"
-                        ? "bg-emerald-600 text-white rounded-br-none shadow-md"
+                        ? "bg-primary text-white rounded-br-none shadow-md"
                         : "bg-secondary/70 text-foreground border border-border/60 rounded-bl-none shadow-sm"
                     }`}
                   >
@@ -449,9 +449,9 @@ export const AIHighwayCodeTutorWidget = () => {
 
                     {/* Interactive Stopping Distance Calculator Widget */}
                     {m.interactiveType === "stopping_calculator" && (
-                      <div className="mt-3 p-3 rounded-xl bg-card border border-emerald-500/30 space-y-3">
+                      <div className="mt-3 p-3 rounded-xl bg-card border border-primary/30 space-y-3">
                         <div className="flex items-center justify-between">
-                          <span className="font-bold text-[11px] flex items-center gap-1.5 text-emerald-600 dark:text-emerald-400">
+                          <span className="font-bold text-[11px] flex items-center gap-1.5 text-primary dark:text-accent">
                             <Sliders className="h-3.5 w-3.5" /> Interactive Stopping Distance Meter
                           </span>
                           <Badge variant="outline" className="text-[10px] font-mono">
@@ -471,7 +471,7 @@ export const AIHighwayCodeTutorWidget = () => {
                                 onClick={() => setCalcSpeed(s)}
                                 className={`py-1 text-[11px] rounded-lg font-bold border transition-colors ${
                                   calcSpeed === s
-                                    ? "bg-emerald-600 text-white border-emerald-600"
+                                    ? "bg-primary text-white border-primary"
                                     : "bg-secondary hover:bg-secondary/80 border-border text-foreground"
                                 }`}
                               >
@@ -538,7 +538,7 @@ export const AIHighwayCodeTutorWidget = () => {
                             <div className="bg-red-500 h-1.5 rounded-full" style={{ width: `${Math.min(100, (stoppingData.brakingFeet / stoppingData.totalFeet) * 100)}%` }} />
                           </div>
 
-                          <div className="flex justify-between pt-1 border-t border-border/30 font-bold text-xs text-emerald-600 dark:text-emerald-400">
+                          <div className="flex justify-between pt-1 border-t border-border/30 font-bold text-xs text-primary dark:text-accent">
                             <span>Total Distance:</span>
                             <span>{stoppingData.totalFeet} ft / {stoppingData.totalMeters} m (~{stoppingData.carLengths} car lengths)</span>
                           </div>
@@ -548,9 +548,9 @@ export const AIHighwayCodeTutorWidget = () => {
 
                     {/* Interactive Roundabout Navigator Mini-Tool */}
                     {m.interactiveType === "roundabout_navigator" && (
-                      <div className="mt-3 p-3 rounded-xl bg-card border border-emerald-500/30 space-y-2.5">
+                      <div className="mt-3 p-3 rounded-xl bg-card border border-primary/30 space-y-2.5">
                         <div className="flex items-center justify-between">
-                          <span className="font-bold text-[11px] flex items-center gap-1 text-emerald-600 dark:text-emerald-400">
+                          <span className="font-bold text-[11px] flex items-center gap-1 text-primary dark:text-accent">
                             <Compass className="h-3.5 w-3.5" /> Roundabout Lane & Signal Navigator
                           </span>
                           <Badge variant="outline" className="text-[10px]">
@@ -564,7 +564,7 @@ export const AIHighwayCodeTutorWidget = () => {
                             onClick={() => setSelectedExit(1)}
                             className={`py-1 text-[10px] font-bold rounded-lg border transition-colors ${
                               selectedExit === 1
-                                ? "bg-emerald-600 text-white border-emerald-600"
+                                ? "bg-primary text-white border-primary"
                                 : "bg-secondary text-foreground border-border"
                             }`}
                           >
@@ -574,7 +574,7 @@ export const AIHighwayCodeTutorWidget = () => {
                             onClick={() => setSelectedExit(2)}
                             className={`py-1 text-[10px] font-bold rounded-lg border transition-colors ${
                               selectedExit === 2
-                                ? "bg-emerald-600 text-white border-emerald-600"
+                                ? "bg-primary text-white border-primary"
                                 : "bg-secondary text-foreground border-border"
                             }`}
                           >
@@ -584,7 +584,7 @@ export const AIHighwayCodeTutorWidget = () => {
                             onClick={() => setSelectedExit(3)}
                             className={`py-1 text-[10px] font-bold rounded-lg border transition-colors ${
                               selectedExit === 3
-                                ? "bg-emerald-600 text-white border-emerald-600"
+                                ? "bg-primary text-white border-primary"
                                 : "bg-secondary text-foreground border-border"
                             }`}
                           >
@@ -633,10 +633,10 @@ export const AIHighwayCodeTutorWidget = () => {
                             const isAnswered = m.isAnswered;
                             const isCorrect = idx === m.quiz?.correctIndex;
 
-                            let btnStyle = "bg-background/80 hover:bg-emerald-500/10 border-border text-foreground";
+                            let btnStyle = "bg-background/80 hover:bg-primary/10 border-border text-foreground";
                             if (isAnswered) {
                               if (isCorrect) {
-                                btnStyle = "bg-emerald-500/20 border-emerald-500 text-emerald-700 dark:text-emerald-300 font-bold";
+                                btnStyle = "bg-primary/20 border-primary text-primary dark:text-accent font-bold";
                               } else if (isSelected) {
                                 btnStyle = "bg-red-500/20 border-red-500 text-red-700 dark:text-red-300";
                               } else {
@@ -656,7 +656,7 @@ export const AIHighwayCodeTutorWidget = () => {
                                 </span>
                                 <span className="flex-1">{option}</span>
                                 {isAnswered && isCorrect && (
-                                  <Check className="h-4 w-4 text-emerald-600 shrink-0 mt-0.5" />
+                                  <Check className="h-4 w-4 text-primary shrink-0 mt-0.5" />
                                 )}
                               </button>
                             );
@@ -670,7 +670,7 @@ export const AIHighwayCodeTutorWidget = () => {
                   {speechSupported && m.sender === "ai" && (
                     <button
                       onClick={() => speakText(m.text)}
-                      className="text-[10px] text-muted-foreground/70 hover:text-emerald-600 flex items-center gap-1 mt-1 ml-1"
+                      className="text-[10px] text-muted-foreground/70 hover:text-primary flex items-center gap-1 mt-1 ml-1"
                     >
                       <Volume2 className="h-3 w-3" /> Listen
                     </button>
@@ -687,9 +687,9 @@ export const AIHighwayCodeTutorWidget = () => {
 
               {loading && (
                 <div className="flex items-center gap-2 text-xs text-muted-foreground p-2">
-                  <span className="h-2 w-2 rounded-full bg-emerald-500 animate-bounce" />
-                  <span className="h-2 w-2 rounded-full bg-emerald-500 animate-bounce [animation-delay:0.2s]" />
-                  <span className="h-2 w-2 rounded-full bg-emerald-500 animate-bounce [animation-delay:0.4s]" />
+                  <span className="h-2 w-2 rounded-full bg-primary animate-bounce" />
+                  <span className="h-2 w-2 rounded-full bg-primary animate-bounce [animation-delay:0.2s]" />
+                  <span className="h-2 w-2 rounded-full bg-primary animate-bounce [animation-delay:0.4s]" />
                   <span className="text-[11px] font-medium">Checking 2026 Highway Code database...</span>
                 </div>
               )}
@@ -710,7 +710,7 @@ export const AIHighwayCodeTutorWidget = () => {
                       handleSend(p.query, p.mode);
                     }
                   }}
-                  className="whitespace-nowrap px-2.5 py-1 rounded-full bg-card hover:bg-emerald-500/15 border border-border/60 hover:border-emerald-500/50 text-[11px] font-medium text-foreground transition-colors shrink-0 flex items-center gap-1"
+                  className="whitespace-nowrap px-2.5 py-1 rounded-full bg-card hover:bg-primary/15 border border-border/60 hover:border-primary/50 text-[11px] font-medium text-foreground transition-colors shrink-0 flex items-center gap-1"
                 >
                   {p.label}
                 </button>
@@ -719,7 +719,7 @@ export const AIHighwayCodeTutorWidget = () => {
 
             {/* Speech Listening Active Overlay Banner */}
             {isListening && (
-              <div className="px-4 py-2 bg-emerald-600 text-white text-xs flex items-center justify-between animate-pulse">
+              <div className="px-4 py-2 bg-primary text-white text-xs flex items-center justify-between animate-pulse">
                 <span className="flex items-center gap-2">
                   <Mic className="h-4 w-4" /> Listening... Speak your Highway Code question now
                 </span>
@@ -750,7 +750,7 @@ export const AIHighwayCodeTutorWidget = () => {
                     onClick={toggleListening}
                     title={isListening ? "Stop listening" : "Speak question"}
                     className={`h-10 w-10 rounded-xl shrink-0 transition-colors ${
-                      isListening ? "bg-red-500 text-white border-red-500 animate-pulse" : "hover:text-emerald-600"
+                      isListening ? "bg-red-500 text-white border-red-500 animate-pulse" : "hover:text-primary"
                     }`}
                   >
                     {isListening ? <MicOff className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
@@ -761,14 +761,14 @@ export const AIHighwayCodeTutorWidget = () => {
                   value={input}
                   onChange={(e) => setInput(e.target.value)}
                   placeholder="Ask a Highway Code rule or 'give me a mock quiz'..."
-                  className="h-10 text-xs rounded-xl bg-secondary/40 border-border/60 focus-visible:ring-emerald-500"
+                  className="h-10 text-xs rounded-xl bg-secondary/40 border-border/60 focus-visible:ring-primary"
                   disabled={loading || isListening}
                 />
 
                 <Button
                   type="submit"
                   disabled={!input.trim() || loading}
-                  className="h-10 w-10 p-0 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white shrink-0 shadow-md"
+                  className="h-10 w-10 p-0 rounded-xl bg-primary hover:bg-primary-hover text-white shrink-0 shadow-md"
                 >
                   <Send className="h-4 w-4" />
                 </Button>

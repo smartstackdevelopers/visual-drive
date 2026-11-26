@@ -4,109 +4,109 @@
 
 @layer base {
   :root {
-    /* Emerald Mint + Crisp White — Modern Luxury SaaS & Driving Tech */
-    --background: 0 0% 100%;             /* Pure clean white */
-    --foreground: 160 50% 9%;            /* Deep rich forest slate (high contrast, crisp readability) */
+    /* Deep Navy + White — Corporate Premium */
+    --background: 0 0% 100%;             /* pure white */
+    --foreground: 222 60% 9%;            /* near-navy ink */
 
     --card: 0 0% 100%;
-    --card-foreground: 160 50% 9%;
+    --card-foreground: 222 60% 9%;
 
     --popover: 0 0% 100%;
-    --popover-foreground: 160 50% 9%;
+    --popover-foreground: 222 60% 9%;
 
-    --primary: 158 84% 37%;              /* #109b5d Prestigious vibrant emerald */
+    --primary: 215 90% 38%;              /* #0a55b8 darker blue */
     --primary-foreground: 0 0% 100%;
-    --primary-hover: 160 88% 30%;
+    --primary-hover: 217 92% 30%;
 
-    --secondary: 150 30% 96%;            /* Soft, fresh light mint surface */
-    --secondary-foreground: 160 50% 9%;
+    --secondary: 214 32% 97%;
+    --secondary-foreground: 222 60% 9%;
 
-    --muted: 150 25% 96%;
-    --muted-foreground: 160 15% 40%;
+    --muted: 214 32% 97%;
+    --muted-foreground: 215 20% 38%;
 
-    --accent: 152 95% 42%;               /* Electric Mint / Neon Emerald Light Green for glow & highlights */
+    --accent: 210 90% 48%;               /* #1670d8 vivid blue */
     --accent-foreground: 0 0% 100%;
 
     --destructive: 0 78% 50%;
     --destructive-foreground: 0 0% 100%;
 
-    --success: 152 75% 38%;
+    --success: 152 69% 40%;
     --success-foreground: 0 0% 100%;
 
     --warning: 38 92% 50%;
     --warning-foreground: 0 0% 100%;
 
-    --info: 158 84% 37%;
+    --info: 210 90% 48%;
     --info-foreground: 0 0% 100%;
 
-    --border: 155 25% 90%;               /* Crisp, soft mint border */
-    --input: 155 25% 90%;
-    --ring: 158 84% 37%;
+    --border: 215 30% 91%;
+    --input: 215 30% 91%;
+    --ring: 222 76% 17%;
     --radius: 0.875rem;
 
-    --brand: 158 84% 37%;
-    --brand-light: 152 95% 44%;
-    --brand-navy: 165 75% 10%;           /* Deep forest ink */
-    --brand-dark: 165 75% 8%;
-    --brand-muted: 150 35% 96%;
+    --brand: 222 76% 17%;
+    --brand-light: 224 76% 40%;
+    --brand-navy: 222 80% 10%;
+    --brand-dark: 222 80% 10%;
+    --brand-muted: 214 60% 96%;
     --surface: 0 0% 100%;
     --surface-elevated: 0 0% 100%;
 
-    --shadow-card: 0 1px 3px hsl(160 50% 9% / 0.04), 0 4px 16px -2px hsl(158 84% 37% / 0.06);
-    --shadow-card-hover: 0 16px 45px -10px hsl(158 84% 37% / 0.20), 0 0 25px -4px hsl(152 95% 42% / 0.25);
-    --shadow-glow: 0 0 35px -5px hsl(152 95% 42% / 0.50), 0 20px 60px -15px hsl(158 84% 37% / 0.35);
+    --shadow-card: 0 1px 2px hsl(222 60% 9% / 0.05), 0 1px 3px hsl(222 60% 9% / 0.07);
+    --shadow-card-hover: 0 14px 50px -12px hsl(222 76% 17% / 0.22), 0 4px 14px hsl(222 60% 9% / 0.08);
+    --shadow-glow: 0 20px 60px -20px hsl(222 76% 17% / 0.45);
 
-    /* Emerald & Mint luminous gradients */
-    --gradient-primary: linear-gradient(135deg, hsl(152 95% 42%) 0%, hsl(158 84% 37%) 50%, hsl(165 85% 22%) 100%);
-    --gradient-soft: linear-gradient(180deg, hsl(150 35% 97%) 0%, hsl(0 0% 100%) 100%);
-    --hero-gradient: radial-gradient(ellipse 80% 60% at 50% 0%, hsl(152 80% 93% / 0.9) 0%, hsl(0 0% 100%) 65%);
+    /* Navy → blue gradient */
+    --gradient-primary: linear-gradient(135deg, hsl(210 90% 48%) 0%, hsl(215 90% 38%) 55%, hsl(220 90% 28%) 100%);
+    --gradient-soft: linear-gradient(180deg, hsl(214 60% 97%) 0%, hsl(0 0% 100%) 100%);
+    --hero-gradient: radial-gradient(ellipse 80% 60% at 50% 0%, hsl(214 70% 95%) 0%, hsl(0 0% 100%) 60%);
 
-    --sidebar-background: 165 65% 8%;
-    --sidebar-foreground: 150 25% 96%;
-    --sidebar-primary: 152 95% 44%;
+    --sidebar-background: 240 50% 12%;
+    --sidebar-foreground: 210 20% 96%;
+    --sidebar-primary: 208 100% 55%;
     --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent: 165 50% 14%;
-    --sidebar-accent-foreground: 150 25% 96%;
-    --sidebar-border: 165 40% 18%;
-    --sidebar-ring: 152 95% 44%;
+    --sidebar-accent: 240 40% 18%;
+    --sidebar-accent-foreground: 210 20% 96%;
+    --sidebar-border: 240 35% 22%;
+    --sidebar-ring: 208 100% 55%;
   }
 
   .dark {
-    /* Emerald Forest Dark: deep rich emerald black surfaces with luminous mint glow */
-    --background: 165 55% 6%;
-    --foreground: 150 25% 96%;
-    --card: 165 45% 9%;
-    --card-foreground: 150 25% 96%;
-    --popover: 165 45% 9%;
-    --popover-foreground: 150 25% 96%;
-    --primary: 152 90% 45%;
+    /* Original dark variant: deep navy surfaces, soft light text, blue accents */
+    --background: 240 35% 8%;
+    --foreground: 210 20% 96%;
+    --card: 240 30% 11%;
+    --card-foreground: 210 20% 96%;
+    --popover: 240 30% 11%;
+    --popover-foreground: 210 20% 96%;
+    --primary: 208 100% 55%;
     --primary-foreground: 0 0% 100%;
-    --secondary: 165 35% 13%;
-    --secondary-foreground: 150 25% 96%;
-    --muted: 165 30% 15%;
-    --muted-foreground: 155 15% 70%;
-    --accent: 150 95% 52%;
+    --secondary: 240 28% 14%;
+    --secondary-foreground: 210 20% 96%;
+    --muted: 240 25% 16%;
+    --muted-foreground: 215 15% 70%;
+    --accent: 208 100% 60%;
     --accent-foreground: 0 0% 100%;
-    --success: 152 75% 45%;
+    --success: 152 65% 45%;
     --success-foreground: 0 0% 100%;
     --warning: 38 90% 55%;
     --warning-foreground: 0 0% 100%;
-    --info: 152 90% 45%;
+    --info: 208 100% 60%;
     --info-foreground: 0 0% 100%;
-    --border: 165 30% 18%;
-    --input: 165 30% 18%;
-    --ring: 152 90% 45%;
-    --sidebar-background: 165 50% 8%;
-    --sidebar-foreground: 150 25% 96%;
-    --sidebar-primary: 152 90% 45%;
+    --border: 240 25% 20%;
+    --input: 240 25% 20%;
+    --ring: 208 100% 55%;
+    --sidebar-background: 240 35% 10%;
+    --sidebar-foreground: 210 20% 96%;
+    --sidebar-primary: 208 100% 55%;
     --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent: 165 40% 14%;
-    --sidebar-accent-foreground: 150 25% 96%;
-    --sidebar-border: 165 35% 18%;
-    --sidebar-ring: 152 90% 45%;
-    --shadow-card: 0 1px 3px hsl(165 60% 3% / 0.6), 0 4px 16px hsl(165 60% 3% / 0.5);
-    --shadow-card-hover: 0 16px 45px hsl(165 60% 3% / 0.6), 0 0 30px hsl(152 90% 45% / 0.25);
-    --hero-gradient: radial-gradient(ellipse 80% 60% at 50% 0%, hsl(162 60% 14%) 0%, hsl(165 55% 6%) 65%);
+    --sidebar-accent: 240 40% 18%;
+    --sidebar-accent-foreground: 210 20% 96%;
+    --sidebar-border: 240 35% 22%;
+    --sidebar-ring: 208 100% 55%;
+    --shadow-card: 0 1px 3px hsl(240 50% 2% / 0.6), 0 4px 14px hsl(240 50% 2% / 0.4);
+    --shadow-card-hover: 0 12px 40px hsl(240 50% 2% / 0.5);
+    --hero-gradient: radial-gradient(ellipse 80% 60% at 50% 0%, hsl(220 60% 14%) 0%, hsl(240 35% 8%) 60%);
   }
 }
 
@@ -198,66 +198,65 @@
     @apply relative overflow-hidden rounded-3xl border border-border bg-card transition-all duration-500;
   }
   .bento-tile:hover {
-    @apply border-primary/40;
-    box-shadow: 0 16px 45px -10px hsl(158 84% 37% / 0.18), 0 0 25px -4px hsl(152 95% 42% / 0.22);
+    @apply border-primary/30;
+    box-shadow: 0 14px 50px -12px hsl(38 78% 42% / 0.15);
   }
   .bento-tile-feature {
-    @apply relative overflow-hidden rounded-3xl border border-primary/25 bg-gradient-to-br from-card via-card to-primary/[0.05];
+    @apply relative overflow-hidden rounded-3xl border border-primary/20 bg-gradient-to-br from-card via-card to-primary/[0.04];
   }
 
-  /* Brand gradient text */
+  /* Brand gradient text (kept .gold-* class names for back-compat) */
   .gold-text, .brand-text {
     @apply bg-clip-text text-transparent;
-    background-image: linear-gradient(135deg, hsl(152 95% 36%), hsl(158 84% 30%), hsl(165 85% 18%));
+    background-image: linear-gradient(135deg, hsl(224 76% 45%), hsl(222 76% 22%), hsl(222 80% 10%));
   }
   .gold-shine, .brand-shine {
     @apply bg-clip-text text-transparent;
-    background-image: linear-gradient(90deg, hsl(165 85% 18%), hsl(152 95% 42%), hsl(158 84% 32%), hsl(152 95% 42%), hsl(165 85% 18%));
+    background-image: linear-gradient(90deg, hsl(222 80% 10%), hsl(224 76% 45%), hsl(222 76% 22%), hsl(224 76% 45%), hsl(222 80% 10%));
     background-size: 200% 100%;
     animation: shimmer 5s ease-in-out infinite;
   }
 
-  /* Brand buttons with attractive emerald/mint glow */
+  /* Brand buttons (kept .btn-gold name for back-compat) */
   .btn-gold, .btn-brand {
-    background: linear-gradient(135deg, hsl(152 95% 40%), hsl(158 84% 36%), hsl(165 85% 22%));
+    background: linear-gradient(135deg, hsl(224 76% 40%), hsl(222 76% 22%), hsl(222 80% 10%));
     @apply text-white font-semibold shadow-lg transition-all duration-500 relative overflow-hidden;
-    box-shadow: 0 6px 22px hsl(158 84% 37% / 0.35), 0 0 20px hsl(152 95% 42% / 0.30), inset 0 1px 0 hsl(150 90% 85% / 0.40);
+    box-shadow: 0 6px 22px hsl(222 76% 17% / 0.35), inset 0 1px 0 hsl(214 80% 75% / 0.28);
   }
   .btn-gold:hover, .btn-brand:hover {
-    box-shadow: 0 12px 38px hsl(158 84% 37% / 0.50), 0 0 35px hsl(152 95% 42% / 0.48), inset 0 1px 0 hsl(150 90% 85% / 0.50);
-    filter: brightness(1.06);
+    box-shadow: 0 10px 36px hsl(222 76% 17% / 0.45), inset 0 1px 0 hsl(214 80% 75% / 0.34);
+    filter: brightness(1.05);
     transform: translateY(-2px);
   }
   .btn-gold:active, .btn-brand:active { transform: translateY(0); }
 
   .btn-outline-gold, .btn-outline-brand {
-    @apply border border-primary/35 text-foreground font-semibold transition-all duration-300 bg-transparent;
+    @apply border border-primary/30 text-foreground font-semibold transition-all duration-300 bg-transparent;
   }
   .btn-outline-gold:hover, .btn-outline-brand:hover {
-    border-color: hsl(var(--primary));
-    background: hsl(var(--primary) / 0.08);
-    box-shadow: 0 0 25px -4px hsl(152 95% 42% / 0.30);
+    border-color: hsl(var(--primary) / 0.6);
+    background: hsl(var(--primary) / 0.07);
   }
 
-  /* Premium card with soft emerald border and luminous hover */
+  /* Premium card */
   .card-premium {
     @apply bg-card rounded-2xl border border-border overflow-hidden transition-all duration-500 relative;
   }
   .card-premium:hover {
-    border-color: hsl(158 84% 37% / 0.40);
-    box-shadow: 0 16px 45px -10px hsl(158 84% 37% / 0.16), 0 0 25px -4px hsl(152 95% 42% / 0.22);
+    border-color: hsl(222 76% 17% / 0.28);
+    box-shadow: 0 12px 40px hsl(222 76% 17% / 0.12), 0 0 0 1px hsl(222 76% 17% / 0.05);
     transform: translateY(-2px);
   }
 
   .divider-gold, .divider-brand {
     height: 1px;
-    background: linear-gradient(90deg, transparent, hsl(158 84% 37% / 0.4), transparent);
+    background: linear-gradient(90deg, transparent, hsl(222 76% 17% / 0.4), transparent);
   }
 
   .glass {
-    background: hsl(0 0% 100% / 0.82);
+    background: hsl(0 0% 100% / 0.7);
     backdrop-filter: blur(28px) saturate(1.4);
-    border: 1px solid hsl(155 25% 90% / 0.8);
+    border: 1px solid hsl(40 12% 86% / 0.6);
   }
 }
 
@@ -271,23 +270,23 @@
   .shadow-card-hover { box-shadow: var(--shadow-card-hover); }
   .shadow-glow { box-shadow: var(--shadow-glow); }
   .glass-panel {
-    @apply backdrop-blur-md bg-card/85 border border-border/70 shadow-sm;
+    @apply backdrop-blur-md bg-card/80 border border-border/60 shadow-sm;
   }
   .card-premium {
-    @apply rounded-2xl border border-border/70 bg-card p-5 sm:p-6 shadow-[0_1px_3px_rgba(0,0,0,0.04)] transition-all duration-300 hover:border-primary/40 hover:shadow-[0_16px_36px_-8px_rgba(16,155,93,0.18)];
+    @apply rounded-2xl border border-border/60 bg-card p-5 sm:p-6 shadow-[0_1px_3px_rgba(0,0,0,0.04)] transition-all duration-300 hover:border-primary/25 hover:shadow-[0_12px_32px_-8px_rgba(10,85,184,0.12)];
   }
   .bg-gradient-primary { background-image: var(--gradient-primary); }
   .bg-gradient-soft { background-image: var(--gradient-soft); }
   .hero-gradient { background: var(--hero-gradient); }
   .hero-brand {
     background:
-      radial-gradient(ellipse 80% 60% at 80% 10%, hsl(152 95% 44% / 0.45) 0%, transparent 60%),
-      radial-gradient(ellipse 70% 50% at 10% 90%, hsl(158 84% 35% / 0.40) 0%, transparent 60%),
-      linear-gradient(135deg, hsl(165 80% 8%) 0%, hsl(162 70% 13%) 40%, hsl(158 75% 20%) 100%);
+      radial-gradient(ellipse 80% 60% at 80% 10%, hsl(224 76% 50% / 0.5) 0%, transparent 60%),
+      radial-gradient(ellipse 70% 50% at 10% 90%, hsl(222 76% 30% / 0.45) 0%, transparent 60%),
+      linear-gradient(135deg, hsl(222 80% 8%) 0%, hsl(222 76% 14%) 40%, hsl(224 76% 22%) 100%);
   }
 
   .glow-gold, .glow-brand {
-    box-shadow: 0 0 50px hsl(152 95% 42% / 0.35), 0 0 100px hsl(158 84% 37% / 0.20);
+    box-shadow: 0 0 60px hsl(222 76% 17% / 0.14), 0 0 120px hsl(222 80% 10% / 0.06);
   }
   .text-balance { text-wrap: balance; }
 

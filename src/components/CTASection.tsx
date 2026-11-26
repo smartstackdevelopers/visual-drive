@@ -13,7 +13,7 @@ const CTASection = () => (
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true, margin: "120px" }}
           transition={{ duration: 0.55 }}
-          className="relative isolate mx-auto max-w-5xl overflow-hidden rounded-3xl border border-primary/30 bg-gradient-to-br from-[hsl(165_75%_12%)] via-primary to-[hsl(158_85%_22%)] px-6 py-12 text-center text-primary-foreground shadow-[0_30px_80px_-20px_hsl(158_84%_37%/0.50),0_0_40px_hsl(152_95%_42%/0.30)] sm:px-14 sm:py-16"
+          className="relative isolate mx-auto max-w-5xl overflow-hidden rounded-3xl border border-primary/30 bg-gradient-to-br from-[hsl(230_70%_18%)] via-primary to-[hsl(220_90%_28%)] px-6 py-12 text-center text-primary-foreground shadow-[0_30px_80px_-30px_hsl(var(--primary)/0.55)] sm:px-14 sm:py-16"
         >
           <div aria-hidden className="pointer-events-none absolute -right-20 -top-20 h-56 w-56 rounded-full bg-accent/30 blur-[80px]" />
           <div aria-hidden className="pointer-events-none absolute -left-20 -bottom-20 h-56 w-56 rounded-full bg-accent/20 blur-[80px]" />

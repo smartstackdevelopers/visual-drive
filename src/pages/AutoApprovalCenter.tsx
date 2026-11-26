@@ -40,18 +40,18 @@ export const AutoApprovalCenter: React.FC = () => {
         <motion.div
           initial={{ opacity: 0, y: -10 }}
           animate={{ opacity: 1, y: 0 }}
-          className="rounded-3xl bg-gradient-to-r from-emerald-600/15 via-teal-600/10 to-transparent border border-emerald-500/30 p-6 sm:p-8"
+          className="rounded-3xl bg-gradient-to-r from-primary/15 via-blue-600/10 to-transparent border border-primary/30 p-6 sm:p-8"
         >
           <div className="flex items-start justify-between gap-6 flex-wrap">
             <div className="space-y-2 max-w-2xl">
               <div className="flex items-center gap-2.5 flex-wrap">
-                <div className="h-10 w-10 rounded-2xl bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 flex items-center justify-center border border-emerald-500/30">
+                <div className="h-10 w-10 rounded-2xl bg-primary/20 text-primary dark:text-accent flex items-center justify-center border border-primary/30">
                   <Brain className="h-6 w-6" />
                 </div>
                 <h1 className="font-display text-2xl sm:text-3xl font-bold text-foreground">
                   AI Autonomous Approvals & Operations Center
                 </h1>
-                <Badge className="bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 border-emerald-500/40 text-xs px-2.5 py-0.5 animate-pulse">
+                <Badge className="bg-primary/20 text-primary dark:text-accent border-primary/40 text-xs px-2.5 py-0.5 animate-pulse">
                   AUTO-PILOT ACTIVE
                 </Badge>
               </div>
@@ -64,7 +64,7 @@ export const AutoApprovalCenter: React.FC = () => {
             <div className="flex flex-col sm:flex-row items-center gap-3">
               <div className="p-3 rounded-2xl bg-card border border-border/60 text-right text-xs">
                 <span className="text-muted-foreground block text-[11px]">System SLA</span>
-                <span className="text-lg font-bold font-mono text-emerald-600 dark:text-emerald-400 block">&lt; 0.9s Decision Latency</span>
+                <span className="text-lg font-bold font-mono text-primary dark:text-accent block">&lt; 0.9s Decision Latency</span>
                 <span className="text-[10px] text-muted-foreground">96.8% Auto-Approval Rate</span>
               </div>
             </div>
@@ -84,7 +84,7 @@ export const AutoApprovalCenter: React.FC = () => {
         <div className="grid md:grid-cols-3 gap-4 text-xs">
           <div className="p-4 rounded-2xl bg-card border border-border/60 space-y-2">
             <span className="font-bold text-foreground text-sm flex items-center gap-2">
-              <span className="h-2 w-2 rounded-full bg-emerald-500" />
+              <span className="h-2 w-2 rounded-full bg-primary" />
               1. Instructor ADI Verification
             </span>
             <p className="text-muted-foreground leading-relaxed">
