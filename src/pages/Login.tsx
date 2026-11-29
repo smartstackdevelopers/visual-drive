@@ -10,6 +10,8 @@ import { Input } from "@/components/ui/input";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/contexts/AuthContext";
+import AppImage from "@/components/ui/AppImage";
+import { appImages } from "@/lib/portal-images";
 
 const Login = () => {
   useSEO({
@@ -100,7 +102,12 @@ const Login = () => {
   }
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="relative min-h-screen overflow-hidden bg-background">
+      {/* Ambient background imagery (visible on all screen sizes) */}
+      <AppImage src={appImages.road.src} fallback={appImages.road.fallback} alt="" aria-hidden className="pointer-events-none fixed inset-0 -z-20 h-full w-full object-cover opacity-20" />
+      <div aria-hidden className="pointer-events-none fixed inset-0 -z-10 bg-gradient-to-b from-background/70 via-background/85 to-background" />
+      <div aria-hidden className="pointer-events-none fixed -top-24 -right-24 -z-10 h-96 w-96 rounded-full bg-primary/15 blur-[130px]" />
+      <div aria-hidden className="pointer-events-none fixed -bottom-24 -left-24 -z-10 h-96 w-96 rounded-full bg-accent/10 blur-[130px]" />
       <Navbar />
       <main className="max-w-7xl mx-auto flex items-center justify-center px-6 lg:px-12 pt-28 pb-16">
         <div className="w-full max-w-4xl flex flex-col lg:flex-row gap-14 items-center">
@@ -109,7 +116,9 @@ const Login = () => {
             animate={{ opacity: 1, x: 0 }}
             className="flex-1 hidden lg:block"
           >
-            <div className="relative isolate overflow-hidden rounded-3xl border border-primary/30 bg-gradient-to-br from-primary via-primary to-[hsl(220_90%_28%)] p-10 shadow-[0_30px_80px_-30px_hsl(var(--primary)/0.55)]">
+            <div className="relative isolate overflow-hidden rounded-3xl border border-primary/30 p-10 shadow-[0_30px_80px_-30px_hsl(var(--primary)/0.55)]">
+              <AppImage src={appImages.steeringWheel.src} fallback={appImages.steeringWheel.fallback} alt="" aria-hidden className="pointer-events-none absolute inset-0 -z-20 h-full w-full object-cover" />
+              <div aria-hidden className="pointer-events-none absolute inset-0 -z-10 bg-gradient-to-br from-[hsl(215_90%_30%/0.95)] via-[hsl(215_90%_30%/0.9)] to-[hsl(220_90%_22%/0.86)]" />
               <div aria-hidden className="pointer-events-none absolute -left-16 top-1/3 -z-10 h-64 w-64 rounded-full bg-accent/30 blur-[100px]" />
               <div aria-hidden className="pointer-events-none absolute -right-16 bottom-0 -z-10 h-64 w-64 rounded-full bg-accent/20 blur-[100px]" />
               <p className="mb-5 inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-3.5 py-1.5 font-mono text-[10px] font-semibold uppercase tracking-[0.28em] text-white backdrop-blur-sm">
@@ -142,8 +151,16 @@ const Login = () => {
           <motion.div
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
-            className="w-full max-w-md rounded-2xl border border-border bg-background p-8 shadow-card"
+            className="w-full max-w-md overflow-hidden rounded-3xl border border-border/60 bg-card/90 backdrop-blur-xl p-8 shadow-[0_30px_80px_-30px_rgba(10,37,80,0.4)]"
           >
+            {/* Mobile image banner (desktop uses the side panel) */}
+            <div className="lg:hidden -mx-8 -mt-8 mb-7 relative h-32">
+              <AppImage src={appImages.steeringWheel.src} fallback={appImages.steeringWheel.fallback} alt="" className="absolute inset-0 h-full w-full object-cover" />
+              <div aria-hidden className="absolute inset-0 bg-gradient-to-t from-card via-card/50 to-[hsl(215_90%_30%/0.35)]" />
+              <span className="absolute left-6 bottom-3 inline-flex items-center gap-2 rounded-full border border-white/25 bg-white/15 px-3 py-1 font-mono text-[10px] font-semibold uppercase tracking-[0.22em] text-white backdrop-blur-sm">
+                <span className="h-1.5 w-1.5 rounded-full bg-accent" /> Welcome back
+              </span>
+            </div>
             <h1 className="text-2xl font-extrabold mb-1 text-foreground">Sign In</h1>
             <p className="text-sm text-muted-foreground mb-8">Enter your credentials to access your account</p>
 

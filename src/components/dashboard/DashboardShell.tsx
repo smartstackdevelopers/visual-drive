@@ -91,7 +91,7 @@ export default function DashboardShell({
         <div className="px-5 py-4 border-b border-border/60 flex items-center justify-between">
           <div className="flex items-center gap-3">
             {brand.logo ?? (
-              <div className="h-9 w-9 rounded-xl bg-primary flex items-center justify-center shadow-sm ring-1 ring-primary/20">
+              <div className="h-9 w-9 rounded-xl bg-gradient-to-br from-primary via-primary to-[hsl(220_90%_28%)] flex items-center justify-center shadow-[0_6px_16px_-6px_hsl(var(--primary)/0.6)] ring-1 ring-primary/30">
                 <span className="text-[13px] font-bold text-primary-foreground tracking-tight">VD</span>
               </div>
             )}
@@ -114,9 +114,9 @@ export default function DashboardShell({
         </div>
 
         {/* Profile mini-card */}
-        <div className="mx-3 mt-4 mb-1 rounded-2xl border border-border/60 bg-secondary/50 p-3.5">
+        <div className="mx-3 mt-4 mb-1 rounded-2xl border border-border/60 bg-gradient-to-br from-secondary/70 to-secondary/30 p-3.5">
           <div className="flex items-center gap-3">
-            <div className="h-10 w-10 rounded-full bg-gradient-to-br from-primary to-primary/60 flex items-center justify-center shadow-sm">
+            <div className="h-10 w-10 rounded-full bg-gradient-to-br from-primary to-[hsl(220_90%_30%)] flex items-center justify-center shadow-sm ring-2 ring-background">
               <span className="text-xs font-bold text-primary-foreground">{user.initials}</span>
             </div>
             <div className="min-w-0">
@@ -144,13 +144,16 @@ export default function DashboardShell({
                   onNavChange(item.key);
                   setSidebarOpen(false);
                 }}
-                className={`group w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-[13px] font-medium transition-all duration-150 ${
+                className={`group relative w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-[13px] font-medium transition-all duration-200 ${
                   isActive
-                    ? "bg-primary text-primary-foreground shadow-sm"
+                    ? "bg-gradient-to-r from-primary to-primary/80 text-primary-foreground shadow-[0_6px_18px_-6px_hsl(var(--primary)/0.65)]"
                     : "text-muted-foreground hover:bg-secondary hover:text-foreground"
                 }`}
               >
-                <Icon className="h-4 w-4 shrink-0" />
+                {isActive && (
+                  <span className="absolute left-0 top-1/2 h-5 w-1 -translate-y-1/2 rounded-r-full bg-primary-foreground/80" />
+                )}
+                <Icon className={`h-4 w-4 shrink-0 transition-transform duration-200 ${isActive ? "" : "group-hover:scale-110"}`} />
                 <span className="truncate">{item.label}</span>
                 {item.locked ? (
                   <span className="ml-auto text-[10px] uppercase tracking-wider opacity-60">Pro</span>

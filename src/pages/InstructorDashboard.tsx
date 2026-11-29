@@ -27,6 +27,8 @@ import { format } from "date-fns";
 import RescheduleBookingDialog from "@/components/RescheduleBookingDialog";
 import InstructorAvailability from "@/components/InstructorAvailability";
 import DashboardShell from "@/components/dashboard/DashboardShell";
+import PortalHero from "@/components/dashboard/PortalHero";
+import { portalHero } from "@/lib/portal-images";
 import EarningsDashboard from "@/components/EarningsDashboard";
 import LessonPlanManager from "@/components/LessonPlanManager";
 import LessonNotesManager from "@/components/LessonNotesManager";
@@ -775,15 +777,34 @@ const InstructorDashboard = () => {
           {/* ═══════════ HOME ═══════════ */}
           {section === "home" && (
             <div className="space-y-6">
-              {/* Greeting */}
-              <motion.div initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }}>
-                <h2 className="font-display text-2xl sm:text-3xl font-bold tracking-tight">
-                  {(() => { const h = new Date().getHours(); return h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening"; })()}, {firstName} <span className="inline-block">👋</span>
-                </h2>
-                <p className="text-sm text-muted-foreground mt-1.5">
-                  Here's what's happening with your business today.
-                </p>
-              </motion.div>
+              {/* Greeting hero */}
+              <PortalHero
+                eyebrow="Instructor Hub"
+                title={
+                  <>
+                    {(() => { const h = new Date().getHours(); return h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening"; })()}, {firstName} <span className="inline-block">👋</span>
+                  </>
+                }
+                subtitle="Here's what's happening with your driving business today."
+                image={portalHero.instructor.src}
+                imageFallback={portalHero.instructor.fallback}
+                actions={
+                  <>
+                    <Button size="sm" className="rounded-xl bg-white text-primary hover:bg-white/90 shadow-sm" onClick={() => setSection("calendar")}>
+                      <CalendarDays className="h-3.5 w-3.5 mr-1.5" /> My diary
+                    </Button>
+                    <Button size="sm" variant="outline" className="rounded-xl border-white/30 bg-white/10 text-white hover:bg-white/20" onClick={() => setSection("bookings")}>
+                      <BookOpen className="h-3.5 w-3.5 mr-1.5" /> Bookings
+                    </Button>
+                  </>
+                }
+                highlights={[
+                  { icon: CalendarDays, label: "Total lessons", value: bookings.length },
+                  { icon: DollarSign, label: "Lifetime earnings", value: `£${totalEarnings.toFixed(0)}` },
+                  { icon: Users, label: "Students", value: students.length },
+                  { icon: BarChart3, label: "Rating", value: profile?.average_rating ? Number(profile.average_rating).toFixed(1) : "—" },
+                ]}
+              />
 
               {/* Onboarding Checklist */}
               <OnboardingChecklist

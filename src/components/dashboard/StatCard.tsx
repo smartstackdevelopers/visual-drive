@@ -44,7 +44,7 @@ export default function StatCard({
       : "text-muted-foreground";
 
   return (
-    <div className="rounded-2xl border border-border/60 bg-card p-5 shadow-[0_1px_2px_rgba(0,0,0,0.04)] hover:shadow-[0_4px_16px_rgba(0,0,0,0.06)] transition-shadow">
+    <div className="group rounded-2xl border border-border/60 bg-card p-5 shadow-[0_1px_2px_rgba(0,0,0,0.04)] transition-all duration-300 hover:-translate-y-0.5 hover:border-primary/25 hover:shadow-[0_12px_28px_-10px_rgba(10,85,184,0.18)]">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="text-[11px] font-medium uppercase tracking-[0.14em] text-muted-foreground">
@@ -56,7 +56,7 @@ export default function StatCard({
           {hint && <p className="mt-1.5 text-[12px] text-muted-foreground">{hint}</p>}
         </div>
         {Icon && (
-          <div className={`h-10 w-10 rounded-xl flex items-center justify-center shrink-0 ${accentMap[accent]}`}>
+          <div className={`h-10 w-10 rounded-xl flex items-center justify-center shrink-0 transition-transform duration-300 group-hover:scale-105 ${accentMap[accent]}`}>
             <Icon className="h-5 w-5" />
           </div>
         )}

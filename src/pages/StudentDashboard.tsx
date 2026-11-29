@@ -37,6 +37,8 @@ import CancellationBoard from "@/components/CancellationBoard";
 import TestSwapBoard from "@/components/TestSwapBoard";
 import RescheduleBookingDialog from "@/components/RescheduleBookingDialog";
 import DashboardShell from "@/components/dashboard/DashboardShell";
+import PortalHero from "@/components/dashboard/PortalHero";
+import { portalHero } from "@/lib/portal-images";
 import { lessonApi, type LessonNote } from "@/lib/api-client";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -552,26 +554,34 @@ const StudentDashboard = () => {
           {/* ═══════════ HOME ═══════════ */}
           {section === "home" && (
             <div className="space-y-6">
-              {/* Welcome banner */}
-              <motion.div initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }}
-                className="rounded-2xl bg-gradient-to-r from-primary/15 via-primary/5 to-transparent border border-primary/10 p-6 sm:p-8"
-              >
-                <div className="flex items-center gap-3 mb-2">
-                  <Sparkles className="h-5 w-5 text-primary" />
-                  <h2 className="font-display text-xl sm:text-2xl font-bold">Hi, {firstName} 👋</h2>
-                </div>
-                <p className="text-sm text-muted-foreground max-w-lg">
-                  {upcoming.length > 0
-                    ? `You have ${upcoming.length} upcoming lesson${upcoming.length > 1 ? "s" : ""}. Keep up the great progress!`
-                    : "Ready to book your next driving lesson? Let's get you on the road!"
-                  }
-                </p>
-                {upcoming.length === 0 && (
-                  <Button size="sm" variant="secondary" className="mt-4 rounded-xl shadow-sm" asChild>
-                    <Link to="/find-instructors"><Search className="h-3.5 w-3.5 mr-1.5" /> Find an instructor</Link>
-                  </Button>
-                )}
-              </motion.div>
+              {/* Welcome hero */}
+              <PortalHero
+                eyebrow="Learner Portal"
+                title={<>Hi, {firstName} 👋</>}
+                subtitle={
+                  upcoming.length > 0
+                    ? `You have ${upcoming.length} upcoming lesson${upcoming.length > 1 ? "s" : ""}. Keep up the great progress toward your test.`
+                    : "Ready to book your next driving lesson? Let's get you on the road."
+                }
+                image={portalHero.student.src}
+                imageFallback={portalHero.student.fallback}
+                actions={
+                  <>
+                    <Button size="sm" className="rounded-xl bg-white text-primary hover:bg-white/90 shadow-sm" asChild>
+                      <Link to="/find-instructors"><Search className="h-3.5 w-3.5 mr-1.5" /> Find an instructor</Link>
+                    </Button>
+                    <Button size="sm" variant="outline" className="rounded-xl border-white/30 bg-white/10 text-white hover:bg-white/20" onClick={() => setSection("bookings")}>
+                      <CalendarDays className="h-3.5 w-3.5 mr-1.5" /> My lessons
+                    </Button>
+                  </>
+                }
+                highlights={[
+                  { icon: CalendarDays, label: "Upcoming", value: upcoming.length },
+                  { icon: GraduationCap, label: "Lessons", value: completedLessons },
+                  { icon: Wallet, label: "Spent", value: `£${totalSpent}` },
+                  { icon: Target, label: "Test ready", value: `${Math.min(completedLessons * 3, 100)}%` },
+                ]}
+              />
 
               {/* Minor Parental Consent Alert (UK ICO Children's Code) */}
               {profile?.is_minor && profile?.parental_consent_status === "pending" && (
@@ -590,35 +600,6 @@ const StudentDashboard = () => {
                   </Button>
                 </div>
               )}
-
-              {/* Stats grid */}
-              <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-                {[
-                  { icon: CalendarDays, label: "Upcoming", value: upcoming.length, color: "bg-gradient-to-br from-blue-500 to-blue-600", section: "bookings" as Section },
-                  { icon: GraduationCap, label: "Total Lessons", value: completedLessons, color: "bg-gradient-to-br from-primary to-primary/70", section: "progress" as Section },
-                  { icon: Wallet, label: "Total Spent", value: `£${totalSpent}`, color: "bg-gradient-to-br from-emerald-500 to-emerald-600", section: "payments" as Section },
-                  { icon: MessageSquare, label: "Unread", value: unreadCount, color: "bg-gradient-to-br from-violet-500 to-violet-600", section: "messages" as Section },
-                ].map((s, i) => (
-                  <motion.div key={s.label} initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.05, duration: 0.4 }}>
-                    <Card
-                      className="border-border/50 bg-card/80 backdrop-blur-sm cursor-pointer hover:shadow-md hover:border-primary/40 transition-all group"
-                      onClick={() => setSection(s.section)}
-                    >
-                      <CardContent className="pt-5 pb-4">
-                        <div className="flex items-center gap-3">
-                          <div className={`h-10 w-10 rounded-xl ${s.color} flex items-center justify-center shadow-sm group-hover:scale-105 transition-transform`}>
-                            <s.icon className="h-5 w-5 text-primary-foreground" />
-                          </div>
-                          <div>
-                            <p className="text-2xl font-bold tracking-tight">{s.value}</p>
-                            <p className="text-[11px] text-muted-foreground font-medium uppercase tracking-wider">{s.label}</p>
-                          </div>
-                        </div>
-                      </CardContent>
-                    </Card>
-                  </motion.div>
-                ))}
-              </div>
 
               {/* 2-col layout */}
               <div className="grid md:grid-cols-2 gap-4 sm:gap-6">
