@@ -26,9 +26,27 @@ import AIWorkflowManager from "@/components/AIWorkflowManager";
 import AIPredictiveAnalytics from "@/components/AIPredictiveAnalytics";
 
 const DEFAULT_AI_ANALYTICS: AIAnalyticsData = {
-  totalTokensUsed: 1428500,
-  estimatedCostGbp: 18.42,
-  activeModulesCount: 6,
+  totalConversations: 2480,
+  totalTokens: 1428500,
+  promptTokens: 890000,
+  completionTokens: 538500,
+  totalCostGbp: 18.42,
+  failedRequests: 12,
+  failureRate: 0.005,
+  usageByModule: {
+    learner_tutor: 720000,
+    instructor_assistant: 340000,
+    support_bot: 210000,
+    rag_search: 158500,
+  },
+  usageByModel: {
+    "gemini-2.5-flash": 1820,
+    "gemini-2.5-pro": 450,
+    "gpt-4o-mini": 210,
+  },
+  totalSupportTickets: 185,
+  escalatedTickets: 14,
+  escalationRatePct: 7.5,
   safetyIncidentsCount: 3,
   recentSafetyIncidents: [
     {
@@ -58,12 +76,6 @@ const DEFAULT_AI_ANALYTICS: AIAnalyticsData = {
       action_taken: "Mandatory Highway Code Rule 264 enforced: Dangerous driving advisory issued.",
       created_at: new Date(Date.now() - 3600000 * 20).toISOString(),
     },
-  ],
-  moduleUsage: [
-    { module: "learner_tutor", tokens: 720000, costGbp: 9.30, calls: 1420 },
-    { module: "instructor_assistant", tokens: 340000, costGbp: 4.40, calls: 680 },
-    { module: "support_bot", tokens: 210000, costGbp: 2.70, calls: 410 },
-    { module: "rag_search", tokens: 158500, costGbp: 2.02, calls: 310 },
   ],
 };
 
@@ -321,7 +333,7 @@ export const AdminAIControlPanel: React.FC = () => {
               <CardContent className="p-4 flex items-center justify-between">
                 <div>
                   <p className="text-xs text-muted-foreground uppercase font-semibold">Total Conversations</p>
-                  <p className="text-2xl font-bold mt-1 text-primary">{analytics?.totalConversations || 0}</p>
+                  <p className="text-2xl font-bold mt-1 text-primary">{analytics?.totalConversations ?? 0}</p>
                 </div>
                 <div className="h-10 w-10 rounded-full bg-primary/10 flex items-center justify-center">
                   <MessageSquare className="h-5 w-5 text-primary" />
@@ -333,7 +345,7 @@ export const AdminAIControlPanel: React.FC = () => {
               <CardContent className="p-4 flex items-center justify-between">
                 <div>
                   <p className="text-xs text-muted-foreground uppercase font-semibold">Total Tokens Used</p>
-                  <p className="text-2xl font-bold mt-1 font-mono">{analytics?.totalTokens.toLocaleString() || 0}</p>
+                  <p className="text-2xl font-bold mt-1 font-mono">{(analytics?.totalTokens ?? 0).toLocaleString()}</p>
                 </div>
                 <div className="h-10 w-10 rounded-full bg-blue-500/10 flex items-center justify-center">
                   <Cpu className="h-5 w-5 text-blue-600" />
@@ -346,7 +358,7 @@ export const AdminAIControlPanel: React.FC = () => {
                 <div>
                   <p className="text-xs text-muted-foreground uppercase font-semibold">Estimated Cost (GBP)</p>
                   <p className="text-2xl font-bold mt-1 text-emerald-600 dark:text-emerald-400 font-mono">
-                    £{analytics?.totalCostGbp.toFixed(4) || "0.0000"}
+                    £{Number(analytics?.totalCostGbp ?? 0).toFixed(4)}
                   </p>
                 </div>
                 <div className="h-10 w-10 rounded-full bg-emerald-500/10 flex items-center justify-center">
@@ -360,7 +372,7 @@ export const AdminAIControlPanel: React.FC = () => {
                 <div>
                   <p className="text-xs text-muted-foreground uppercase font-semibold">Support Escalation</p>
                   <p className="text-2xl font-bold mt-1 text-amber-600 dark:text-amber-400">
-                    {analytics?.escalationRatePct || 0}%
+                    {analytics?.escalationRatePct ?? 0}%
                   </p>
                 </div>
                 <div className="h-10 w-10 rounded-full bg-amber-500/10 flex items-center justify-center">
@@ -379,12 +391,12 @@ export const AdminAIControlPanel: React.FC = () => {
                 </CardTitle>
               </CardHeader>
               <CardContent className="p-4 space-y-3">
-                {analytics && Object.keys(analytics.usageByModule).length > 0 ? (
+                {analytics?.usageByModule && Object.keys(analytics.usageByModule).length > 0 ? (
                   Object.entries(analytics.usageByModule).map(([mod, tokens]) => (
                     <div key={mod} className="space-y-1">
                       <div className="flex justify-between text-xs">
                         <span className="capitalize font-medium">{mod.replace("_", " ")}</span>
-                        <span className="font-mono text-muted-foreground">{tokens.toLocaleString()} tokens</span>
+                        <span className="font-mono text-muted-foreground">{Number(tokens ?? 0).toLocaleString()} tokens</span>
                       </div>
                       <div className="h-2 w-full bg-secondary rounded-full overflow-hidden">
                         <div
@@ -392,7 +404,7 @@ export const AdminAIControlPanel: React.FC = () => {
                           style={{
                             width: `${Math.min(
                               100,
-                              Math.round((tokens / (analytics.totalTokens || 1)) * 100)
+                              Math.round(((Number(tokens) || 0) / (analytics.totalTokens || 1)) * 100)
                             )}%`,
                           }}
                         />
@@ -412,7 +424,7 @@ export const AdminAIControlPanel: React.FC = () => {
                 </CardTitle>
               </CardHeader>
               <CardContent className="p-4 space-y-3">
-                {analytics && Object.keys(analytics.usageByModel).length > 0 ? (
+                {analytics?.usageByModel && Object.keys(analytics.usageByModel).length > 0 ? (
                   Object.entries(analytics.usageByModel).map(([model, count]) => (
                     <div key={model} className="flex justify-between items-center text-xs p-2 bg-secondary/40 rounded-lg">
                       <span className="font-mono font-medium">{model}</span>
