@@ -865,27 +865,47 @@ const StudentDashboard = () => {
                 </motion.div>
               </div>
 
-              {/* Theory & AI Learning Widgets */}
-              <div className="grid md:grid-cols-3 gap-4 sm:gap-6">
+              {/* Theory & AI Learning Widgets (Symmetrically Aligned & Height-Matched) */}
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-5 sm:gap-6 items-stretch mb-8">
                 <TestCountdown />
                 <TheoryProgressWidget />
-                <Card className="border-border/60 bg-gradient-to-br from-primary/10 via-card to-card p-5 sm:p-6 rounded-2xl flex flex-col justify-between shadow-sm">
+                <Card className="h-full border-border/60 bg-gradient-to-br from-primary/10 via-card to-card p-5 sm:p-6 rounded-2xl flex flex-col justify-between shadow-sm">
                   <div>
                     <div className="flex items-center justify-between mb-3">
-                      <div className="h-10 w-10 rounded-xl bg-primary/10 flex items-center justify-center text-primary">
+                      <div className="h-10 w-10 rounded-xl bg-violet-500/10 flex items-center justify-center text-violet-500">
                         <Sparkles className="h-5 w-5" />
                       </div>
                       <Badge variant="brand" className="text-[10px]">Official DVSA Guide</Badge>
                     </div>
                     <h3 className="font-display text-base font-bold text-foreground">AI Highway Code Tutor</h3>
-                    <p className="text-xs text-muted-foreground mt-1.5 leading-relaxed">
-                      Instant answers to stopping distances, road signs, junction priority, and mock theory questions.
+                    <p className="text-xs text-muted-foreground mt-1 leading-relaxed">
+                      24/7 instant answers to stopping distances, road signs, junction priority, and mock theory questions.
                     </p>
+                    <div className="mt-4 p-3.5 rounded-xl bg-secondary/50 border border-border/40 space-y-1.5">
+                      <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground mb-1">Quick DVSA Questions:</p>
+                      {[
+                        "Stopping distance at 70mph in wet weather?",
+                        "When can you overtake on the left?",
+                        "Box junction rules & yellow hatched markings",
+                      ].map((q, idx) => (
+                        <button
+                          key={idx}
+                          onClick={() => {
+                            const trigger = document.getElementById("vd-ai-tutor-trigger");
+                            if (trigger) trigger.click();
+                            else setSection("theory");
+                          }}
+                          className="w-full text-left px-2.5 py-1.5 rounded-lg bg-background/80 hover:bg-background border border-border/40 text-[11px] text-muted-foreground hover:text-foreground transition-colors truncate block"
+                        >
+                          💬 {q}
+                        </button>
+                      ))}
+                    </div>
                   </div>
                   <Button
                     size="sm"
                     variant="premium"
-                    className="mt-4 rounded-xl text-xs w-full"
+                    className="mt-4 rounded-xl text-xs w-full font-semibold shadow-sm"
                     onClick={() => {
                       const trigger = document.getElementById("vd-ai-tutor-trigger");
                       if (trigger) trigger.click();

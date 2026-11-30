@@ -244,7 +244,7 @@ export default function DashboardShell({
         </div>
 
         {beforeContent}
-        <div className={`p-3.5 sm:p-6 lg:p-8 ${contentMaxWidth} mx-auto min-w-0 overflow-x-hidden`}>
+        <div className={`p-3.5 sm:p-6 lg:p-8 pb-28 lg:pb-24 ${contentMaxWidth} mx-auto min-w-0 overflow-x-hidden`}>
           {children}
         </div>
       </main>

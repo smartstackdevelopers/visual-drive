@@ -1,11 +1,11 @@
 import { useMemo } from "react";
 import { useNavigate } from "react-router-dom";
-import { Brain, Target, TrendingUp, AlertTriangle, ChevronRight, Flame } from "lucide-react";
-import { Card, CardContent } from "@/components/ui/card";
+import { Brain, Flame } from "lucide-react";
+import { Card } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { THEORY_TOPICS, TOPIC_ICONS } from "@/data/theory-questions";
+import { THEORY_TOPICS } from "@/data/theory-questions";
 import { useTheoryProgress } from "@/hooks/useTheoryProgress";
 
 const TheoryProgressWidget = () => {
@@ -16,15 +16,13 @@ const TheoryProgressWidget = () => {
     let totalAttempted = 0;
     let totalCorrect = 0;
     let topicsMastered = 0;
-    const weakTopics: string[] = [];
 
     THEORY_TOPICS.forEach((t) => {
-      const tp = progress.topics[t];
+      const tp = progress.topics?.[t];
       if (tp && tp.attempted > 0) {
         totalAttempted += tp.attempted;
         totalCorrect += tp.correct;
         if (tp.bestScore >= 85) topicsMastered++;
-        else if (tp.bestScore < 70) weakTopics.push(t);
       }
     });
 
@@ -32,7 +30,6 @@ const TheoryProgressWidget = () => {
       accuracy: totalAttempted > 0 ? Math.round((totalCorrect / totalAttempted) * 100) : 0,
       topicsMastered,
       overallProgress: Math.round((topicsMastered / THEORY_TOPICS.length) * 100),
-      weakTopics: weakTopics.slice(0, 3),
       totalAttempted,
     };
   }, [progress]);
@@ -42,97 +39,62 @@ const TheoryProgressWidget = () => {
   if (loading) return null;
 
   return (
-    <div className="space-y-3">
-      <div className="flex items-center justify-between">
-        <h3 className="font-display font-semibold text-sm flex items-center gap-2">
-          <Brain className="h-4 w-4 text-primary" /> Theory Progress
-        </h3>
-        <button
-          onClick={() => navigate("/quiz")}
-          className="text-xs text-primary font-medium flex items-center gap-1 hover:underline"
-        >
-          Go to Theory Centre <ChevronRight className="h-3 w-3" />
-        </button>
-      </div>
+    <Card className="h-full rounded-2xl border border-border/60 bg-card p-5 sm:p-6 shadow-sm flex flex-col justify-between">
+      <div>
+        {/* Header */}
+        <div className="flex items-center justify-between mb-3">
+          <div className="h-10 w-10 rounded-xl bg-blue-500/10 flex items-center justify-center text-blue-500">
+            <Brain className="h-5 w-5" />
+          </div>
+          <Badge variant="secondary" className="text-[10px]">
+            {stats.topicsMastered}/{THEORY_TOPICS.length} Mastered
+          </Badge>
+        </div>
 
-      {stats.totalAttempted === 0 ? (
-        <Card>
-          <CardContent className="p-5 text-center space-y-3">
-            <div className="h-12 w-12 rounded-xl bg-primary/10 flex items-center justify-center mx-auto">
-              <Brain className="h-6 w-6 text-primary" />
+        {/* Title & Description */}
+        <h3 className="font-display text-base font-bold text-foreground">Highway Code & Theory Progress</h3>
+        <p className="text-xs text-muted-foreground mt-1 leading-relaxed">
+          Practice 14 DVSA syllabus topics and simulated hazard perception test clips.
+        </p>
+
+        {/* Middle Stats Container */}
+        <div className="mt-4 p-3.5 rounded-xl bg-secondary/50 border border-border/40">
+          <div className="grid grid-cols-3 gap-2 text-center">
+            <div>
+              <p className="text-base font-bold text-foreground">{stats.accuracy}%</p>
+              <p className="text-[10px] text-muted-foreground uppercase tracking-wider">Accuracy</p>
+            </div>
+            <div className="border-x border-border/50 px-1">
+              <p className="text-base font-bold text-primary">{stats.topicsMastered}</p>
+              <p className="text-[10px] text-muted-foreground uppercase tracking-wider">Topics</p>
             </div>
             <div>
-              <p className="font-semibold text-sm">Start Your Theory Practice</p>
-              <p className="text-xs text-muted-foreground mt-1">
-                Practice {THEORY_TOPICS.length} DVSA topics and take mock tests to get test-ready.
+              <p className="text-base font-bold text-orange-500 flex items-center justify-center gap-0.5">
+                <Flame className="h-3.5 w-3.5" /> {streak}d
               </p>
+              <p className="text-[10px] text-muted-foreground uppercase tracking-wider">Streak</p>
             </div>
-            <Button size="sm" onClick={() => navigate("/quiz")}>
-              Start Practising
-            </Button>
-          </CardContent>
-        </Card>
-      ) : (
-        <>
-          <div className="grid grid-cols-3 gap-2">
-            <Card>
-              <CardContent className="p-3 text-center">
-                <Target className="h-4 w-4 text-primary mx-auto mb-1" />
-                <p className="text-lg font-bold">{stats.accuracy}%</p>
-                <p className="text-[10px] text-muted-foreground">Accuracy</p>
-              </CardContent>
-            </Card>
-            <Card>
-              <CardContent className="p-3 text-center">
-                <TrendingUp className="h-4 w-4 text-primary mx-auto mb-1" />
-                <p className="text-lg font-bold">{stats.topicsMastered}/{THEORY_TOPICS.length}</p>
-                <p className="text-[10px] text-muted-foreground">Mastered</p>
-              </CardContent>
-            </Card>
-            <Card>
-              <CardContent className="p-3 text-center">
-                <Flame className="h-4 w-4 text-orange-500 mx-auto mb-1" />
-                <p className="text-lg font-bold">{streak}</p>
-                <p className="text-[10px] text-muted-foreground">Day Streak</p>
-              </CardContent>
-            </Card>
           </div>
 
-          <Card>
-            <CardContent className="p-3">
-              <div className="flex items-center justify-between mb-1.5">
-                <p className="text-xs font-semibold">Overall Mastery</p>
-                <span className="text-xs font-bold text-primary">{stats.overallProgress}%</span>
-              </div>
-              <Progress value={stats.overallProgress} className="h-2" />
-            </CardContent>
-          </Card>
+          <div className="mt-3">
+            <div className="flex justify-between text-[10px] text-muted-foreground mb-1">
+              <span>Overall DVSA Mastery</span>
+              <span className="font-semibold text-foreground">{stats.overallProgress}%</span>
+            </div>
+            <Progress value={stats.overallProgress} className="h-1.5" />
+          </div>
+        </div>
+      </div>
 
-          {stats.weakTopics.length > 0 && (
-            <Card className="border-orange-500/30 bg-orange-500/5">
-              <CardContent className="p-3">
-                <div className="flex items-center gap-2 mb-2">
-                  <AlertTriangle className="h-4 w-4 text-orange-500" />
-                  <p className="text-xs font-semibold">Topics to Improve</p>
-                </div>
-                <div className="flex flex-wrap gap-1.5">
-                  {stats.weakTopics.map((topic) => (
-                    <Badge
-                      key={topic}
-                      variant="secondary"
-                      className="text-[10px] cursor-pointer hover:bg-primary/10"
-                      onClick={() => navigate("/quiz")}
-                    >
-                      {TOPIC_ICONS[topic]} {topic}
-                    </Badge>
-                  ))}
-                </div>
-              </CardContent>
-            </Card>
-          )}
-        </>
-      )}
-    </div>
+      {/* Footer Action Button */}
+      <Button
+        size="sm"
+        className="mt-4 rounded-xl text-xs w-full bg-primary hover:bg-primary/90 text-primary-foreground font-semibold shadow-sm"
+        onClick={() => navigate("/quiz")}
+      >
+        <Brain className="h-3.5 w-3.5 mr-1.5" /> Start Theory Practice
+      </Button>
+    </Card>
   );
 };
 

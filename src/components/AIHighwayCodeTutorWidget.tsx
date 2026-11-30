@@ -278,12 +278,17 @@ export const AIHighwayCodeTutorWidget = () => {
   // Live calculated stopping distance object
   const stoppingData: StoppingDistanceResult = calculateStoppingDistance(calcSpeed, calcCondition);
 
+  const isDashboardRoute = typeof window !== "undefined" && (
+    window.location.pathname.includes("dashboard") ||
+    window.location.pathname.includes("admin")
+  );
+
   return (
     <>
       {/* ─── FLOATING TOGGLE PILL BUTTON ─── */}
       <div className="fixed bottom-6 right-6 z-50 flex items-center gap-2">
         <AnimatePresence>
-          {!isOpen && !hasOpenedBefore && (
+          {!isOpen && !hasOpenedBefore && !isDashboardRoute && (
             <motion.div
               initial={{ opacity: 0, x: 20, scale: 0.9 }}
               animate={{ opacity: 1, x: 0, scale: 1 }}
