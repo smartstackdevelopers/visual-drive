@@ -11,6 +11,8 @@ import {
 } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
 import DashboardShell, { DashboardNavItem } from "@/components/dashboard/DashboardShell";
+import PortalHero from "@/components/dashboard/PortalHero";
+import { portalHero } from "@/lib/portal-images";
 import PageHeader from "@/components/dashboard/PageHeader";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
@@ -436,6 +438,31 @@ const ParentDashboard = () => {
             {/* ═══════════ TAB: OVERVIEW ═══════════ */}
             {activeTab === "overview" && (
               <div className="space-y-6">
+                {/* Welcome hero */}
+                <PortalHero
+                  eyebrow="Parent & Guardian Portal"
+                  title={selectedStudent?.full_name ? `${selectedStudent.full_name}'s Progress` : "Your Learner's Progress"}
+                  subtitle="Follow lessons, theory readiness and instructor feedback — with full UK GDPR & ICO safeguarding controls."
+                  image={portalHero.parent.src}
+                  imageFallback={portalHero.parent.fallback}
+                  actions={
+                    <>
+                      <Button size="sm" className="rounded-xl bg-white text-primary hover:bg-white/90 shadow-sm" onClick={() => setActiveTab("skills")}>
+                        <Award className="h-3.5 w-3.5 mr-1.5" /> View progress
+                      </Button>
+                      <Button size="sm" variant="outline" className="rounded-xl border-white/30 bg-white/10 text-white hover:bg-white/20" onClick={() => setActiveTab("bookings")}>
+                        <Calendar className="h-3.5 w-3.5 mr-1.5" /> Lessons
+                      </Button>
+                    </>
+                  }
+                  highlights={[
+                    { icon: Award, label: "Test ready", value: `${testScore}%` },
+                    { icon: Calendar, label: "Next lesson", value: nextBooking ? format(new Date(nextBooking.booking_date), "dd MMM") : "—" },
+                    { icon: Brain, label: "Lessons booked", value: bookings.length },
+                    { icon: ShieldCheck, label: "Consent", value: selectedStudent?.consent_granted ? "Active" : "Required" },
+                  ]}
+                />
+
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
                   {/* Card 1: Student Overview */}
                   <Card className="rounded-2xl border-border/70 bg-card shadow-sm">

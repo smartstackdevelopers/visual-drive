@@ -34,6 +34,8 @@ import { format } from "date-fns";
 import EmailDashboard from "@/components/EmailDashboard";
 import DarkModeToggle from "@/components/DarkModeToggle";
 import DashboardShell from "@/components/dashboard/DashboardShell";
+import PortalHero from "@/components/dashboard/PortalHero";
+import { portalHero } from "@/lib/portal-images";
 import LaunchPlatformButton from "@/components/LaunchPlatformButton";
 import SupportTicketDashboard from "@/components/SupportTicketDashboard";
 import AdminAIControlPanel from "@/components/AdminAIControlPanel";
@@ -1071,25 +1073,21 @@ const AdminPanel = () => {
           {/* ========== DASHBOARD ========== */}
           {section === "dashboard" && (
             <div className="space-y-6">
-              {/* Welcome banner */}
-              <motion.div
-                initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }}
-                className="rounded-2xl bg-gradient-to-r from-primary/15 via-primary/5 to-transparent border border-primary/15 p-6 sm:p-8"
-              >
-                <div className="flex items-start justify-between gap-4 flex-wrap">
-                  <div>
-                    <div className="flex items-center gap-3 mb-2">
-                      <Sparkles className="h-5 w-5 text-primary" />
-                      <h2 className="font-display text-xl sm:text-2xl font-bold">VisualDrive 2.0 Super Admin Center</h2>
-                      <Badge variant="outline" className="border-primary/30 text-primary bg-primary/10 text-xs">Enterprise Multi-Tenant</Badge>
-                    </div>
-                    <p className="text-sm text-muted-foreground max-w-xl">
-                      Real-time platform overview: Manage driving schools, verified ADI instructors, learner progress, revenue, and UK AI Highway Code configuration.
-                    </p>
-                  </div>
-                  <LaunchPlatformButton onLaunched={() => { loadUsers(); }} />
-                </div>
-              </motion.div>
+              {/* Welcome hero */}
+              <PortalHero
+                eyebrow="Super Admin · Enterprise Multi-Tenant"
+                title="VisualDrive 2.0 Command Center"
+                subtitle="Real-time platform overview across driving schools, verified ADI instructors, learner progress, revenue and UK AI Highway Code configuration."
+                image={portalHero.admin.src}
+                imageFallback={portalHero.admin.fallback}
+                actions={<LaunchPlatformButton onLaunched={() => { loadUsers(); }} />}
+                highlights={[
+                  { icon: Users, label: "Total users", value: analytics?.totalUsers ?? users.length },
+                  { icon: Building2, label: "Schools", value: adminSchools.length },
+                  { icon: ShieldCheck, label: "Instructors", value: instructors.length },
+                  { icon: DollarSign, label: "Revenue", value: formatCurrency(analytics?.totalRevenue || 0) },
+                ]}
+              />
 
               {/* VisualDrive Autonomous AI Operations & Approval Agent */}
               <AdminAIAutoApprover

@@ -2,7 +2,19 @@ import { useState, useEffect } from "react";
 import { useSEO } from "@/hooks/useSEO";
 import { Link, useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
-import { Eye, EyeOff, Mail, Lock, Shield, Star, Users, GraduationCap, Car, Building2, Sparkles, CheckCircle2 } from "lucide-react";
+import {
+  Eye,
+  EyeOff,
+  Mail,
+  Lock,
+  Shield,
+  Star,
+  Users,
+  GraduationCap,
+  Car,
+  Building2,
+  Sparkles,
+} from "lucide-react";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import { Button } from "@/components/ui/button";
@@ -11,11 +23,14 @@ import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/contexts/AuthContext";
 import ErrorBoundary from "@/components/ErrorBoundary";
+import AppImage from "@/components/ui/AppImage";
+import { appImages } from "@/lib/portal-images";
 
 const Login = () => {
   useSEO({
     title: "Sign In to Your Account | Visual Drive",
-    description: "Sign in to Visual Drive to manage your bookings, track progress, and connect with your driving instructor.",
+    description:
+      "Sign in to Visual Drive to manage your bookings, track progress, and connect with your driving instructor.",
     path: "/login",
     noIndex: true,
     ogImage: "https://visualdrive.co.uk/og/og-login.jpg",
@@ -243,19 +258,56 @@ const Login = () => {
 
   return (
     <ErrorBoundary moduleName="Login">
-      <div className="min-h-screen bg-background">
+      <div className="relative min-h-screen overflow-hidden bg-background">
+        {/* Ambient background imagery (visible on all screen sizes) */}
+        <AppImage
+          src={appImages.road.src}
+          fallback={appImages.road.fallback}
+          alt=""
+          aria-hidden
+          className="pointer-events-none fixed inset-0 -z-20 h-full w-full object-cover opacity-20"
+        />
+        <div
+          aria-hidden
+          className="pointer-events-none fixed inset-0 -z-10 bg-gradient-to-b from-background/70 via-background/85 to-background"
+        />
+        <div
+          aria-hidden
+          className="pointer-events-none fixed -top-24 -right-24 -z-10 h-96 w-96 rounded-full bg-primary/15 blur-[130px]"
+        />
+        <div
+          aria-hidden
+          className="pointer-events-none fixed -bottom-24 -left-24 -z-10 h-96 w-96 rounded-full bg-accent/10 blur-[130px]"
+        />
         <Navbar />
         <main className="max-w-7xl mx-auto flex items-center justify-center px-6 lg:px-12 pt-28 pb-16">
           <div className="w-full max-w-4xl flex flex-col lg:flex-row gap-12 items-center">
-            {/* Left Brand Panel */}
+            {/* Left Brand Panel with CEO's imagery */}
             <motion.div
               initial={{ opacity: 0, x: -20 }}
               animate={{ opacity: 1, x: 0 }}
               className="flex-1 hidden lg:block"
             >
-              <div className="relative isolate overflow-hidden rounded-3xl border border-primary/30 bg-gradient-to-br from-primary via-primary to-[hsl(220_90%_28%)] p-10 shadow-[0_30px_80px_-30px_hsl(var(--primary)/0.55)]">
-                <div aria-hidden className="pointer-events-none absolute -left-16 top-1/3 -z-10 h-64 w-64 rounded-full bg-accent/30 blur-[100px]" />
-                <div aria-hidden className="pointer-events-none absolute -right-16 bottom-0 -z-10 h-64 w-64 rounded-full bg-accent/20 blur-[100px]" />
+              <div className="relative isolate overflow-hidden rounded-3xl border border-primary/30 p-10 shadow-[0_30px_80px_-30px_hsl(var(--primary)/0.55)]">
+                <AppImage
+                  src={appImages.steeringWheel.src}
+                  fallback={appImages.steeringWheel.fallback}
+                  alt=""
+                  aria-hidden
+                  className="pointer-events-none absolute inset-0 -z-20 h-full w-full object-cover"
+                />
+                <div
+                  aria-hidden
+                  className="pointer-events-none absolute inset-0 -z-10 bg-gradient-to-br from-primary/95 via-primary/90 to-[hsl(220_90%_24%)]/95 backdrop-blur-[2px]"
+                />
+                <div
+                  aria-hidden
+                  className="pointer-events-none absolute -left-16 top-1/3 -z-10 h-64 w-64 rounded-full bg-accent/30 blur-[100px]"
+                />
+                <div
+                  aria-hidden
+                  className="pointer-events-none absolute -right-16 bottom-0 -z-10 h-64 w-64 rounded-full bg-accent/20 blur-[100px]"
+                />
                 <p className="mb-5 inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-3.5 py-1.5 font-mono text-[10px] font-semibold uppercase tracking-[0.28em] text-white backdrop-blur-sm">
                   <span className="h-1 w-1 rounded-full bg-accent" />
                   Welcome back
@@ -263,7 +315,7 @@ const Login = () => {
                 <h2 className="font-display text-[2rem] font-semibold leading-[1.1] tracking-[-0.02em] text-white mb-3">
                   Sign in to <span className="italic font-medium text-accent">Visual Drive</span>
                 </h2>
-                <p className="text-white/75 mb-8 leading-relaxed text-sm">
+                <p className="text-white/85 mb-8 leading-relaxed text-sm">
                   Manage your bookings, payments, theory progress, and driving instructors.
                 </p>
                 <div className="space-y-4">
@@ -276,7 +328,7 @@ const Login = () => {
                       <div className="h-10 w-10 rounded-xl bg-white/10 ring-1 ring-inset ring-white/20 backdrop-blur-sm flex items-center justify-center shrink-0">
                         <item.icon className="h-4.5 w-4.5 text-white" strokeWidth={1.75} />
                       </div>
-                      <p className="text-sm text-white/90">{item.text}</p>
+                      <p className="text-sm text-white/95">{item.text}</p>
                     </div>
                   ))}
                 </div>
@@ -287,7 +339,7 @@ const Login = () => {
             <motion.div
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
-              className="w-full max-w-md rounded-2xl border border-border bg-background p-7 sm:p-8 shadow-card space-y-6"
+              className="w-full max-w-md rounded-2xl border border-border bg-background/95 backdrop-blur-sm p-7 sm:p-8 shadow-card space-y-6"
             >
               <div>
                 <h1 className="text-2xl font-extrabold mb-1 text-foreground">Sign In</h1>
@@ -354,7 +406,9 @@ const Login = () => {
 
               <form className="space-y-4" onSubmit={handleLogin}>
                 <div>
-                  <label className="text-xs font-semibold mb-1.5 block text-foreground">Email Address</label>
+                  <label className="text-xs font-semibold mb-1.5 block text-foreground">
+                    Email Address
+                  </label>
                   <div className="relative">
                     <Mail className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                     <Input
@@ -369,7 +423,9 @@ const Login = () => {
                 </div>
 
                 <div>
-                  <label className="text-xs font-semibold mb-1.5 block text-foreground">Password</label>
+                  <label className="text-xs font-semibold mb-1.5 block text-foreground">
+                    Password
+                  </label>
                   <div className="relative">
                     <Lock className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                     <Input
@@ -398,7 +454,10 @@ const Login = () => {
                 </Button>
 
                 <div className="flex items-center justify-between text-xs text-muted-foreground pt-1">
-                  <Link to="/admin-login" className="text-primary hover:underline font-semibold flex items-center gap-1">
+                  <Link
+                    to="/admin-login"
+                    className="text-primary hover:underline font-semibold flex items-center gap-1"
+                  >
                     <Shield className="h-3 w-3" /> Super Admin Portal
                   </Link>
                   <Link to="/forgot-password" className="hover:text-primary hover:underline">

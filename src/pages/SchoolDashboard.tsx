@@ -30,6 +30,8 @@ import { safeFormatDate } from "@/lib/utils";
 import NotificationsBell from "@/components/NotificationsBell";
 import DarkModeToggle from "@/components/DarkModeToggle";
 import DashboardShell from "@/components/dashboard/DashboardShell";
+import PortalHero from "@/components/dashboard/PortalHero";
+import { portalHero } from "@/lib/portal-images";
 import { LoadingState } from "@/components/ui/StatusState";
 import AdvancedBIDashboard from "@/components/AdvancedBIDashboard";
 import WhiteLabelSettings from "@/components/WhiteLabelSettings";
@@ -761,6 +763,31 @@ const SchoolDashboard = () => {
           {/* ═══════════ OVERVIEW ═══════════ */}
           {section === "overview" && (
             <div className="space-y-6">
+              {/* Welcome hero */}
+              <PortalHero
+                eyebrow="Driving School · Fleet Management"
+                title={school?.name || "Your Driving School"}
+                subtitle="Manage your instructor roster, incoming course requests, schedules and revenue — all in one place."
+                image={portalHero.school.src}
+                imageFallback={portalHero.school.fallback}
+                actions={
+                  <>
+                    <Button size="sm" className="rounded-xl bg-white text-primary hover:bg-white/90 shadow-sm" onClick={() => setInviteDialogOpen(true)}>
+                      <Plus className="h-3.5 w-3.5 mr-1.5" /> Invite instructor
+                    </Button>
+                    <Button size="sm" variant="outline" className="rounded-xl border-white/30 bg-white/10 text-white hover:bg-white/20" onClick={() => setSection("schedule")}>
+                      <Calendar className="h-3.5 w-3.5 mr-1.5" /> Schedule
+                    </Button>
+                  </>
+                }
+                highlights={[
+                  { icon: Users, label: "Instructors", value: activeInstructors.length },
+                  { icon: Calendar, label: "Upcoming lessons", value: confirmedBookings.length },
+                  { icon: DollarSign, label: "Revenue (mo)", value: `£${thisMonthRevenue.toLocaleString()}` },
+                  { icon: Star, label: "Avg rating", value: avgRating },
+                ]}
+              />
+
               {trialActive && !school?.subscription_active && (
                 <Card className="border-amber-500/30 bg-amber-500/5">
                   <CardContent className="py-3 px-4 flex items-center justify-between flex-wrap gap-2">
@@ -803,50 +830,6 @@ const SchoolDashboard = () => {
                   </CardContent>
                 </Card>
               )}
-
-              {/* Stats Grid */}
-              <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-                <Card className="rounded-2xl border border-border/70 bg-card p-5 shadow-sm hover:shadow-md transition-all">
-                  <div className="flex items-center justify-between mb-2">
-                    <div className="h-10 w-10 rounded-xl bg-primary/10 flex items-center justify-center">
-                      <Users className="h-5 w-5 text-primary" />
-                    </div>
-                    <Badge variant="secondary" className="text-[10px] font-medium">{invitations.filter(i => i.status === "pending").length} pending</Badge>
-                  </div>
-                  <p className="text-2xl sm:text-3xl font-extrabold tracking-tight">{activeInstructors.length}</p>
-                  <p className="text-xs text-muted-foreground font-medium mt-0.5">Active Instructors</p>
-                </Card>
-                <Card className="rounded-2xl border border-border/70 bg-card p-5 shadow-sm hover:shadow-md transition-all">
-                  <div className="flex items-center justify-between mb-2">
-                    <div className="h-10 w-10 rounded-xl bg-emerald-500/10 flex items-center justify-center">
-                      <Calendar className="h-5 w-5 text-emerald-500" />
-                    </div>
-                    <span className="text-[10px] text-emerald-600 font-semibold bg-emerald-500/10 px-2 py-0.5 rounded-full">+{last7DaysBookings} this wk</span>
-                  </div>
-                  <p className="text-2xl sm:text-3xl font-extrabold tracking-tight">{confirmedBookings.length}</p>
-                  <p className="text-xs text-muted-foreground font-medium mt-0.5">Upcoming Lessons</p>
-                </Card>
-                <Card className="rounded-2xl border border-border/70 bg-card p-5 shadow-sm hover:shadow-md transition-all">
-                  <div className="flex items-center justify-between mb-2">
-                    <div className="h-10 w-10 rounded-xl bg-blue-500/10 flex items-center justify-center">
-                      <DollarSign className="h-5 w-5 text-blue-500" />
-                    </div>
-                    <span className="text-[10px] text-muted-foreground">This month</span>
-                  </div>
-                  <p className="text-2xl sm:text-3xl font-extrabold tracking-tight">£{thisMonthRevenue.toLocaleString()}</p>
-                  <p className="text-xs text-muted-foreground font-medium mt-0.5">Monthly Revenue</p>
-                </Card>
-                <Card className="rounded-2xl border border-border/70 bg-card p-5 shadow-sm hover:shadow-md transition-all">
-                  <div className="flex items-center justify-between mb-2">
-                    <div className="h-10 w-10 rounded-xl bg-amber-500/10 flex items-center justify-center">
-                      <Star className="h-5 w-5 text-amber-500" />
-                    </div>
-                    <span className="text-[10px] text-muted-foreground">{reviews.length} reviews</span>
-                  </div>
-                  <p className="text-2xl sm:text-3xl font-extrabold tracking-tight">{avgRating}</p>
-                  <p className="text-xs text-muted-foreground font-medium mt-0.5">Average Rating</p>
-                </Card>
-              </div>
 
               {/* Quick Actions */}
               <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
