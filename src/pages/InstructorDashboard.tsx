@@ -24,6 +24,8 @@ import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { format } from "date-fns";
+import ErrorBoundary from "@/components/ErrorBoundary";
+import { safeFormatDate } from "@/lib/utils";
 import RescheduleBookingDialog from "@/components/RescheduleBookingDialog";
 import InstructorAvailability from "@/components/InstructorAvailability";
 import DashboardShell from "@/components/dashboard/DashboardShell";
@@ -633,7 +635,7 @@ const InstructorDashboard = () => {
   }
 
   return (
-    <>
+    <ErrorBoundary moduleName="Instructor Diary">
       {/* Checkout loading overlay */}
       {checkoutLoading && (
         <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="fixed inset-0 z-[100] flex flex-col items-center justify-center bg-background/80 backdrop-blur-sm">
@@ -1540,10 +1542,10 @@ const InstructorDashboard = () => {
                         : "Subscribe to list your profile."}
                     </p>
                     {subscription.onTrial && subscription.trialEndsAt && (
-                      <p className="text-xs text-amber-600 dark:text-amber-400 mt-2 flex items-center gap-1.5"><Calendar className="h-3 w-3" /> Trial ends: {format(new Date(subscription.trialEndsAt), "dd MMMM yyyy")}</p>
+                      <p className="text-xs text-amber-600 dark:text-amber-400 mt-2 flex items-center gap-1.5"><Calendar className="h-3 w-3" /> Trial ends: {safeFormatDate(subscription.trialEndsAt, "dd MMMM yyyy")}</p>
                     )}
                     {!subscription.onTrial && subscription.subscribed && subscription.subscriptionEnd && (
-                      <p className="text-xs text-muted-foreground mt-2 flex items-center gap-1.5"><Calendar className="h-3 w-3" /> Next billing: {format(new Date(subscription.subscriptionEnd), "dd MMMM yyyy")}</p>
+                      <p className="text-xs text-muted-foreground mt-2 flex items-center gap-1.5"><Calendar className="h-3 w-3" /> Next billing: {safeFormatDate(subscription.subscriptionEnd, "dd MMMM yyyy")}</p>
                     )}
                   </div>
                 </div>
@@ -1579,7 +1581,7 @@ const InstructorDashboard = () => {
                         <div>
                           <p className="text-sm font-medium">Free Trial</p>
                           {subscription.trialEndsAt && (
-                            <p className="text-xs text-muted-foreground">Expires {format(new Date(subscription.trialEndsAt), "dd MMM yyyy")} — subscribe to keep your listing</p>
+                            <p className="text-xs text-muted-foreground">Expires {safeFormatDate(subscription.trialEndsAt, "dd MMM yyyy")} — subscribe to keep your listing</p>
                           )}
                         </div>
                       </div>
@@ -1601,7 +1603,7 @@ const InstructorDashboard = () => {
                         <div>
                           <p className="text-sm font-medium">Subscription Active</p>
                           {subscription.subscriptionEnd && (
-                            <p className="text-xs text-muted-foreground">Renews {format(new Date(subscription.subscriptionEnd), "dd MMM yyyy")}</p>
+                            <p className="text-xs text-muted-foreground">Renews {safeFormatDate(subscription.subscriptionEnd, "dd MMM yyyy")}</p>
                           )}
                         </div>
                       </div>
@@ -1773,7 +1775,7 @@ const InstructorDashboard = () => {
           )}
         </AnimatePresence>
       </div>
-    </>
+    </ErrorBoundary>
   );
 };
 

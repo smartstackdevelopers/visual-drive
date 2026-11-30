@@ -25,6 +25,8 @@ import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { format, subDays, isAfter } from "date-fns";
+import ErrorBoundary from "@/components/ErrorBoundary";
+import { safeFormatDate } from "@/lib/utils";
 import NotificationsBell from "@/components/NotificationsBell";
 import DarkModeToggle from "@/components/DarkModeToggle";
 import DashboardShell from "@/components/dashboard/DashboardShell";
@@ -589,7 +591,7 @@ const SchoolDashboard = () => {
     }
     allBookings.forEach((b: any) => {
       if (b.status === "confirmed" || b.status === "completed") {
-        const key = format(new Date(b.booking_date), "MMM yyyy");
+        const key = safeFormatDate(b.booking_date, "MMM yyyy");
         if (monthsMap[key]) {
           monthsMap[key].revenue += Number(b.price || 0);
           monthsMap[key].bookings += 1;
@@ -724,7 +726,7 @@ const SchoolDashboard = () => {
   }
 
   return (
-    <>
+    <ErrorBoundary moduleName="School Fleet">
       <DashboardShell
         brand={{
           name: school?.name || "School",
@@ -903,7 +905,7 @@ const SchoolDashboard = () => {
                         return (
                           <div key={b.id} className="flex items-center justify-between py-2 border-b border-border/50 last:border-0">
                             <div>
-                              <p className="text-sm font-medium">{format(new Date(b.booking_date), "EEE dd MMM")} at {b.booking_time}</p>
+                              <p className="text-sm font-medium">{safeFormatDate(b.booking_date, "EEE dd MMM")} at {b.booking_time}</p>
                               <p className="text-xs text-muted-foreground">
                                 {b.student_name || "Student"} · {inst?.profile?.full_name || "Instructor"} · £{b.price}
                               </p>
@@ -997,7 +999,7 @@ const SchoolDashboard = () => {
                         </div>
                         <Separator className="my-3" />
                         <div className="flex items-center justify-between text-[10px] text-muted-foreground">
-                          <span>Joined {format(new Date(inst.joined_at), "dd MMM yyyy")}</span>
+                          <span>Joined {safeFormatDate(inst.joined_at, "dd MMM yyyy")}</span>
                           <span>{allBookings.filter(b => b.instructor_id === inst.instructor_id && b.status === "confirmed").length} upcoming lessons</span>
                         </div>
                       </CardContent>
@@ -1019,7 +1021,7 @@ const SchoolDashboard = () => {
                         <div>
                           <p className="text-sm font-medium">{inv.instructor_email}</p>
                           <p className="text-[10px] text-muted-foreground">
-                            Sent {format(new Date(inv.created_at), "dd MMM yyyy")}
+                            Sent {safeFormatDate(inv.created_at, "dd MMM yyyy")}
                             {inv.message && ` · "${inv.message}"`}
                           </p>
                         </div>
@@ -1084,7 +1086,7 @@ const SchoolDashboard = () => {
                           <CardContent className="py-3 px-4">
                             <div className="flex items-center justify-between">
                               <div>
-                                <p className="text-sm font-medium">{format(new Date(b.booking_date), "EEE dd MMM yyyy")} at {b.booking_time}</p>
+                                <p className="text-sm font-medium">{safeFormatDate(b.booking_date, "EEE dd MMM yyyy")} at {b.booking_time}</p>
                                 <p className="text-xs text-muted-foreground">
                                   {b.student_name || "Student"} · {inst?.profile?.full_name || "Instructor"} · {b.duration}h · £{b.price}
                                 </p>
@@ -1139,7 +1141,7 @@ const SchoolDashboard = () => {
                                 <span className="text-xs text-muted-foreground">{inst?.profile?.full_name || "Instructor"}</span>
                               </div>
                               {r.comment && <p className="text-sm text-foreground mt-1">{r.comment}</p>}
-                              <p className="text-[10px] text-muted-foreground mt-1">{format(new Date(r.created_at), "dd MMM yyyy")}</p>
+                              <p className="text-[11px] text-muted-foreground mt-1">{safeFormatDate(r.created_at, "dd MMM yyyy")}</p>
                             </div>
                           </div>
                         </CardContent>
@@ -1404,7 +1406,7 @@ const SchoolDashboard = () => {
                               <p className="text-sm font-medium">{d.reason}</p>
                               <p className="text-xs text-muted-foreground line-clamp-1">{d.description}</p>
                               <p className="text-[10px] text-muted-foreground mt-1">
-                                {inst?.profile?.full_name || "Instructor"} · {format(new Date(d.created_at), "dd MMM yyyy")}
+                                {inst?.profile?.full_name || "Instructor"} · {safeFormatDate(d.created_at, "dd MMM yyyy")}
                               </p>
                             </div>
                             <Badge variant={d.status === "open" ? "destructive" : d.status === "resolved" ? "default" : "secondary"} className="text-[9px]">{d.status}</Badge>
@@ -1527,7 +1529,7 @@ const SchoolDashboard = () => {
                                 {booking.instructor_confirmed && " ✓ Confirmed"}
                               </p>
                             )}
-                            <p className="text-[10px] text-muted-foreground mt-1">{format(new Date(booking.created_at), "dd MMM yyyy")}</p>
+                            <p className="text-[10px] text-muted-foreground mt-1">{safeFormatDate(booking.created_at, "dd MMM yyyy")}</p>
                           </div>
                           <div className="flex flex-col gap-1 shrink-0">
                             {booking.status === "pending" && (
@@ -1733,7 +1735,7 @@ const SchoolDashboard = () => {
                     <div>
                       <p className="text-sm font-medium">{school?.subscription_active ? "Active Subscription" : trialActive ? "Free Trial" : "No Subscription"}</p>
                       <p className="text-xs text-muted-foreground">
-                        {trialActive ? `Trial ends ${format(new Date(school!.trial_ends_at!), "dd MMM yyyy")}` : school?.subscription_active ? "£79.99/month" : "Subscribe to continue"}
+                        {trialActive ? `Trial ends ${safeFormatDate(school?.trial_ends_at, "dd MMM yyyy")}` : school?.subscription_active ? "£79.99/month" : "Subscribe to continue"}
                       </p>
                     </div>
                     {!school?.subscription_active && (
@@ -1748,7 +1750,7 @@ const SchoolDashboard = () => {
                   <CardTitle className="text-sm">School Info</CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-2 text-xs text-muted-foreground">
-                  <p><strong>Created:</strong> {school ? format(new Date(school.created_at), "dd MMM yyyy") : "—"}</p>
+                  <p><strong>Created:</strong> {school ? safeFormatDate(school.created_at, "dd MMM yyyy") : "—"}</p>
                   <p><strong>Status:</strong> {school?.verification_status}</p>
                   <p><strong>Instructors:</strong> {instructors.length}</p>
                   <p><strong>Total Bookings:</strong> {allBookings.length}</p>
@@ -2000,7 +2002,7 @@ const SchoolDashboard = () => {
           </DialogContent>
         </Dialog>
       )}
-    </>
+    </ErrorBoundary>
   );
 };
 

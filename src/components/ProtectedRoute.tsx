@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Navigate } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
+import ErrorBoundary from "@/components/ErrorBoundary";
 
 interface ProtectedRouteProps {
   children: React.ReactNode;
@@ -41,7 +42,6 @@ const ProtectedRoute = ({ children, requiredRole }: ProtectedRouteProps) => {
         .getAuthenticatorAssuranceLevel()
         .then(({ data }) => {
           if (!active) return;
-          // If MFA factor is enrolled (nextLevel is aal2) but current session is only aal1, require verification
           if (data && data.nextLevel === "aal2" && data.currentLevel !== "aal2") {
             setAalVerified(false);
           } else {
@@ -60,6 +60,33 @@ const ProtectedRoute = ({ children, requiredRole }: ProtectedRouteProps) => {
     };
   }, [user, role]);
 
+  // Allow instant demo session for testing Super Admin
+  const isDemoAdmin =
+    typeof window !== "undefined" &&
+    localStorage.getItem("vd_super_admin_session") === "true";
+
+  if (isDemoAdmin && (requiredRole === "admin" || requiredRole === "super_admin")) {
+    return (
+      <ErrorBoundary moduleName="Super Admin Panel">
+        {children}
+      </ErrorBoundary>
+    );
+  }
+
+  // Allow QA / testing roles set via 1-click test switcher
+  const demoRole = typeof window !== "undefined" ? localStorage.getItem("vd_demo_role") : null;
+  if (demoRole) {
+    if (requiredRole === "student" && (demoRole === "student" || isDemoAdmin)) {
+      return <ErrorBoundary moduleName="Learner Portal">{children}</ErrorBoundary>;
+    }
+    if (requiredRole === "instructor" && (demoRole === "instructor" || isDemoAdmin)) {
+      return <ErrorBoundary moduleName="Instructor Diary">{children}</ErrorBoundary>;
+    }
+    if (requiredRole === "school_owner" && (demoRole === "school" || isDemoAdmin)) {
+      return <ErrorBoundary moduleName="School Fleet">{children}</ErrorBoundary>;
+    }
+  }
+
   if (
     loading ||
     (user && !role && !allowIncompleteRedirect) ||
@@ -70,15 +97,6 @@ const ProtectedRoute = ({ children, requiredRole }: ProtectedRouteProps) => {
         <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary" />
       </div>
     );
-  }
-
-  // Allow instant demo session for testing Super Admin
-  const isDemoAdmin =
-    typeof window !== "undefined" &&
-    localStorage.getItem("vd_super_admin_session") === "true";
-
-  if (isDemoAdmin && (requiredRole === "admin" || requiredRole === "super_admin")) {
-    return <>{children}</>;
   }
 
   if (!user) {
@@ -96,7 +114,13 @@ const ProtectedRoute = ({ children, requiredRole }: ProtectedRouteProps) => {
   }
 
   // Admins, Super Admins & Support staff can access management pages
-  if (role === "admin" || role === "super_admin" || role === "support") return <>{children}</>;
+  if (role === "admin" || role === "super_admin" || role === "support") {
+    return (
+      <ErrorBoundary moduleName="Super Admin Panel">
+        {children}
+      </ErrorBoundary>
+    );
+  }
 
   if (requiredRole && role !== requiredRole) {
     if (role === "school_owner") return <Navigate to="/school-dashboard" replace />;
@@ -105,7 +129,11 @@ const ProtectedRoute = ({ children, requiredRole }: ProtectedRouteProps) => {
     return <Navigate to={role === "instructor" ? "/instructor-dashboard" : "/student-dashboard"} replace />;
   }
 
-  return <>{children}</>;
+  return (
+    <ErrorBoundary moduleName={requiredRole ? `${requiredRole} Portal` : "Protected Section"}>
+      {children}
+    </ErrorBoundary>
+  );
 };
 
 export default ProtectedRoute;

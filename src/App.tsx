@@ -10,6 +10,7 @@ import ScrollToTop from "./components/ScrollToTop";
 import PlatformBanner from "./components/PlatformBanner";
 import CookieConsent from "./components/CookieConsent";
 import { LoadingState } from "./components/ui/StatusState";
+import ErrorBoundary from "./components/ErrorBoundary";
 
 // Core lightweight entry routes (eagerly loaded for instantaneous first paint)
 import Index from "./pages/Index";
@@ -76,8 +77,9 @@ const App = () => (
           <PlatformBanner />
           <ScrollToTop />
           <main id="main-content">
-            <Suspense fallback={<LoadingState message="Loading VisualDrive..." minHeight="min-h-screen" />}>
-              <Routes>
+            <ErrorBoundary moduleName="VisualDrive Main Application">
+              <Suspense fallback={<LoadingState message="Loading VisualDrive..." minHeight="min-h-screen" />}>
+                <Routes>
               {/* Public routes */}
               <Route path="/" element={<Index />} />
               <Route path="/home" element={<Navigate to="/" replace />} />
@@ -118,6 +120,11 @@ const App = () => (
               <Route path="/system-status" element={<Navigate to="/health" replace />} />
 
               {/* Convenience Route Aliases */}
+              <Route path="/payment" element={<Navigate to="/student-dashboard?tab=payments" replace />} />
+              <Route path="/payments" element={<Navigate to="/student-dashboard?tab=payments" replace />} />
+              <Route path="/checkout" element={<Navigate to="/student-dashboard?tab=payments" replace />} />
+              <Route path="/admin-payments" element={<Navigate to="/admin?tab=payments" replace />} />
+              <Route path="/admin/payments" element={<Navigate to="/admin?tab=payments" replace />} />
               <Route path="/student" element={<Navigate to="/student-dashboard" replace />} />
               <Route path="/students" element={<Navigate to="/student-dashboard" replace />} />
               <Route path="/learner" element={<Navigate to="/student-dashboard" replace />} />
@@ -188,6 +195,7 @@ const App = () => (
               <Route path="*" element={<NotFound />} />
             </Routes>
           </Suspense>
+          </ErrorBoundary>
           </main>
           <Suspense fallback={null}>
             <AIHighwayCodeTutorWidget />

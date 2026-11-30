@@ -19,6 +19,7 @@ export const QuickDemoBar = () => {
     if (typeof window !== "undefined") {
       localStorage.setItem("vd_super_admin_session", "true");
       localStorage.setItem("vd_skip_admin_mfa", "true");
+      localStorage.setItem("vd_demo_role", "admin");
     }
     await refreshRole();
     toast({
@@ -29,14 +30,35 @@ export const QuickDemoBar = () => {
   };
 
   const handleSwitchToStudent = async () => {
+    if (typeof window !== "undefined") {
+      localStorage.setItem("vd_demo_role", "student");
+    }
+    toast({
+      title: "Learner Portal Activated",
+      description: "Entering learner booking and lessons center...",
+    });
     navigate("/student-dashboard");
   };
 
   const handleSwitchToInstructor = async () => {
+    if (typeof window !== "undefined") {
+      localStorage.setItem("vd_demo_role", "instructor");
+    }
+    toast({
+      title: "Instructor Diary Activated",
+      description: "Entering instructor schedule and earnings center...",
+    });
     navigate("/instructor-dashboard");
   };
 
   const handleSwitchToSchool = async () => {
+    if (typeof window !== "undefined") {
+      localStorage.setItem("vd_demo_role", "school");
+    }
+    toast({
+      title: "School Fleet Activated",
+      description: "Entering driving school management fleet...",
+    });
     navigate("/school-dashboard");
   };
 

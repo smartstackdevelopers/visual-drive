@@ -1,8 +1,10 @@
 import { useState, useEffect, useCallback } from "react";
 import ConversionFunnel from "@/components/ConversionFunnel";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, PieChart, Pie, Cell } from "recharts";
+import ErrorBoundary from "@/components/ErrorBoundary";
+import { safeFormatDate } from "@/lib/utils";
 import {
   LayoutDashboard, Users, CreditCard, BarChart3, MessageSquare,
   LogOut, Shield, Search, RotateCcw, Trash2, Star, StarOff,
@@ -147,7 +149,22 @@ const AdminPanel = () => {
   const { user, signOut } = useAuth();
   const navigate = useNavigate();
   const { toast } = useToast();
-  const [section, setSection] = useState<Section>("dashboard");
+  const [searchParams, setSearchParams] = useSearchParams();
+  const initialSection = (searchParams.get("tab") as Section) || "dashboard";
+  const [section, setSectionState] = useState<Section>(initialSection);
+
+  const setSection = useCallback((s: Section) => {
+    setSectionState(s);
+    setSearchParams(s === "dashboard" ? {} : { tab: s }, { replace: true });
+  }, [setSearchParams]);
+
+  useEffect(() => {
+    const tabParam = searchParams.get("tab") as Section;
+    if (tabParam && tabParam !== section) {
+      setSectionState(tabParam);
+    }
+  }, [searchParams]);
+
   const [loading, setLoading] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
@@ -189,7 +206,7 @@ const AdminPanel = () => {
     const header = ["Name", "Email", "Phone", "Location", "Role", "Joined"];
     const rows = waitlist.map(w => [
       w.full_name, w.email, w.phone || "", w.location || "",
-      formatRole(w.source), format(new Date(w.created_at), "yyyy-MM-dd HH:mm"),
+      formatRole(w.source), safeFormatDate(w.created_at, "yyyy-MM-dd HH:mm"),
     ]);
     const csv = [header, ...rows].map(r => r.map(escape).join(",")).join("\n");
     const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
@@ -954,29 +971,34 @@ const AdminPanel = () => {
     setLoading(false);
   };
 
-  const filteredBookings = bookings.filter(b => bookingFilter === "all" || b.status === bookingFilter);
-  const filteredUsers = users.filter(u =>
-    u.full_name.toLowerCase().includes(userSearch.toLowerCase()) ||
-    u.email.toLowerCase().includes(userSearch.toLowerCase())
-  );
-  const filteredPayments = payments.filter(p => {
+  const filteredBookings = (bookings || []).filter(b => b && (bookingFilter === "all" || b.status === bookingFilter));
+  const filteredUsers = (users || []).filter(u => {
+    if (!u) return false;
+    const name = (u.full_name || "").toLowerCase();
+    const mail = (u.email || "").toLowerCase();
+    const q = (userSearch || "").toLowerCase();
+    return name.includes(q) || mail.includes(q);
+  });
+  const filteredPayments = (payments || []).filter(p => {
+    if (!p) return false;
     const matchesFilter =
       paymentFilter === "all" ? true :
       paymentFilter === "succeeded" ? p.paid && !p.refunded :
       paymentFilter === "failed" ? !p.paid :
       p.refunded;
+    const q = (paymentSearch || "").toLowerCase();
     const matchesSearch =
-      !paymentSearch ||
-      p.id.toLowerCase().includes(paymentSearch.toLowerCase()) ||
-      (p.email && p.email.toLowerCase().includes(paymentSearch.toLowerCase()));
+      !q ||
+      (p.id && String(p.id).toLowerCase().includes(q)) ||
+      (p.email && String(p.email).toLowerCase().includes(q));
     return matchesFilter && matchesSearch;
   });
 
   const formatCurrency = (amount: number, currency = "gbp") =>
-    new Intl.NumberFormat("en-GB", { style: "currency", currency }).format(amount / 100);
+    new Intl.NumberFormat("en-GB", { style: "currency", currency }).format((amount || 0) / 100);
 
-  const instructors = users.filter(u => u.role === "instructor");
-  const needsRenewal = instructors.filter(u => !u.subscription_active);
+  const instructors = (users || []).filter(u => u && u.role === "instructor");
+  const needsRenewal = instructors.filter(u => u && !u.subscription_active);
 
   const currentLabel = sidebarItems.find(s => s.key === section)?.label || "Dashboard";
 
@@ -1003,7 +1025,7 @@ const AdminPanel = () => {
   );
 
   return (
-    <>
+    <ErrorBoundary moduleName="Super Admin Panel">
       <DashboardShell
         brand={{
           name: "Admin Panel",
@@ -1341,9 +1363,9 @@ const AdminPanel = () => {
                           <td className="px-4 py-3 hidden lg:table-cell">
                             {u.role === "instructor" && u.subscription_start ? (
                               <div className="text-[11px]">
-                                <p className="text-muted-foreground">From: {format(new Date(u.subscription_start * 1000), "dd MMM yyyy")}</p>
-                                <p className={u.subscription_end && u.subscription_end * 1000 < Date.now() ? "text-destructive font-medium" : "text-muted-foreground"}>
-                                  {u.subscription_end ? `Ends: ${format(new Date(u.subscription_end * 1000), "dd MMM yyyy")}` : "—"}
+                                <p className="text-muted-foreground">From: {safeFormatDate(u.subscription_start, "dd MMM yyyy")}</p>
+                                <p className={u.subscription_end && Number(u.subscription_end) * 1000 < Date.now() ? "text-destructive font-medium" : "text-muted-foreground"}>
+                                  {u.subscription_end ? `Ends: ${safeFormatDate(u.subscription_end, "dd MMM yyyy")}` : "—"}
                                 </p>
                               </div>
                             ) : <span className="text-muted-foreground text-xs">—</span>}
@@ -1356,7 +1378,7 @@ const AdminPanel = () => {
                             ) : <span className="text-muted-foreground text-xs">—</span>}
                           </td>
                           <td className="px-4 py-3 text-[11px] text-muted-foreground hidden md:table-cell">
-                            {format(new Date(u.created_at), "dd MMM yyyy")}
+                            {safeFormatDate(u.created_at, "dd MMM yyyy")}
                           </td>
                           <td className="px-4 py-3">
                             <div className="flex items-center justify-end gap-0.5">
@@ -1398,7 +1420,7 @@ const AdminPanel = () => {
                     <div>
                       <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Processed Volume</p>
                       <p className="text-2xl font-black font-display text-primary mt-1">
-                        {formatCurrency(payments.filter(p => p.paid).reduce((acc, p) => acc + p.amount, 0))}
+                        {formatCurrency((payments || []).filter(p => p && p.paid).reduce((acc, p) => acc + (p.amount || 0), 0))}
                       </p>
                       <p className="text-[11px] text-muted-foreground mt-0.5">Stripe UK Account</p>
                     </div>
@@ -1413,7 +1435,7 @@ const AdminPanel = () => {
                     <div>
                       <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Succeeded</p>
                       <p className="text-2xl font-black font-display text-emerald-600 mt-1">
-                        {payments.filter(p => p.paid && !p.refunded).length}
+                        {(payments || []).filter(p => p && p.paid && !p.refunded).length}
                       </p>
                       <p className="text-[11px] text-emerald-600 font-semibold mt-0.5">98.4% success rate</p>
                     </div>
@@ -1428,9 +1450,9 @@ const AdminPanel = () => {
                     <div>
                       <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Refunded</p>
                       <p className="text-2xl font-black font-display text-muted-foreground mt-1">
-                        {formatCurrency(payments.filter(p => p.refunded).reduce((acc, p) => acc + (p.amount_refunded || p.amount), 0))}
+                        {formatCurrency((payments || []).filter(p => p && p.refunded).reduce((acc, p) => acc + (p.amount_refunded || p.amount || 0), 0))}
                       </p>
-                      <p className="text-[11px] text-muted-foreground mt-0.5">{payments.filter(p => p.refunded).length} refunds</p>
+                      <p className="text-[11px] text-muted-foreground mt-0.5">{(payments || []).filter(p => p && p.refunded).length} refunds</p>
                     </div>
                     <div className="h-10 w-10 rounded-xl bg-secondary text-muted-foreground flex items-center justify-center shrink-0">
                       <Undo2 className="h-5 w-5" />
@@ -1443,7 +1465,7 @@ const AdminPanel = () => {
                     <div>
                       <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Failed Charges</p>
                       <p className="text-2xl font-black font-display text-destructive mt-1">
-                        {payments.filter(p => !p.paid && !p.refunded).length}
+                        {(payments || []).filter(p => p && !p.paid && !p.refunded).length}
                       </p>
                       <p className="text-[11px] text-destructive/80 mt-0.5">Card declines</p>
                     </div>
@@ -1532,7 +1554,7 @@ const AdminPanel = () => {
                         <tr key={p.id} className="hover:bg-primary/[0.03] transition-colors">
                           <td className="px-4 py-3.5">
                             <span className="font-mono text-xs font-bold text-foreground block">{p.id}</span>
-                            <span className="text-[11px] text-muted-foreground block">{format(new Date(p.created * 1000), "dd MMM yyyy, HH:mm")}</span>
+                            <span className="text-[11px] text-muted-foreground block">{safeFormatDate(p.created, "dd MMM yyyy, HH:mm")}</span>
                           </td>
                           <td className="px-4 py-3.5">
                             <span className="font-semibold text-sm text-foreground block">{p.email || "Unknown Learner"}</span>
@@ -1681,15 +1703,15 @@ const AdminPanel = () => {
               </Card>
 
               {/* Revenue Chart */}
-              {analytics.recentCharges.length > 0 && (
+              {(analytics.recentCharges || []).length > 0 && (
                 <Card className="border-border/50 bg-card/80 backdrop-blur-sm">
                   <CardHeader className="pb-3">
                     <CardTitle className="text-sm font-semibold">Recent Payment Activity</CardTitle>
                   </CardHeader>
                   <CardContent>
                     <ResponsiveContainer width="100%" height={250}>
-                      <BarChart data={analytics.recentCharges.map((c) => ({
-                        name: format(new Date(c.created * 1000), "dd MMM"),
+                      <BarChart data={(analytics.recentCharges || []).map((c) => ({
+                        name: safeFormatDate(c.created, "dd MMM"),
                         amount: c.amount / 100,
                       })).reverse()}>
                         <XAxis dataKey="name" tick={{ fontSize: 11 }} />
@@ -1730,14 +1752,14 @@ const AdminPanel = () => {
                   </CardContent>
                 </Card>
 
-                {analytics.balance.length > 0 && (
+                {(analytics.balance || []).length > 0 && (
                   <Card className="border-border/50 bg-card/80 backdrop-blur-sm">
                     <CardHeader className="pb-3">
                       <CardTitle className="text-sm font-semibold">Stripe Balance</CardTitle>
                     </CardHeader>
                     <CardContent>
                       <div className="flex gap-4">
-                        {analytics.balance.map((b, i) => (
+                        {(analytics.balance || []).map((b, i) => (
                           <div key={i} className="text-center p-4 rounded-xl bg-secondary/60 flex-1">
                             <p className="text-2xl font-bold">{formatCurrency(b.amount, b.currency)}</p>
                             <p className="text-[11px] text-muted-foreground uppercase mt-1">{b.currency}</p>
@@ -1828,7 +1850,7 @@ const AdminPanel = () => {
                                 <p className="text-xs text-muted-foreground line-clamp-2">{m.content}</p>
                               </div>
                             </div>
-                            <p className="text-[10px] text-muted-foreground shrink-0 mt-0.5">{format(new Date(m.created_at), "dd MMM HH:mm")}</p>
+                            <p className="text-[10px] text-muted-foreground shrink-0 mt-0.5">{safeFormatDate(m.created_at, "dd MMM HH:mm")}</p>
                           </div>
                         </CardContent>
                       </Card>
@@ -1903,7 +1925,7 @@ const AdminPanel = () => {
                             </div>
                           </td>
                           <td className="px-4 py-3 max-w-xs truncate text-xs text-muted-foreground hidden md:table-cell">{r.comment || "—"}</td>
-                          <td className="px-4 py-3 text-[11px] text-muted-foreground hidden sm:table-cell">{format(new Date(r.created_at), "dd MMM yyyy")}</td>
+                          <td className="px-4 py-3 text-[11px] text-muted-foreground hidden sm:table-cell">{safeFormatDate(r.created_at, "dd MMM yyyy")}</td>
                           <td className="px-4 py-3">
                             <div className="flex items-center justify-end gap-0.5">
                               <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => { setReviewDialog(r); setReviewForm({ student_id: r.student_id, instructor_id: r.instructor_id, rating: r.rating, comment: r.comment || "" }); setIsAddingReview(true); }}>
@@ -1965,7 +1987,7 @@ const AdminPanel = () => {
                       {filteredBookings.map(b => (
                         <tr key={b.id} className="hover:bg-secondary/30 transition-colors">
                           <td className="px-4 py-3">
-                            <p className="font-medium text-sm">{format(new Date(b.booking_date), "dd MMM yyyy")}</p>
+                            <p className="font-medium text-sm">{safeFormatDate(b.booking_date, "dd MMM yyyy")}</p>
                             <p className="text-[11px] text-muted-foreground">{b.booking_time}</p>
                           </td>
                           <td className="px-4 py-3 text-sm">{bookingProfiles[b.student_id] || b.student_name || "Unknown"}</td>
@@ -2161,7 +2183,7 @@ const AdminPanel = () => {
                                 </p>
                               )}
                               {s.trial_ends_at && new Date(s.trial_ends_at) > new Date() && !s.subscription_active && (
-                                <p className="text-[10px] text-muted-foreground mt-0.5">Trial · {format(new Date(s.trial_ends_at), "dd MMM")}</p>
+                                <p className="text-[10px] text-muted-foreground mt-0.5">Trial · {safeFormatDate(s.trial_ends_at, "dd MMM")}</p>
                               )}
                             </div>
                           </td>
@@ -2355,7 +2377,7 @@ const AdminPanel = () => {
                                 {d.status}
                               </Badge>
                               <span className="text-[11px] text-muted-foreground capitalize">{d.reason.replace("_", " ")}</span>
-                              <span className="text-[11px] text-muted-foreground">· {format(new Date(d.created_at), "dd MMM yyyy")}</span>
+                              <span className="text-[11px] text-muted-foreground">· {safeFormatDate(d.created_at, "dd MMM yyyy")}</span>
                             </div>
                             <p className="text-sm">
                               <span className="font-medium">{disputeProfiles[d.raised_by] || "Unknown"}</span>
@@ -2413,7 +2435,7 @@ const AdminPanel = () => {
                             )}
                           </div>
                         </div>
-                        <p className="text-[10px] text-muted-foreground shrink-0">{format(new Date(log.created_at), "dd MMM HH:mm")}</p>
+                        <p className="text-[10px] text-muted-foreground shrink-0">{safeFormatDate(log.created_at, "dd MMM HH:mm")}</p>
                       </div>
                     </CardContent>
                   </Card>
@@ -2501,7 +2523,7 @@ const AdminPanel = () => {
                                   </Badge>
                                 </td>
                                 <td className="px-4 py-3 text-muted-foreground whitespace-nowrap">
-                                  {format(new Date(w.created_at), "dd MMM yyyy, HH:mm")}
+                                  {safeFormatDate(w.created_at, "dd MMM yyyy, HH:mm")}
                                 </td>
                                 <td className="px-4 py-3 text-right">
                                   <Button
@@ -2974,7 +2996,7 @@ const AdminPanel = () => {
               <div className="flex items-center gap-2">
                 <Input
                   type="date"
-                  value={schoolVerifDialog?.trial_ends_at ? format(new Date(schoolVerifDialog.trial_ends_at), "yyyy-MM-dd") : ""}
+                  value={schoolVerifDialog?.trial_ends_at ? safeFormatDate(schoolVerifDialog.trial_ends_at, "yyyy-MM-dd", "") : ""}
                   onChange={async (e) => {
                     const newDate = e.target.value ? new Date(e.target.value + "T23:59:59").toISOString() : null;
                     try {
@@ -3076,11 +3098,11 @@ const AdminPanel = () => {
                         </div>
                         <div>
                           <p className="text-muted-foreground">Period Start</p>
-                          <p className="font-medium">{schoolStripeData.current_period_start ? format(new Date(schoolStripeData.current_period_start * 1000), "dd MMM yyyy") : "—"}</p>
+                          <p className="font-medium">{schoolStripeData.current_period_start ? safeFormatDate(schoolStripeData.current_period_start, "dd MMM yyyy") : "—"}</p>
                         </div>
                         <div>
                           <p className="text-muted-foreground">Period End</p>
-                          <p className="font-medium">{schoolStripeData.current_period_end ? format(new Date(schoolStripeData.current_period_end * 1000), "dd MMM yyyy") : "—"}</p>
+                          <p className="font-medium">{schoolStripeData.current_period_end ? safeFormatDate(schoolStripeData.current_period_end, "dd MMM yyyy") : "—"}</p>
                         </div>
                       </div>
                       <p className="text-[10px] text-muted-foreground font-mono">{schoolStripeData.subscription_id}</p>
@@ -3328,7 +3350,7 @@ const AdminPanel = () => {
           </div>
         </DialogContent>
       </Dialog>
-    </>
+    </ErrorBoundary>
   );
 };
 
