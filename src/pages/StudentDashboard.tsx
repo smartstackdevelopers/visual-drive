@@ -12,6 +12,7 @@ import {
   CreditCard,
   FileText,
   Award,
+  Car,
 } from "lucide-react";
 import { apiClient } from "@/lib/api-client";
 import { Repeat } from "lucide-react";
