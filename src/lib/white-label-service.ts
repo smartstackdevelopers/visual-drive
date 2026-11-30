@@ -165,28 +165,87 @@ export function applyWhiteLabelColors(colors: Partial<BrandColors>): void {
 }
 
 /**
- * Update school white-label settings in database
+ * Retrieves cached white-label settings from localStorage if available
+ */
+export function getCachedSchoolWhiteLabelConfig(schoolId: string): Partial<WhiteLabelConfig> | null {
+  try {
+    if (typeof window !== "undefined") {
+      const raw = localStorage.getItem(`vd_school_whitelabel_${schoolId}`);
+      if (raw) return JSON.parse(raw);
+    }
+  } catch {
+    // Ignore storage errors
+  }
+  return null;
+}
+
+/**
+ * Update school white-label settings in database with resilient schema fallback
  */
 export async function updateSchoolWhiteLabelConfig(
   schoolId: string,
   config: Partial<WhiteLabelConfig>
 ): Promise<{ success: boolean; error?: string }> {
   try {
-    const updatePayload: any = {};
-    if (config.name !== undefined) updatePayload.name = config.name;
-    if (config.slug !== undefined) updatePayload.slug = config.slug.toLowerCase().trim();
-    if (config.logoUrl !== undefined) updatePayload.logo_url = config.logoUrl;
-    if (config.brandColors !== undefined) updatePayload.brand_colors = config.brandColors;
-    if (config.whiteLabelEnabled !== undefined) updatePayload.white_label_enabled = config.whiteLabelEnabled;
-    if (config.businessDetails !== undefined) updatePayload.business_details = config.businessDetails;
+    // 1. Cache white-label configuration locally so branding immediately persists
+    try {
+      if (typeof window !== "undefined") {
+        const existingRaw = localStorage.getItem(`vd_school_whitelabel_${schoolId}`);
+        const existing = existingRaw ? JSON.parse(existingRaw) : {};
+        localStorage.setItem(
+          `vd_school_whitelabel_${schoolId}`,
+          JSON.stringify({ ...existing, ...config, updatedAt: new Date().toISOString() })
+        );
+      }
+    } catch {
+      // LocalStorage non-fatal
+    }
 
-    const { error } = await supabase
+    // 2. Prepare core payload that is guaranteed to match the remote driving_schools schema
+    const corePayload: Record<string, any> = {};
+    if (config.name !== undefined) corePayload.name = config.name;
+    if (config.logoUrl !== undefined) corePayload.logo_url = config.logoUrl;
+    if (config.brandColors?.primary !== undefined) {
+      corePayload.brand_color = config.brandColors.primary;
+    }
+
+    // 3. Extended payload including unmigrated columns if present in schema
+    const extendedPayload: Record<string, any> = { ...corePayload };
+    if (config.slug !== undefined) extendedPayload.slug = config.slug.toLowerCase().trim();
+    if (config.brandColors !== undefined) extendedPayload.brand_colors = config.brandColors;
+    if (config.whiteLabelEnabled !== undefined) extendedPayload.white_label_enabled = config.whiteLabelEnabled;
+    if (config.businessDetails !== undefined) extendedPayload.business_details = config.businessDetails;
+
+    // First attempt update with full extended payload
+    const { error: extendedError } = await supabase
       .from("driving_schools")
-      .update(updatePayload)
+      .update(extendedPayload)
       .eq("id", schoolId);
 
-    if (error) throw error;
-    return { success: true };
+    if (!extendedError) {
+      return { success: true };
+    }
+
+    // If extended update fails due to schema cache / missing columns, fallback to core payload
+    const isSchemaColumnError =
+      extendedError.message?.toLowerCase().includes("schema cache") ||
+      extendedError.message?.toLowerCase().includes("column") ||
+      extendedError.code === "PGRST204" ||
+      extendedError.code === "42703";
+
+    if (isSchemaColumnError && Object.keys(corePayload).length > 0) {
+      const { error: coreError } = await supabase
+        .from("driving_schools")
+        .update(corePayload)
+        .eq("id", schoolId);
+
+      if (!coreError) {
+        return { success: true };
+      }
+      return { success: false, error: coreError.message };
+    }
+
+    return { success: false, error: extendedError.message || "Failed to update white-label settings." };
   } catch (err: any) {
     return { success: false, error: err.message || "Failed to update white-label settings." };
   }

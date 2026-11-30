@@ -373,7 +373,7 @@ export async function getPlatformBiAnalytics(
 
   // Fallback: Aggregate directly using existing tables
   const [schoolsRes, instructorsRes, studentsRes, bookingsRes, paymentsRes, aiRes] = await Promise.all([
-    supabase.from("driving_schools").select("id, status, subscription_tier"),
+    supabase.from("driving_schools").select("id, verification_status, subscription_active"),
     supabase.from("profiles").select("id").eq("role", "instructor"),
     supabase.from("profiles").select("id").eq("role", "student"),
     supabase.from("bookings").select("id, price, status, booking_date, created_at").gte("created_at", startDate),
@@ -442,10 +442,10 @@ export async function getPlatformBiAnalytics(
     period: { startDate, endDate },
     platformCounts: {
       totalSchools: schools.length || 1,
-      activeSchools: schools.filter((s) => s.status === "active").length || 1,
+      activeSchools: schools.filter((s: any) => s.verification_status === "verified" || s.subscription_active || s.status === "active").length || 1,
       totalInstructors: instructorsRes.data?.length || 0,
       totalLearners: studentsRes.data?.length || 0,
-      activeSubscribers: schools.filter((s) => ["standard", "pro", "enterprise"].includes(s.subscription_tier)).length || 1,
+      activeSubscribers: schools.filter((s: any) => s.subscription_active || ["standard", "pro", "enterprise"].includes(s.subscription_tier)).length || 1,
     },
     bookingMetrics: {
       totalBookings,

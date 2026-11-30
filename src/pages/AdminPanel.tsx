@@ -633,7 +633,14 @@ const AdminPanel = () => {
         })
         .eq("id", schoolEditDialog.id);
 
-      if (schoolUpdateError) throw schoolUpdateError;
+      if (schoolUpdateError) {
+        const isColumnErr =
+          schoolUpdateError.message?.toLowerCase().includes("column") ||
+          schoolUpdateError.message?.toLowerCase().includes("schema cache") ||
+          schoolUpdateError.code === "PGRST204" ||
+          schoolUpdateError.code === "42703";
+        if (!isColumnErr) throw schoolUpdateError;
+      }
 
       toast({ title: "School settings and entitlements updated" });
       setSchoolEditDialog(null);

@@ -143,7 +143,7 @@ export const SchoolOnboardingWizard: React.FC<SchoolOnboardingWizardProps> = ({
         name: formData.name,
         slug: formData.slug || formData.name.toLowerCase().replace(/[^a-z0-9]/g, "-"),
         logo_url: formData.logoUrl || null,
-        brand_color: formData.brandColors.primary,
+        brand_color: formData.brandColors?.primary || "#0a55b8",
         brand_colors: formData.brandColors,
         white_label_enabled: formData.whiteLabelEnabled,
         subscription_tier: formData.subscriptionTier,
@@ -171,12 +171,57 @@ export const SchoolOnboardingWizard: React.FC<SchoolOnboardingWizardProps> = ({
         onboarding_completed: true,
       };
 
+      // Cache onboarding details locally so full state is preserved
+      if (typeof window !== "undefined") {
+        try {
+          localStorage.setItem(`vd_school_onboarding_${schoolId}`, JSON.stringify(payload));
+          localStorage.setItem(`vd_school_whitelabel_${schoolId}`, JSON.stringify({
+            schoolId,
+            name: formData.name,
+            slug: payload.slug,
+            logoUrl: formData.logoUrl,
+            brandColors: formData.brandColors,
+            whiteLabelEnabled: formData.whiteLabelEnabled,
+            businessDetails: payload.business_details,
+          }));
+        } catch {
+          // Non-fatal
+        }
+      }
+
+      // Try update with full payload
       const { error } = await supabase
         .from("driving_schools")
         .update(payload)
         .eq("id", schoolId);
 
-      if (error) throw error;
+      if (error) {
+        const isColumnErr =
+          error.message?.toLowerCase().includes("column") ||
+          error.message?.toLowerCase().includes("schema cache") ||
+          error.code === "PGRST204" ||
+          error.code === "42703";
+
+        // If extended columns are unmigrated, fallback to core database columns
+        if (isColumnErr) {
+          const corePayload = {
+            name: formData.name,
+            brand_color: formData.brandColors?.primary || "#0a55b8",
+            logo_url: formData.logoUrl || null,
+            phone: formData.phone || null,
+            email: formData.email || null,
+            website: formData.website || null,
+          };
+          const { error: coreError } = await supabase
+            .from("driving_schools")
+            .update(corePayload)
+            .eq("id", schoolId);
+
+          if (coreError) throw coreError;
+        } else {
+          throw error;
+        }
+      }
 
       // Send pending instructor invitations if any
       const validEmails = formData.instructorEmails

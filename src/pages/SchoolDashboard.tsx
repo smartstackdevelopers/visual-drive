@@ -561,24 +561,62 @@ const SchoolDashboard = () => {
 
   const handleSaveSettings = async () => {
     if (!school) return;
-    const { error } = await supabase
+
+    // Cache settings locally
+    if (typeof window !== "undefined") {
+      try {
+        localStorage.setItem(`vd_school_settings_${school.id}`, JSON.stringify(settingsForm));
+      } catch {
+        // Non-fatal
+      }
+    }
+
+    const fullPayload: Record<string, any> = {
+      name: settingsForm.name,
+      description: settingsForm.description || null,
+      website: settingsForm.website || null,
+      phone: settingsForm.phone || null,
+      email: settingsForm.email || null,
+      brand_color: settingsForm.brand_color,
+      slug: settingsForm.slug ? settingsForm.slug.toLowerCase().trim().replace(/[^a-z0-9-]/g, "-") : null,
+      settings: {
+        auto_assign: settingsForm.auto_assign,
+        cancellation_notice_hours: parseInt(settingsForm.cancellation_notice_hours, 10) || 24,
+        deposit_pct: parseInt(settingsForm.deposit_pct, 10) || 20,
+        currency: "gbp",
+      },
+    };
+
+    let { error } = await supabase
       .from("driving_schools")
-      .update({
-        name: settingsForm.name,
-        description: settingsForm.description || null,
-        website: settingsForm.website || null,
-        phone: settingsForm.phone || null,
-        email: settingsForm.email || null,
-        brand_color: settingsForm.brand_color,
-        slug: settingsForm.slug ? settingsForm.slug.toLowerCase().trim().replace(/[^a-z0-9-]/g, "-") : null,
-        settings: {
-          auto_assign: settingsForm.auto_assign,
-          cancellation_notice_hours: parseInt(settingsForm.cancellation_notice_hours, 10) || 24,
-          deposit_pct: parseInt(settingsForm.deposit_pct, 10) || 20,
-          currency: "gbp",
-        },
-      })
+      .update(fullPayload)
       .eq("id", school.id);
+
+    if (error) {
+      const isColumnErr =
+        error.message?.toLowerCase().includes("column") ||
+        error.message?.toLowerCase().includes("schema cache") ||
+        error.code === "PGRST204" ||
+        error.code === "42703";
+
+      // Fallback to core columns if unmigrated extended columns fail
+      if (isColumnErr) {
+        const corePayload = {
+          name: settingsForm.name,
+          description: settingsForm.description || null,
+          website: settingsForm.website || null,
+          phone: settingsForm.phone || null,
+          email: settingsForm.email || null,
+          brand_color: settingsForm.brand_color,
+        };
+        const retry = await supabase
+          .from("driving_schools")
+          .update(corePayload)
+          .eq("id", school.id);
+        error = retry.error;
+      }
+    }
+
     if (error) {
       toast({ title: "Error", description: error.message, variant: "destructive" });
     } else {

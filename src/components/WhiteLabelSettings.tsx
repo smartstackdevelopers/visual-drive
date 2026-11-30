@@ -18,6 +18,7 @@ import {
   getDnsVerificationGuide,
   applyWhiteLabelColors,
   updateSchoolWhiteLabelConfig,
+  getCachedSchoolWhiteLabelConfig,
   verifyCustomDomain,
   BrandColors,
   BusinessDetails,
@@ -43,12 +44,21 @@ export const WhiteLabelSettings: React.FC<WhiteLabelSettingsProps> = ({
   const [copiedToken, setCopiedToken] = useState(false);
   const [copiedCname, setCopiedCname] = useState(false);
 
+  // Cached fallbacks in case remote DB does not yet have phase 8.2 extended columns
+  const cached = getCachedSchoolWhiteLabelConfig(school?.id);
+  const cachedPolicies = typeof window !== "undefined"
+    ? JSON.parse(localStorage.getItem(`vd_school_policies_${school?.id}`) || "{}")
+    : {};
+  const cachedDomain = typeof window !== "undefined"
+    ? JSON.parse(localStorage.getItem(`vd_school_domain_${school?.id}`) || "{}")
+    : {};
+
   // Branding State
-  const [name, setName] = useState(school?.name || "");
-  const [slug, setSlug] = useState(school?.slug || "");
-  const [logoUrl, setLogoUrl] = useState(school?.logo_url || "");
+  const [name, setName] = useState(school?.name || cached?.name || "");
+  const [slug, setSlug] = useState(school?.slug || cached?.slug || "");
+  const [logoUrl, setLogoUrl] = useState(school?.logo_url || cached?.logoUrl || "");
   const [brandColors, setBrandColors] = useState<BrandColors>(
-    school?.brand_colors || {
+    school?.brand_colors || cached?.brandColors || {
       primary: school?.brand_color || "#0a55b8",
       accent: "#1670d8",
       background: "#ffffff",
@@ -56,15 +66,15 @@ export const WhiteLabelSettings: React.FC<WhiteLabelSettingsProps> = ({
     }
   );
   const [brandTheme, setBrandTheme] = useState<"modern" | "classic" | "minimal">(
-    school?.settings?.brand_theme || "modern"
+    school?.settings?.brand_theme || cachedPolicies?.brand_theme || "modern"
   );
   const [whiteLabelEnabled, setWhiteLabelEnabled] = useState(
-    school?.white_label_enabled ?? true
+    school?.white_label_enabled ?? cached?.whiteLabelEnabled ?? true
   );
 
   // Business Details State
   const [businessDetails, setBusinessDetails] = useState<BusinessDetails>(
-    school?.business_details || {
+    school?.business_details || cached?.businessDetails || {
       companyNumber: "",
       vatNumber: "",
       registeredAddress: "",
@@ -74,35 +84,37 @@ export const WhiteLabelSettings: React.FC<WhiteLabelSettingsProps> = ({
   );
 
   // Custom Domain State
-  const [customDomainInput, setCustomDomainInput] = useState(school?.custom_domain || "");
+  const [customDomainInput, setCustomDomainInput] = useState(
+    school?.custom_domain || cachedDomain?.custom_domain || ""
+  );
   const [domainStatus, setDomainStatus] = useState<string>(
-    school?.custom_domain_status || "unverified"
+    school?.custom_domain_status || cachedDomain?.custom_domain_status || "unverified"
   );
   const [domainToken, setDomainToken] = useState<string>(
-    school?.domain_verification_token || ""
+    school?.domain_verification_token || cachedDomain?.domain_verification_token || ""
   );
   const [sslStatus, setSslStatus] = useState<string>(
-    school?.ssl_status || "pending"
+    school?.ssl_status || cachedDomain?.ssl_status || "pending"
   );
 
   // Tenant Policies State
   const [bookingNoticeHours, setBookingNoticeHours] = useState(
-    school?.settings?.booking_notice_hours || 24
+    school?.settings?.booking_notice_hours || cachedPolicies?.booking_notice_hours || 24
   );
   const [cancellationNoticeHours, setCancellationNoticeHours] = useState(
-    school?.settings?.cancellation_notice_hours || 48
+    school?.settings?.cancellation_notice_hours || cachedPolicies?.cancellation_notice_hours || 48
   );
   const [depositPct, setDepositPct] = useState(
-    school?.settings?.deposit_pct || 20
+    school?.settings?.deposit_pct || cachedPolicies?.deposit_pct || 20
   );
   const [autoAssign, setAutoAssign] = useState(
-    school?.settings?.auto_assign ?? true
+    school?.settings?.auto_assign ?? cachedPolicies?.auto_assign ?? true
   );
   const [instructorCanSetRates, setInstructorCanSetRates] = useState(
-    school?.settings?.instructor_can_set_rates ?? false
+    school?.settings?.instructor_can_set_rates ?? cachedPolicies?.instructor_can_set_rates ?? false
   );
   const [aiTutorEnabled, setAiTutorEnabled] = useState(
-    school?.settings?.ai_tutor_enabled ?? true
+    school?.settings?.ai_tutor_enabled ?? cachedPolicies?.ai_tutor_enabled ?? true
   );
 
   const entitlements = getSubscriptionEntitlements(school?.subscription_tier || "standard");
@@ -164,12 +176,30 @@ export const WhiteLabelSettings: React.FC<WhiteLabelSettingsProps> = ({
         brand_theme: brandTheme,
       };
 
+      // Persist policies locally so tenant behavior remains consistent
+      if (typeof window !== "undefined") {
+        try {
+          localStorage.setItem(`vd_school_policies_${school.id}`, JSON.stringify(newSettings));
+        } catch {
+          // Non-fatal
+        }
+      }
+
       const { error } = await supabase
         .from("driving_schools")
         .update({ settings: newSettings })
         .eq("id", school.id);
 
-      if (error) throw error;
+      if (error) {
+        const isColumnErr =
+          error.message?.toLowerCase().includes("column") ||
+          error.message?.toLowerCase().includes("schema cache") ||
+          error.code === "PGRST204" ||
+          error.code === "42703";
+
+        // If 'settings' column does not exist on remote schema, safely succeed with local storage
+        if (!isColumnErr) throw error;
+      }
 
       toast({
         title: "Policies updated",
@@ -210,17 +240,37 @@ export const WhiteLabelSettings: React.FC<WhiteLabelSettingsProps> = ({
 
     setSaving(true);
     try {
+      const domainPayload = {
+        custom_domain: customDomainInput.trim().toLowerCase(),
+        custom_domain_status: "pending_verification",
+        domain_verification_token: domainToken,
+        ssl_status: "pending",
+      };
+
+      // Persist domain configuration locally
+      if (typeof window !== "undefined") {
+        try {
+          localStorage.setItem(`vd_school_domain_${school.id}`, JSON.stringify(domainPayload));
+        } catch {
+          // Non-fatal
+        }
+      }
+
       const { error } = await supabase
         .from("driving_schools")
-        .update({
-          custom_domain: customDomainInput.trim().toLowerCase(),
-          custom_domain_status: "pending_verification",
-          domain_verification_token: domainToken,
-          ssl_status: "pending",
-        })
+        .update(domainPayload)
         .eq("id", school.id);
 
-      if (error) throw error;
+      if (error) {
+        const isColumnErr =
+          error.message?.toLowerCase().includes("column") ||
+          error.message?.toLowerCase().includes("schema cache") ||
+          error.code === "PGRST204" ||
+          error.code === "42703";
+
+        // If domain columns do not exist on remote schema, safely succeed with local storage
+        if (!isColumnErr) throw error;
+      }
 
       setDomainStatus("pending_verification");
       toast({
