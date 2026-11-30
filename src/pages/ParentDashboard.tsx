@@ -25,6 +25,8 @@ import {
 } from "@/components/ui/dialog";
 import { LoadingState, EmptyStateView } from "@/components/ui/StatusState";
 import { format } from "date-fns";
+import ErrorBoundary from "@/components/ErrorBoundary";
+import { safeFormatDate } from "@/lib/utils";
 import LearningProgressTracker from "@/components/LearningProgressTracker";
 import SkillChecklist from "@/components/SkillChecklist";
 import { apiClient } from "@/lib/api-client";
@@ -343,7 +345,8 @@ const ParentDashboard = () => {
   const nextBooking = bookings.find((b) => b.status === "confirmed");
 
   return (
-    <DashboardShell
+    <ErrorBoundary moduleName="Parent Portal">
+      <DashboardShell
       brand={{
         name: "Visual Drive",
         tagline: "Guardian Portal",
@@ -457,7 +460,7 @@ const ParentDashboard = () => {
                   }
                   highlights={[
                     { icon: Award, label: "Test ready", value: `${testScore}%` },
-                    { icon: Calendar, label: "Next lesson", value: nextBooking ? format(new Date(nextBooking.booking_date), "dd MMM") : "—" },
+                    { icon: Calendar, label: "Next lesson", value: nextBooking ? safeFormatDate(nextBooking.booking_date, "dd MMM") : "—" },
                     { icon: Brain, label: "Lessons booked", value: bookings.length },
                     { icon: ShieldCheck, label: "Consent", value: selectedStudent?.consent_granted ? "Active" : "Required" },
                   ]}
@@ -502,7 +505,7 @@ const ParentDashboard = () => {
                         <div className="space-y-3">
                           <div>
                             <div className="text-lg font-bold text-foreground">
-                              {format(new Date(nextBooking.booking_date), "EEEE, dd MMM yyyy")}
+                              {safeFormatDate(nextBooking.booking_date, "EEEE, dd MMM yyyy")}
                             </div>
                             <div className="flex items-center gap-2 text-xs text-muted-foreground mt-1">
                               <Clock className="h-3.5 w-3.5" /> {nextBooking.booking_time} ({nextBooking.duration} mins)
@@ -685,7 +688,7 @@ const ParentDashboard = () => {
                                     </Badge>
                                   </div>
                                   <p className="text-[10px] text-muted-foreground">
-                                    {format(new Date(attempt.created_at), "dd MMM yyyy, HH:mm")} · Duration:{" "}
+                                    {safeFormatDate(attempt.created_at, "dd MMM yyyy, HH:mm")} · Duration:{" "}
                                     {Math.round(attempt.time_taken_seconds / 60)} mins
                                   </p>
                                 </div>
@@ -782,7 +785,7 @@ const ParentDashboard = () => {
                         >
                           <div className="min-w-0">
                             <div className="text-xs font-semibold text-foreground">
-                              {format(new Date(booking.booking_date), "dd MMM yyyy")} at {booking.booking_time}
+                              {safeFormatDate(booking.booking_date, "dd MMM yyyy")} at {booking.booking_time}
                             </div>
                             <div className="text-[11px] text-muted-foreground mt-0.5 truncate">
                               Instructor: {booking.instructor_name} · {booking.duration}h
@@ -834,7 +837,7 @@ const ParentDashboard = () => {
                           <div className="flex items-center justify-between border-b border-border/30 pb-2">
                             <span className="text-xs font-bold text-primary">Lesson Record</span>
                             <span className="text-[11px] text-muted-foreground">
-                              {format(new Date(note.created_at), "dd MMM yyyy")}
+                              {safeFormatDate(note.created_at, "dd MMM yyyy")}
                             </span>
                           </div>
 
@@ -896,7 +899,7 @@ const ParentDashboard = () => {
                   </p>
                   <div className="p-3 rounded-xl bg-secondary/50 border border-border/50">
                     <div className="font-semibold text-foreground">Consent Status: {selectedStudent?.consent_granted ? "Granted & Active" : "Pending"}</div>
-                    <div className="text-muted-foreground mt-0.5">Granted on: {selectedStudent?.consent_granted_at ? format(new Date(selectedStudent.consent_granted_at), "dd MMM yyyy") : "N/A"}</div>
+                    <div className="text-muted-foreground mt-0.5">Granted on: {selectedStudent?.consent_granted_at ? safeFormatDate(selectedStudent.consent_granted_at, "dd MMM yyyy") : "N/A"}</div>
                   </div>
                   <Button variant="outline" size="sm" onClick={() => setRevokeDialogOpen(true)} className="rounded-xl">
                     Revoke Parental Link
@@ -1046,6 +1049,7 @@ const ParentDashboard = () => {
         </DialogContent>
       </Dialog>
     </DashboardShell>
+    </ErrorBoundary>
   );
 };
 
