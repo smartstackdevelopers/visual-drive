@@ -13,6 +13,8 @@ import {
   FileText,
   Award,
   Car,
+  ShieldCheck,
+  Lock,
 } from "lucide-react";
 import { apiClient } from "@/lib/api-client";
 import { Repeat } from "lucide-react";
@@ -225,6 +227,7 @@ const StudentDashboard = () => {
   const [lessonNotes, setLessonNotes] = useState<LessonNote[]>([]);
   const [commentInputs, setCommentInputs] = useState<Record<string, string>>({});
   const [savingCommentId, setSavingCommentId] = useState<string | null>(null);
+  const [theorySubTab, setTheorySubTab] = useState<"practice" | "ai_tutor">("practice");
 
   useEffect(() => {
     const urlParams = new URLSearchParams(window.location.search);
@@ -786,87 +789,111 @@ const StudentDashboard = () => {
               </div>
 
               {/* 2-col layout */}
-              <div className="grid md:grid-cols-2 gap-4 sm:gap-6">
+              <div className="grid md:grid-cols-2 gap-4 sm:gap-6 items-stretch">
                 {/* Next lessons */}
-                <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }}>
-                  <Card className="border-border/50 bg-card/80 backdrop-blur-sm">
-                    <CardHeader className="pb-3">
-                      <CardTitle className="text-sm font-semibold flex items-center gap-2">
-                        <div className="h-6 w-6 rounded-lg bg-primary/10 flex items-center justify-center">
-                          <CheckCircle className="h-3.5 w-3.5 text-primary" />
-                        </div>
-                        Next Lessons ({upcoming.length})
-                      </CardTitle>
-                    </CardHeader>
-                    <CardContent className="space-y-2">
-                      {upcoming.length === 0 ? (
-                        <div className="flex flex-col items-center py-6 text-center">
-                          <div className="h-12 w-12 rounded-xl bg-primary/10 flex items-center justify-center mb-3">
-                            <CalendarDays className="h-6 w-6 text-primary/40" />
+                <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }} className="h-full">
+                  <Card className="h-full border-border/50 bg-card/80 backdrop-blur-sm flex flex-col justify-between">
+                    <div>
+                      <CardHeader className="pb-3">
+                        <CardTitle className="text-sm font-semibold flex items-center gap-2">
+                          <div className="h-6 w-6 rounded-lg bg-primary/10 flex items-center justify-center">
+                            <CheckCircle className="h-3.5 w-3.5 text-primary" />
                           </div>
-                          <p className="text-sm font-medium mb-1">No upcoming lessons</p>
-                          <p className="text-xs text-muted-foreground mb-3">Find an instructor to book your first lesson</p>
-                          <Button size="sm" variant="outline" className="rounded-xl text-xs" asChild>
-                            <Link to="/find-instructors"><Search className="h-3 w-3 mr-1" /> Find Instructors</Link>
-                          </Button>
-                        </div>
-                      ) : upcoming.slice(0, 4).map((b) => (
-                        <div key={b.id} className="flex items-center gap-3 p-2.5 rounded-xl hover:bg-secondary/50 transition-colors">
-                          <div className="h-10 w-10 rounded-lg bg-primary/10 flex flex-col items-center justify-center shrink-0">
-                            <span className="text-[9px] font-semibold text-primary/70 uppercase">{safeFormatDate(b.booking_date, "MMM")}</span>
-                            <span className="text-sm font-bold text-primary leading-none">{safeFormatDate(b.booking_date, "dd")}</span>
+                          Next Lessons ({upcoming.length})
+                        </CardTitle>
+                      </CardHeader>
+                      <CardContent className="space-y-2">
+                        {upcoming.length === 0 ? (
+                          <div className="flex flex-col items-center justify-center py-6 text-center">
+                            <div className="h-12 w-12 rounded-xl bg-primary/10 flex items-center justify-center mb-3">
+                              <CalendarDays className="h-6 w-6 text-primary/40" />
+                            </div>
+                            <p className="text-sm font-medium mb-1">No upcoming lessons</p>
+                            <p className="text-xs text-muted-foreground mb-3">Find an instructor to book your first lesson</p>
+                            <Button size="sm" variant="outline" className="rounded-xl text-xs h-8" asChild>
+                              <Link to="/find-instructors"><Search className="h-3 w-3 mr-1" /> Find Instructors</Link>
+                            </Button>
                           </div>
-                          <div className="flex-1 min-w-0">
-                            <p className="text-sm font-medium truncate">{b.instructor_name}</p>
-                            <p className="text-[11px] text-muted-foreground">{b.booking_time} · {b.duration}h</p>
+                        ) : upcoming.slice(0, 4).map((b) => (
+                          <div key={b.id} className="flex items-center gap-3 p-2.5 rounded-xl hover:bg-secondary/50 transition-colors">
+                            <div className="h-10 w-10 rounded-lg bg-primary/10 flex flex-col items-center justify-center shrink-0">
+                              <span className="text-[9px] font-semibold text-primary/70 uppercase">{safeFormatDate(b.booking_date, "MMM")}</span>
+                              <span className="text-sm font-bold text-primary leading-none">{safeFormatDate(b.booking_date, "dd")}</span>
+                            </div>
+                            <div className="flex-1 min-w-0">
+                              <p className="text-sm font-medium truncate">{b.instructor_name}</p>
+                              <p className="text-[11px] text-muted-foreground">{b.booking_time} · {b.duration}h</p>
+                            </div>
+                            <span className="text-sm font-bold text-primary">£{b.price}</span>
                           </div>
-                          <span className="text-sm font-bold text-primary">£{b.price}</span>
-                        </div>
-                      ))}
-                      {upcoming.length > 0 && (
-                        <button onClick={() => setSection("bookings")} className="w-full text-xs text-primary font-medium flex items-center justify-center gap-1 py-2 hover:underline">
-                          View all <ChevronRight className="h-3 w-3" />
+                        ))}
+                      </CardContent>
+                    </div>
+                    {upcoming.length > 0 && (
+                      <div className="p-4 pt-0">
+                        <button onClick={() => setSection("bookings")} className="w-full text-xs text-primary font-medium flex items-center justify-center gap-1 py-1.5 hover:underline">
+                          View all lessons <ChevronRight className="h-3 w-3" />
                         </button>
-                      )}
-                    </CardContent>
+                      </div>
+                    )}
                   </Card>
                 </motion.div>
 
                 {/* My Instructors */}
-                <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.3 }}>
-                  <Card className="border-border/50 bg-card/80 backdrop-blur-sm">
-                    <CardHeader className="pb-3">
-                      <CardTitle className="text-sm font-semibold flex items-center gap-2">
-                        <div className="h-6 w-6 rounded-lg bg-violet-500/10 flex items-center justify-center">
-                          <Users className="h-3.5 w-3.5 text-violet-500" />
-                        </div>
-                        My Instructors ({myInstructors.length})
-                      </CardTitle>
-                    </CardHeader>
-                    <CardContent className="space-y-2">
-                      {myInstructors.length === 0 ? (
-                        <p className="text-xs text-muted-foreground py-4 text-center">No instructors yet</p>
-                      ) : myInstructors.slice(0, 4).map((inst) => (
-                        <div key={inst.userId} className="flex items-center gap-3 p-2.5 rounded-xl hover:bg-secondary/50 transition-colors">
-                          <div className="h-9 w-9 rounded-full bg-gradient-to-br from-primary/20 to-primary/5 flex items-center justify-center shrink-0">
-                            <span className="text-[10px] font-bold text-primary">{inst.name.split(" ").map((n: string) => n[0]).join("").slice(0, 2)}</span>
+                <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.3 }} className="h-full">
+                  <Card className="h-full border-border/50 bg-card/80 backdrop-blur-sm flex flex-col justify-between">
+                    <div>
+                      <CardHeader className="pb-3">
+                        <CardTitle className="text-sm font-semibold flex items-center gap-2">
+                          <div className="h-6 w-6 rounded-lg bg-violet-500/10 flex items-center justify-center">
+                            <Users className="h-3.5 w-3.5 text-violet-500" />
                           </div>
-                          <div className="flex-1 min-w-0">
-                            <p className="text-sm font-medium truncate">{inst.name}</p>
-                            <p className="text-[11px] text-muted-foreground">{inst.totalLessons} lessons</p>
+                          My Instructors ({myInstructors.length})
+                        </CardTitle>
+                      </CardHeader>
+                      <CardContent className="space-y-2">
+                        {myInstructors.length === 0 ? (
+                          <div className="flex flex-col items-center justify-center py-6 text-center">
+                            <div className="h-12 w-12 rounded-xl bg-violet-500/10 flex items-center justify-center mb-3">
+                              <Users className="h-6 w-6 text-violet-500/50" />
+                            </div>
+                            <p className="text-sm font-medium mb-1">No instructors yet</p>
+                            <p className="text-xs text-muted-foreground mb-3 max-w-[220px]">Instructors you complete lessons with will appear here</p>
+                            <Button size="sm" variant="outline" className="rounded-xl text-xs h-8" asChild>
+                              <Link to="/find-instructors"><Search className="h-3 w-3 mr-1" /> Browse Instructors</Link>
+                            </Button>
                           </div>
-                          <BookAgainDialog instructorName={inst.name} instructorUserId={inst.userId} studentName={profile?.full_name || "Student"} price={inst.hourly_rate || 30} onBooked={fetchBookings}>
-                            <Button size="sm" variant="outline" className="h-7 text-[11px] rounded-lg"><RotateCw className="h-3 w-3 mr-1" /> Book</Button>
-                          </BookAgainDialog>
-                        </div>
-                      ))}
-                    </CardContent>
+                        ) : myInstructors.slice(0, 4).map((inst) => (
+                          <div key={inst.userId} className="flex items-center gap-3 p-2.5 rounded-xl hover:bg-secondary/50 transition-colors">
+                            <div className="h-9 w-9 rounded-full bg-gradient-to-br from-primary/20 to-primary/5 flex items-center justify-center shrink-0">
+                              <span className="text-[10px] font-bold text-primary">{inst.name.split(" ").map((n: string) => n[0]).join("").slice(0, 2)}</span>
+                            </div>
+                            <div className="flex-1 min-w-0">
+                              <p className="text-sm font-medium truncate">{inst.name}</p>
+                              <p className="text-[11px] text-muted-foreground">{inst.totalLessons} lessons</p>
+                            </div>
+                            <BookAgainDialog instructorName={inst.name} instructorUserId={inst.userId} studentName={profile?.full_name || "Student"} price={inst.hourly_rate || 30} onBooked={fetchBookings}>
+                              <Button size="sm" variant="outline" className="h-7 text-[11px] rounded-lg"><RotateCw className="h-3 w-3 mr-1" /> Book</Button>
+                            </BookAgainDialog>
+                          </div>
+                        ))}
+                      </CardContent>
+                    </div>
+                    {myInstructors.length > 0 && (
+                      <div className="p-4 pt-0">
+                        <Button size="sm" variant="ghost" className="w-full text-xs text-primary font-medium flex items-center justify-center gap-1 py-1.5 hover:underline" asChild>
+                          <Link to="/find-instructors">
+                            Find new instructor <ChevronRight className="h-3 w-3" />
+                          </Link>
+                        </Button>
+                      </div>
+                    )}
                   </Card>
                 </motion.div>
               </div>
 
               {/* Theory & AI Learning Widgets (Symmetrically Aligned & Height-Matched) */}
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-5 sm:gap-6 items-stretch mb-8">
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-5 sm:gap-6 items-stretch">
                 <TestCountdown />
                 <TheoryProgressWidget />
                 <Card className="h-full border-border/60 bg-gradient-to-br from-primary/10 via-card to-card p-5 sm:p-6 rounded-2xl flex flex-col justify-between shadow-sm">
@@ -922,8 +949,51 @@ const StudentDashboard = () => {
           {/* ═══════════ THEORY & AI TUTOR ═══════════ */}
           {section === "theory" && (
             <div className="space-y-6">
-              <UnifiedAIChat defaultModule="learner_tutor" allowedModules={["learner_tutor", "support_bot"]} />
-              <StudentTheorySection />
+              {/* Theory Sub-nav Pill Switcher */}
+              <div className="flex items-center justify-between flex-wrap gap-3 pb-1 border-b border-border/40">
+                <div className="flex items-center gap-1.5 p-1 rounded-xl bg-secondary/60 border border-border/50">
+                  <button
+                    type="button"
+                    onClick={() => setTheorySubTab("practice")}
+                    className={cn(
+                      "flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all",
+                      theorySubTab === "practice"
+                        ? "bg-background text-foreground shadow-xs"
+                        : "text-muted-foreground hover:text-foreground"
+                    )}
+                  >
+                    <BookOpenCheck className="h-3.5 w-3.5 text-primary" />
+                    Practice & Mock Tests
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setTheorySubTab("ai_tutor")}
+                    className={cn(
+                      "flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all",
+                      theorySubTab === "ai_tutor"
+                        ? "bg-background text-foreground shadow-xs"
+                        : "text-muted-foreground hover:text-foreground"
+                    )}
+                  >
+                    <Sparkles className="h-3.5 w-3.5 text-violet-500" />
+                    AI Highway Code Tutor
+                  </button>
+                </div>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => setSection("ai-tutor")}
+                  className="rounded-xl h-8 text-xs font-medium gap-1.5"
+                >
+                  <Brain className="h-3.5 w-3.5 text-primary" /> Comprehensive AI Assistant
+                </Button>
+              </div>
+
+              {theorySubTab === "practice" ? (
+                <StudentTheorySection />
+              ) : (
+                <UnifiedAIChat defaultModule="learner_tutor" allowedModules={["learner_tutor", "support_bot"]} />
+              )}
             </div>
           )}
 
@@ -940,10 +1010,15 @@ const StudentDashboard = () => {
           {/* ═══════════ BOOKINGS ═══════════ */}
           {section === "bookings" && (
             <div className="space-y-6">
-              <div className="flex items-center justify-between">
-                <h2 className="font-display text-xl font-bold">My Bookings</h2>
-                <Button size="sm" className="rounded-xl" asChild>
-                  <Link to="/find-instructors"><Search className="h-3.5 w-3.5 mr-1.5" /> Book New</Link>
+              <div className="flex items-center justify-between flex-wrap gap-3">
+                <div>
+                  <h2 className="font-display text-xl sm:text-2xl font-bold tracking-tight">My Bookings</h2>
+                  <p className="text-xs text-muted-foreground mt-0.5">
+                    Track upcoming lessons, review completed sessions, and coordinate your training schedule.
+                  </p>
+                </div>
+                <Button size="sm" className="rounded-xl h-9 font-semibold shadow-sm" asChild>
+                  <Link to="/find-instructors"><Search className="h-3.5 w-3.5 mr-1.5" /> Book New Lesson</Link>
                 </Button>
               </div>
 
@@ -955,8 +1030,8 @@ const StudentDashboard = () => {
                   </h3>
                   <div className="space-y-2">
                     {courseBookings.map((cb: any) => (
-                      <Card key={cb.id} className={`border-border/50 ${cb.status === "pending" ? "border-l-4 border-l-amber-500" : cb.status === "instructor_confirmed" ? "border-l-4 border-l-green-500" : ""}`}>
-                        <CardContent className="py-3 px-4">
+                      <Card key={cb.id} className={`border-border/50 rounded-2xl ${cb.status === "pending" ? "border-l-4 border-l-amber-500" : cb.status === "instructor_confirmed" ? "border-l-4 border-l-green-500" : ""}`}>
+                        <CardContent className="p-4 sm:p-5">
                           <div className="flex items-start justify-between gap-3">
                             <div>
                               <p className="text-sm font-semibold">{cb.course?.title || "Course"}</p>
@@ -990,23 +1065,23 @@ const StudentDashboard = () => {
                     <Clock className="h-4 w-4 text-amber-500" /> Pending
                     <Badge className="bg-amber-500/10 text-amber-600 border-amber-500/20 text-[10px]">{pending.length}</Badge>
                   </h3>
-                  <div className="space-y-2">
+                  <div className="space-y-2.5">
                     {pending.map((b) => (
-                      <Card key={b.id} className="bg-card border-l-4 border-l-amber-500/60 hover:shadow-sm transition-all">
-                        <CardContent className="py-4 px-4 flex items-center justify-between flex-wrap gap-3">
-                          <div className="flex items-center gap-3">
+                      <Card key={b.id} className="bg-card border-border/60 border-l-4 border-l-amber-500/60 rounded-2xl hover:shadow-sm transition-all">
+                        <CardContent className="p-4 sm:p-5 flex items-center justify-between flex-wrap gap-4">
+                          <div className="flex items-center gap-3.5">
                             <div className="h-11 w-11 rounded-xl bg-amber-500/10 flex flex-col items-center justify-center shrink-0">
                               <span className="text-[10px] font-medium text-amber-600 leading-none">{safeFormatDate(b.booking_date, "MMM")}</span>
-                              <span className="text-base font-bold text-amber-600 leading-none">{safeFormatDate(b.booking_date, "dd")}</span>
+                              <span className="text-base font-bold text-amber-600 leading-none mt-0.5">{safeFormatDate(b.booking_date, "dd")}</span>
                             </div>
                             <div>
-                              <p className="font-medium text-sm">{b.instructor_name}</p>
-                              <p className="text-xs text-muted-foreground">{b.booking_time} · {b.duration}h · £{b.price}</p>
+                              <p className="font-semibold text-sm">{b.instructor_name}</p>
+                              <p className="text-xs text-muted-foreground mt-0.5">{b.booking_time} · {b.duration}h · £{b.price}</p>
                             </div>
                           </div>
-                          <div className="flex items-center gap-1">
+                          <div className="flex items-center gap-1.5 px-3 py-1 rounded-xl bg-amber-500/10 text-amber-600 text-xs font-semibold">
                             <div className="h-2 w-2 rounded-full bg-amber-500 animate-pulse" />
-                            <span className="text-[11px] font-medium text-amber-600">Pending</span>
+                            <span>Awaiting Confirmation</span>
                           </div>
                         </CardContent>
                       </Card>
@@ -1020,37 +1095,38 @@ const StudentDashboard = () => {
                   <CheckCircle className="h-4 w-4 text-primary" /> Upcoming
                 </h3>
                 {upcoming.length === 0 ? (
-                  <Card className="border-dashed border-border/50">
-                    <CardContent className="py-12 text-center">
-                      <CalendarDays className="h-10 w-10 text-muted-foreground/20 mx-auto mb-3" />
-                      <p className="text-sm text-muted-foreground mb-1">No upcoming lessons</p>
-                      <Button asChild size="sm" className="rounded-xl mt-3">
+                  <Card className="border-dashed border-border/50 rounded-2xl">
+                    <CardContent className="py-10 text-center">
+                      <CalendarDays className="h-10 w-10 text-muted-foreground/30 mx-auto mb-3" />
+                      <p className="text-sm font-medium mb-1">No upcoming lessons</p>
+                      <p className="text-xs text-muted-foreground mb-3">Book your next lesson with certified Grade A/B instructors</p>
+                      <Button asChild size="sm" className="rounded-xl mt-1 h-9 font-semibold">
                         <Link to="/find-instructors"><Search className="h-3.5 w-3.5 mr-1.5" /> Browse Instructors</Link>
                       </Button>
                     </CardContent>
                   </Card>
                 ) : (
-                  <div className="space-y-2">
+                  <div className="space-y-3">
                     {upcoming.map((b) => (
-                      <Card key={b.id} className="bg-card border-l-4 border-l-primary/50 hover:shadow-md transition-all">
-                        <CardContent className="py-4 px-4">
-                          <div className="flex items-start justify-between flex-wrap gap-3">
-                            <div className="flex items-center gap-3">
+                      <Card key={b.id} className="bg-card border border-border/60 border-l-4 border-l-primary hover:shadow-md transition-all rounded-2xl">
+                        <CardContent className="p-4 sm:p-5">
+                          <div className="flex items-center justify-between flex-wrap gap-4">
+                            <div className="flex items-center gap-3.5">
                               <div className="h-12 w-12 rounded-xl bg-primary/10 flex flex-col items-center justify-center shrink-0">
-                                <span className="text-[10px] font-medium text-primary leading-none">{safeFormatDate(b.booking_date, "MMM")}</span>
-                                <span className="text-lg font-bold text-primary leading-none">{safeFormatDate(b.booking_date, "dd")}</span>
+                                <span className="text-[10px] font-semibold text-primary uppercase leading-none">{safeFormatDate(b.booking_date, "MMM")}</span>
+                                <span className="text-lg font-bold text-primary leading-none mt-0.5">{safeFormatDate(b.booking_date, "dd")}</span>
                               </div>
                               <div>
-                                <p className="font-semibold text-sm">{b.instructor_name}</p>
+                                <p className="font-semibold text-sm sm:text-base">{b.instructor_name}</p>
                                 <p className="text-xs text-muted-foreground mt-0.5">
                                   {safeFormatDate(b.booking_date, "EEEE")} at {b.booking_time} · {b.duration}h · £{b.price}
                                 </p>
-                                <div className="flex items-center gap-1.5 mt-1 flex-wrap">
-                                  <Badge variant="outline" className={cn("text-[9px] uppercase font-mono", b.payment_status === "paid" ? "bg-emerald-500/10 text-emerald-600 border-emerald-500/20" : "bg-secondary text-muted-foreground")}>
+                                <div className="flex items-center gap-1.5 mt-1.5 flex-wrap">
+                                  <Badge variant="outline" className={cn("text-[9px] uppercase font-mono font-semibold", b.payment_status === "paid" ? "bg-emerald-500/10 text-emerald-600 border-emerald-500/20" : "bg-secondary text-muted-foreground")}>
                                     {b.payment_status || "unpaid"}
                                   </Badge>
                                   {b.lesson_type && (
-                                    <Badge variant="outline" className="text-[9px] capitalize">
+                                    <Badge variant="outline" className="text-[9px] capitalize bg-primary/5 text-primary border-primary/20">
                                       {b.lesson_type.replace(/_/g, " ")}
                                     </Badge>
                                   )}
@@ -1066,11 +1142,11 @@ const StudentDashboard = () => {
                               {b.payment_status !== "paid" && (
                                 <Button
                                   size="sm"
-                                  className="h-8 text-xs rounded-xl font-bold bg-primary hover:bg-primary/90 text-primary-foreground gap-1.5 shadow-sm"
+                                  className="h-9 text-xs rounded-xl font-bold bg-primary hover:bg-primary/90 text-primary-foreground gap-1.5 shadow-sm"
                                   onClick={() => handlePayLesson(b.id)}
                                   disabled={payingBookingId === b.id}
                                 >
-                                  <CreditCard className="h-3 w-3" />
+                                  <CreditCard className="h-3.5 w-3.5" />
                                   {payingBookingId === b.id ? "Redirecting..." : `Pay £${b.price}`}
                                 </Button>
                               )}
@@ -1083,18 +1159,20 @@ const StudentDashboard = () => {
                                 duration={Number(b.duration)}
                                 onRescheduled={fetchBookings}
                               >
-                                <Button size="sm" variant="outline" className="h-8 text-xs rounded-xl">
-                                  <RotateCw className="h-3 w-3 mr-1" /> Reschedule
+                                <Button size="sm" variant="outline" className="h-9 text-xs rounded-xl font-medium">
+                                  <RotateCw className="h-3.5 w-3.5 mr-1" /> Reschedule
                                 </Button>
                               </RescheduleBookingDialog>
                               <BookAgainDialog instructorName={b.instructor_name || "Instructor"} instructorUserId={b.instructor_id} studentName={profile?.full_name || "Student"} price={Number(b.price) / Number(b.duration)} onBooked={fetchBookings}>
-                                <Button size="sm" variant="outline" className="h-8 text-xs rounded-xl"><RotateCw className="h-3 w-3 mr-1" /> Book Again</Button>
+                                <Button size="sm" variant="outline" className="h-9 text-xs rounded-xl font-medium">
+                                  <RotateCw className="h-3.5 w-3.5 mr-1" /> Book Again
+                                </Button>
                               </BookAgainDialog>
                               {hasPendingCancellation(b.id) ? (
-                                <Badge variant="secondary" className="text-[10px]">Cancel pending</Badge>
+                                <Badge variant="secondary" className="text-[10px] py-1.5 px-3 rounded-lg">Cancel pending</Badge>
                               ) : (
-                                <Button size="sm" variant="ghost" className="h-8 text-xs text-muted-foreground hover:text-destructive" onClick={() => { setCancelBookingId(b.id); setCancelDialogOpen(true); }}>
-                                  <XCircle className="h-3 w-3 mr-1" /> Cancel
+                                <Button size="sm" variant="ghost" className="h-9 text-xs text-muted-foreground hover:text-destructive rounded-xl" onClick={() => { setCancelBookingId(b.id); setCancelDialogOpen(true); }}>
+                                  <XCircle className="h-3.5 w-3.5 mr-1" /> Cancel
                                 </Button>
                               )}
                             </div>
@@ -1111,42 +1189,42 @@ const StudentDashboard = () => {
                   <h3 className="font-semibold text-sm mb-3 flex items-center gap-2">
                     <BookOpenCheck className="h-4 w-4 text-emerald-500" /> Completed
                   </h3>
-                  <div className="space-y-2">
+                  <div className="space-y-3">
                     {completed.map((b) => (
-                      <Card key={b.id} className="bg-card border-border/30 hover:shadow-sm transition-all">
-                        <CardContent className="py-4 px-4">
-                          <div className="flex items-start justify-between flex-wrap gap-3">
-                            <div className="flex items-center gap-3">
+                      <Card key={b.id} className="bg-card border border-border/50 hover:shadow-sm transition-all rounded-2xl">
+                        <CardContent className="p-4 sm:p-5">
+                          <div className="flex items-center justify-between flex-wrap gap-4">
+                            <div className="flex items-center gap-3.5">
                               <div className="h-11 w-11 rounded-xl bg-emerald-500/10 flex flex-col items-center justify-center shrink-0">
-                                <span className="text-[10px] font-medium text-emerald-600/70 leading-none">{safeFormatDate(b.booking_date, "MMM")}</span>
-                                <span className="text-base font-bold text-emerald-600/70 leading-none">{safeFormatDate(b.booking_date, "dd")}</span>
+                                <span className="text-[10px] font-semibold text-emerald-600 uppercase leading-none">{safeFormatDate(b.booking_date, "MMM")}</span>
+                                <span className="text-base font-bold text-emerald-600 leading-none mt-0.5">{safeFormatDate(b.booking_date, "dd")}</span>
                               </div>
                               <div>
-                                <p className="font-medium text-sm">{b.instructor_name}</p>
+                                <p className="font-semibold text-sm">{b.instructor_name}</p>
                                 <p className="text-xs text-muted-foreground mt-0.5">{safeFormatDate(b.booking_date, "EEEE")} · {b.booking_time} · {b.duration}h · £{b.price}</p>
                               </div>
                             </div>
-                            <div className="flex items-center gap-1.5 flex-wrap">
+                            <div className="flex items-center gap-2 flex-wrap">
                               {!feedbackGiven.has(b.id) ? (
                                 <LessonFeedbackDialog bookingId={b.id} instructorId={b.instructor_id} instructorName={b.instructor_name || "Instructor"} onSubmitted={() => fetchFeedbackGiven()}>
-                                  <Button size="sm" variant="outline" className="h-8 text-xs rounded-xl border-amber-500/30 text-amber-600 hover:bg-amber-500/5">
-                                    <Star className="h-3 w-3 mr-1" /> Rate
+                                  <Button size="sm" variant="outline" className="h-9 text-xs rounded-xl font-medium border-amber-500/30 text-amber-600 hover:bg-amber-500/5">
+                                    <Star className="h-3.5 w-3.5 mr-1" /> Rate
                                   </Button>
                                 </LessonFeedbackDialog>
                               ) : (
-                                <Badge className="bg-emerald-500/10 text-emerald-600 border-emerald-500/15 text-[10px]"><Star className="h-3 w-3 mr-0.5" /> Rated</Badge>
+                                <Badge className="bg-emerald-500/10 text-emerald-600 border-emerald-500/15 text-[10px] py-1.5 px-2.5 rounded-lg"><Star className="h-3 w-3 mr-1" /> Rated</Badge>
                               )}
                               <ReviewDialog instructorId={b.instructor_id} instructorName={b.instructor_name || "Instructor"}>
-                                <Button size="sm" variant="outline" className="h-8 text-xs rounded-xl border-primary/30 text-primary hover:bg-primary/5">
-                                  <Star className="h-3 w-3 mr-1" /> Review
+                                <Button size="sm" variant="outline" className="h-9 text-xs rounded-xl font-medium border-primary/30 text-primary hover:bg-primary/5">
+                                  <Star className="h-3.5 w-3.5 mr-1" /> Review
                                 </Button>
                               </ReviewDialog>
                               <BookAgainDialog instructorName={b.instructor_name || "Instructor"} instructorUserId={b.instructor_id} studentName={profile?.full_name || "Student"} price={Number(b.price) / Number(b.duration)} onBooked={fetchBookings}>
-                                <Button size="sm" variant="outline" className="h-8 text-xs rounded-xl"><RotateCw className="h-3 w-3 mr-1" /> Rebook</Button>
+                                <Button size="sm" variant="outline" className="h-9 text-xs rounded-xl font-medium"><RotateCw className="h-3.5 w-3.5 mr-1" /> Rebook</Button>
                               </BookAgainDialog>
                               <InvoiceGenerator booking={{ bookingId: b.id, studentName: profile?.full_name || "Student", instructorName: b.instructor_name || "Instructor", bookingDate: b.booking_date, bookingTime: b.booking_time, duration: b.duration, price: b.price, status: b.status }} />
                               <DisputeDialog bookingId={b.id} againstUserId={b.instructor_id}>
-                                <Button size="sm" variant="ghost" className="h-8 text-xs text-muted-foreground hover:text-amber-600"><AlertTriangle className="h-3 w-3 mr-1" /> Dispute</Button>
+                                <Button size="sm" variant="ghost" className="h-9 text-xs text-muted-foreground hover:text-amber-600 rounded-xl"><AlertTriangle className="h-3.5 w-3.5 mr-1" /> Dispute</Button>
                               </DisputeDialog>
                             </div>
                           </div>
@@ -1162,12 +1240,12 @@ const StudentDashboard = () => {
                   <h3 className="font-semibold text-sm mb-3 flex items-center gap-2"><XCircle className="h-4 w-4 text-destructive" /> Cancelled</h3>
                   <div className="space-y-2">
                     {cancelled.map((b) => (
-                      <Card key={b.id} className="bg-card border-border/20 opacity-50 hover:opacity-75 transition-opacity">
-                        <CardContent className="py-3 px-4 flex items-center justify-between flex-wrap gap-3">
+                      <Card key={b.id} className="bg-card border-border/20 opacity-60 hover:opacity-85 transition-opacity rounded-2xl">
+                        <CardContent className="p-4 flex items-center justify-between flex-wrap gap-3">
                           <div className="flex items-center gap-3">
                             <div className="h-10 w-10 rounded-xl bg-destructive/5 flex flex-col items-center justify-center shrink-0">
-                              <span className="text-[9px] font-medium text-destructive/50">{safeFormatDate(b.booking_date, "MMM")}</span>
-                              <span className="text-sm font-bold text-destructive/50">{safeFormatDate(b.booking_date, "dd")}</span>
+                              <span className="text-[9px] font-medium text-destructive/60">{safeFormatDate(b.booking_date, "MMM")}</span>
+                              <span className="text-sm font-bold text-destructive/60">{safeFormatDate(b.booking_date, "dd")}</span>
                             </div>
                             <div>
                               <p className="font-medium text-sm">{b.instructor_name}</p>
@@ -1191,8 +1269,8 @@ const StudentDashboard = () => {
                   </h3>
                   <div className="space-y-2">
                     {refunded.map((b) => (
-                      <Card key={b.id} className="bg-card border-l-4 border-l-amber-500/40 opacity-70 hover:opacity-90 transition-opacity">
-                        <CardContent className="py-3 px-4 flex items-center justify-between flex-wrap gap-3">
+                      <Card key={b.id} className="bg-card border-l-4 border-l-amber-500/40 opacity-70 hover:opacity-90 transition-opacity rounded-2xl">
+                        <CardContent className="p-4 flex items-center justify-between flex-wrap gap-3">
                           <div className="flex items-center gap-3">
                             <div className="h-10 w-10 rounded-xl bg-amber-500/10 flex flex-col items-center justify-center shrink-0">
                               <span className="text-[9px] font-medium text-amber-600/70">{safeFormatDate(b.booking_date, "MMM")}</span>
@@ -1217,8 +1295,8 @@ const StudentDashboard = () => {
                   <h3 className="font-semibold text-sm mb-3 flex items-center gap-2"><AlertTriangle className="h-4 w-4 text-amber-500" /> Cancellation Requests</h3>
                   <div className="space-y-2">
                     {myCancellations.map((cr) => (
-                      <Card key={cr.id} className="bg-card border-border/40">
-                        <CardContent className="py-3 px-4">
+                      <Card key={cr.id} className="bg-card border-border/40 rounded-2xl">
+                        <CardContent className="p-4">
                           <div className="flex items-center justify-between flex-wrap gap-2">
                             <div>
                               <p className="text-sm italic text-muted-foreground">"{cr.reason}"</p>
@@ -1233,15 +1311,53 @@ const StudentDashboard = () => {
                   </div>
                 </div>
               )}
+
+              {/* Learner Booking Protection Guarantee Banner */}
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5 pt-2">
+                <div className="p-4 rounded-2xl border border-border/50 bg-secondary/30 flex items-center gap-3">
+                  <div className="h-10 w-10 rounded-xl bg-primary/10 flex items-center justify-center shrink-0 text-primary">
+                    <ShieldCheck className="h-5 w-5" />
+                  </div>
+                  <div>
+                    <p className="text-xs font-semibold">DVSA Certified ADIs</p>
+                    <p className="text-[11px] text-muted-foreground">Every instructor is fully vetted & background checked</p>
+                  </div>
+                </div>
+                <div className="p-4 rounded-2xl border border-border/50 bg-secondary/30 flex items-center gap-3">
+                  <div className="h-10 w-10 rounded-xl bg-emerald-500/10 flex items-center justify-center shrink-0 text-emerald-500">
+                    <RotateCw className="h-5 w-5" />
+                  </div>
+                  <div>
+                    <p className="text-xs font-semibold">Flexible Rescheduling</p>
+                    <p className="text-[11px] text-muted-foreground">Reschedule online up to 24 hours prior to lesson</p>
+                  </div>
+                </div>
+                <div className="p-4 rounded-2xl border border-border/50 bg-secondary/30 flex items-center gap-3">
+                  <div className="h-10 w-10 rounded-xl bg-amber-500/10 flex items-center justify-center shrink-0 text-amber-500">
+                    <Lock className="h-5 w-5" />
+                  </div>
+                  <div>
+                    <p className="text-xs font-semibold">Escrow & Secure Payments</p>
+                    <p className="text-[11px] text-muted-foreground">Stripe encrypted payments released only on lesson completion</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
             </div>
           )}
 
           {/* ═══════════ PROGRESS ═══════════ */}
           {section === "progress" && (
             <div className="space-y-6">
-              <h2 className="font-display text-xl font-bold flex items-center gap-2">
-                <Target className="h-5 w-5 text-primary" /> Learning Progress & Driving Records
-              </h2>
+              <div>
+                <h2 className="font-display text-xl sm:text-2xl font-bold flex items-center gap-2">
+                  <Target className="h-5 w-5 text-primary" /> Learning Progress & Driving Records
+                </h2>
+                <p className="text-xs text-muted-foreground mt-0.5">
+                  Track your DVSA 27 driver competencies, lesson milestones, and certified instructor feedback logs.
+                </p>
+              </div>
               <LearningProgressTracker />
               <SkillChecklist />
 
@@ -1395,39 +1511,55 @@ const StudentDashboard = () => {
 
           {/* ═══════════ SAVED ═══════════ */}
           {section === "saved" && (
-            <div className="space-y-4">
-              <h2 className="font-display text-xl font-bold flex items-center gap-2"><Heart className="h-5 w-5 text-rose-500" /> Saved Instructors</h2>
+            <div className="space-y-6">
+              <div className="flex items-center justify-between flex-wrap gap-3">
+                <div>
+                  <h2 className="font-display text-xl sm:text-2xl font-bold flex items-center gap-2">
+                    <Heart className="h-5 w-5 text-rose-500 fill-rose-500/20" /> Saved Instructors
+                  </h2>
+                  <p className="text-xs text-muted-foreground mt-0.5">
+                    Your bookmarked driving instructors for quick booking and profile checks.
+                  </p>
+                </div>
+                <Button size="sm" className="rounded-xl h-9 font-semibold shadow-sm" asChild>
+                  <Link to="/find-instructors"><Search className="h-3.5 w-3.5 mr-1.5" /> Find More Instructors</Link>
+                </Button>
+              </div>
+
               {favorites.length === 0 ? (
-                <Card className="border-dashed border-border/50">
-                  <CardContent className="py-12 text-center">
-                    <Heart className="h-10 w-10 text-muted-foreground/20 mx-auto mb-3" />
-                    <p className="text-sm text-muted-foreground mb-1">No saved instructors</p>
-                    <Button asChild size="sm" className="rounded-xl mt-3">
+                <Card className="border-dashed border-border/50 rounded-2xl">
+                  <CardContent className="py-10 text-center">
+                    <Heart className="h-10 w-10 text-muted-foreground/30 mx-auto mb-3" />
+                    <p className="text-sm font-medium mb-1">No saved instructors yet</p>
+                    <p className="text-xs text-muted-foreground mb-3 max-w-sm mx-auto">
+                      Click the heart icon on any instructor card while searching to save them here for easy access.
+                    </p>
+                    <Button asChild size="sm" className="rounded-xl mt-1 h-9 font-semibold">
                       <Link to="/find-instructors"><Search className="h-3.5 w-3.5 mr-1.5" /> Browse Instructors</Link>
                     </Button>
                   </CardContent>
                 </Card>
               ) : (
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   {favorites.map((fav) => (
-                    <Card key={fav.instructor_id} className="group bg-card border-border/40 hover:border-primary/20 hover:shadow-md transition-all duration-300">
-                      <CardContent className="p-4">
-                        <div className="flex items-center gap-3">
-                          <div className="h-12 w-12 rounded-full bg-gradient-to-br from-primary/20 to-primary/5 flex items-center justify-center shrink-0 ring-2 ring-primary/10">
+                    <Card key={fav.instructor_id} className="group bg-card border border-border/50 hover:border-primary/30 hover:shadow-md transition-all duration-300 rounded-2xl">
+                      <CardContent className="p-4 sm:p-5">
+                        <div className="flex items-center gap-3.5">
+                          <div className="h-12 w-12 rounded-2xl bg-gradient-to-br from-primary/20 to-primary/5 flex items-center justify-center shrink-0 ring-2 ring-primary/10">
                             <span className="text-sm font-bold text-primary">{fav.name.split(" ").map((n) => n[0]).join("").slice(0, 2)}</span>
                           </div>
                           <div className="flex-1 min-w-0">
-                            <p className="font-semibold text-sm truncate">{fav.name}</p>
+                            <p className="font-semibold text-sm sm:text-base truncate">{fav.name}</p>
                             {fav.location && <p className="text-xs text-muted-foreground flex items-center gap-1 mt-0.5"><MapPin className="h-3 w-3" /> {fav.location}</p>}
                             {fav.hourly_rate && <p className="text-sm font-bold text-primary mt-0.5">£{fav.hourly_rate}/hr</p>}
                           </div>
                         </div>
-                        <div className="flex gap-2 mt-3 pt-3 border-t border-border/30">
-                          <Button size="sm" variant="outline" className="flex-1 h-8 text-xs rounded-xl" asChild>
-                            <Link to={`/instructor/db-${fav.instructor_id}`}>View Profile</Link>
+                        <div className="flex gap-2 mt-4 pt-3.5 border-t border-border/40">
+                          <Button size="sm" variant="outline" className="flex-1 h-9 text-xs rounded-xl font-medium" asChild>
+                            <Link to={`/instructor/db-${fav.instructor_id}`}>View Full Profile</Link>
                           </Button>
-                          <Button size="sm" variant="ghost" className="h-8 text-xs text-muted-foreground hover:text-destructive rounded-xl" onClick={() => removeFavorite(fav.instructor_id)}>
-                            <XCircle className="h-3.5 w-3.5" />
+                          <Button size="sm" variant="ghost" className="h-9 w-9 p-0 text-muted-foreground hover:text-destructive rounded-xl" onClick={() => removeFavorite(fav.instructor_id)}>
+                            <XCircle className="h-4 w-4" />
                           </Button>
                         </div>
                       </CardContent>
@@ -1441,27 +1573,36 @@ const StudentDashboard = () => {
           {/* ═══════════ DISPUTES ═══════════ */}
           {section === "disputes" && (
             <div className="space-y-6">
-              <h2 className="font-display text-xl font-bold flex items-center gap-2"><AlertTriangle className="h-5 w-5 text-amber-500" /> Disputes</h2>
+              <div>
+                <h2 className="font-display text-xl sm:text-2xl font-bold flex items-center gap-2">
+                  <AlertTriangle className="h-5 w-5 text-amber-500" /> Resolution & Disputes
+                </h2>
+                <p className="text-xs text-muted-foreground mt-0.5">
+                  Track disputes raised for lessons, mediation statuses, and resolutions handled by Visual Drive support.
+                </p>
+              </div>
               {myDisputes.length === 0 ? (
-                <Card className="border-dashed border-border/50">
-                  <CardContent className="py-12 text-center">
-                    <AlertTriangle className="h-10 w-10 text-muted-foreground/20 mx-auto mb-3" />
-                    <p className="text-sm text-muted-foreground">No disputes raised</p>
-                    <p className="text-xs text-muted-foreground/70 mt-1">You can raise a dispute from a completed booking</p>
+                <Card className="border-dashed border-border/50 rounded-2xl">
+                  <CardContent className="py-10 text-center">
+                    <AlertTriangle className="h-10 w-10 text-muted-foreground/30 mx-auto mb-3" />
+                    <p className="text-sm font-medium mb-1">No active disputes</p>
+                    <p className="text-xs text-muted-foreground max-w-sm mx-auto">
+                      All your bookings are in good standing. If you ever need support or mediation for a completed lesson, you can initiate a dispute from My Bookings.
+                    </p>
                   </CardContent>
                 </Card>
               ) : (
-                <div className="space-y-2.5">
+                <div className="space-y-3">
                   {myDisputes.map((d) => (
-                    <Card key={d.id} className="bg-card border-l-4 border-l-amber-500/50 hover:shadow-sm transition-all">
-                      <CardContent className="py-4 px-4">
+                    <Card key={d.id} className="bg-card border border-border/50 border-l-4 border-l-amber-500 hover:shadow-sm transition-all rounded-2xl">
+                      <CardContent className="p-4 sm:p-5">
                         <div className="flex items-start justify-between flex-wrap gap-3">
                           <div>
                             <p className="font-semibold text-sm">Against: {d.instructor_name || "Instructor"}</p>
                             <p className="text-xs text-muted-foreground mt-0.5 capitalize">{d.reason.replace("_", " ")}</p>
-                            <p className="text-sm text-muted-foreground mt-1.5 italic border-l-2 border-muted/30 pl-3">"{d.description}"</p>
+                            <p className="text-sm text-muted-foreground mt-2 italic border-l-2 border-muted/40 pl-3">"{d.description}"</p>
                             {d.resolution && <p className="text-xs mt-2 pl-3 border-l-2 border-primary/30 text-foreground font-medium">Resolution: {d.resolution}</p>}
-                            <p className="text-[11px] text-muted-foreground mt-2">{safeFormatDate(d.created_at, "PPP")}</p>
+                            <p className="text-[11px] text-muted-foreground mt-2.5">{safeFormatDate(d.created_at, "PPP")}</p>
                           </div>
                           <Badge variant={d.status === "open" ? "destructive" : d.status === "resolved" ? "default" : "secondary"}>{d.status}</Badge>
                         </div>
@@ -1490,23 +1631,40 @@ const StudentDashboard = () => {
 
           {/* ═══════════ FIND ═══════════ */}
           {section === "find" && (
-            <Card className="border-dashed border-border/50 overflow-hidden">
-              <CardContent className="p-0">
-                <div className="bg-gradient-to-br from-primary/5 via-primary/10 to-transparent p-8 sm:p-12 text-center">
-                  <div className="h-16 w-16 rounded-2xl bg-primary/10 flex items-center justify-center mx-auto mb-5 shadow-sm">
-                    <Search className="h-8 w-8 text-primary/50" />
+            <div className="space-y-6">
+              <div>
+                <h2 className="font-display text-xl sm:text-2xl font-bold flex items-center gap-2">
+                  <Search className="h-5 w-5 text-primary" /> Find Your Instructor
+                </h2>
+                <p className="text-xs text-muted-foreground mt-0.5">
+                  Compare verified DVSA Grade A and B driving instructors in your postcode area.
+                </p>
+              </div>
+              <Card className="border border-border/60 rounded-3xl overflow-hidden bg-card/80 shadow-sm">
+                <CardContent className="p-0">
+                  <div className="bg-gradient-to-br from-primary/10 via-primary/5 to-transparent py-12 px-6 sm:py-16 sm:px-12 text-center">
+                    <div className="h-16 w-16 rounded-2xl bg-primary/10 flex items-center justify-center mx-auto mb-5 shadow-sm text-primary">
+                      <Search className="h-8 w-8" />
+                    </div>
+                    <h3 className="font-display text-xl sm:text-2xl font-bold mb-2">Find Your Ideal Instructor</h3>
+                    <p className="text-sm text-muted-foreground mb-6 max-w-md mx-auto">
+                      Search by UK postcode, filter by transmission (Manual / Automatic), view real reviews, and book lessons directly.
+                    </p>
+                    <Button asChild size="lg" className="rounded-xl shadow-md h-11 px-6 font-semibold">
+                      <Link to="/find-instructors">
+                        <Search className="h-4 w-4 mr-2" /> Search Instructors Now
+                        <ArrowRight className="h-4 w-4 ml-1.5" />
+                      </Link>
+                    </Button>
+                    <div className="flex items-center justify-center gap-2 mt-8 flex-wrap">
+                      <Badge variant="outline" className="text-xs py-1 px-3 bg-background/60">✓ 100% Verified DVSA ADIs</Badge>
+                      <Badge variant="outline" className="text-xs py-1 px-3 bg-background/60">✓ Manual & Automatic</Badge>
+                      <Badge variant="outline" className="text-xs py-1 px-3 bg-background/60">✓ Free Rescheduling up to 24h</Badge>
+                    </div>
                   </div>
-                  <h3 className="font-display text-xl font-bold mb-2">Find Your Instructor</h3>
-                  <p className="text-sm text-muted-foreground mb-6 max-w-sm mx-auto">Browse and compare driving instructors near you to book your next lesson</p>
-                  <Button asChild size="lg" className="rounded-xl shadow-md">
-                    <Link to="/find-instructors">
-                      <Search className="h-4 w-4 mr-2" /> Browse Instructors
-                      <ArrowRight className="h-4 w-4 ml-1" />
-                    </Link>
-                  </Button>
-                </div>
-              </CardContent>
-            </Card>
+                </CardContent>
+              </Card>
+            </div>
           )}
 
           {/* ═══════════ CALENDAR ═══════════ */}
@@ -1519,7 +1677,19 @@ const StudentDashboard = () => {
           )}
 
           {/* ═══════════ REFLECTIONS ═══════════ */}
-          {section === "reflections" && <LearningReflections role="student" />}
+          {section === "reflections" && (
+            <div className="space-y-6">
+              <div>
+                <h2 className="font-display text-xl sm:text-2xl font-bold flex items-center gap-2">
+                  <BookOpen className="h-5 w-5 text-primary" /> Self-Reflections & Learning Logs
+                </h2>
+                <p className="text-xs text-muted-foreground mt-0.5">
+                  Reflect on what went well, your confidence levels, and what to focus on before your next driving lesson.
+                </p>
+              </div>
+              <LearningReflections role="student" />
+            </div>
+          )}
 
           {/* ═══════════ PARENT ACCESS & PRIVACY ═══════════ */}
           {section === "parents" && (
@@ -1531,30 +1701,83 @@ const StudentDashboard = () => {
 
           {/* ═══════════ TEST CENTRES ═══════════ */}
           {section === "test-centres" && (
-            <Card className="border-dashed border-border/50 overflow-hidden">
-              <CardContent className="p-0">
-                <div className="bg-gradient-to-br from-primary/5 via-primary/10 to-transparent p-8 sm:p-12 text-center">
-                  <div className="h-16 w-16 rounded-2xl bg-primary/10 flex items-center justify-center mx-auto mb-5 shadow-sm">
-                    <MapPin className="h-8 w-8 text-primary/50" />
+            <div className="space-y-6">
+              <div>
+                <h2 className="font-display text-xl sm:text-2xl font-bold flex items-center gap-2">
+                  <MapPin className="h-5 w-5 text-primary" /> DVSA Driving Test Centres
+                </h2>
+                <p className="text-xs text-muted-foreground mt-0.5">
+                  Explore practical test centres across the UK with official pass rates, wait times, and test route advice.
+                </p>
+              </div>
+              <Card className="border border-border/60 rounded-3xl overflow-hidden bg-card/80 shadow-sm">
+                <CardContent className="p-0">
+                  <div className="bg-gradient-to-br from-primary/10 via-primary/5 to-transparent py-12 px-6 sm:py-16 sm:px-12 text-center">
+                    <div className="h-16 w-16 rounded-2xl bg-primary/10 flex items-center justify-center mx-auto mb-5 shadow-sm text-primary">
+                      <MapPin className="h-8 w-8" />
+                    </div>
+                    <h3 className="font-display text-xl sm:text-2xl font-bold mb-2">Explore UK Test Centres</h3>
+                    <p className="text-sm text-muted-foreground mb-6 max-w-md mx-auto">
+                      View local test centre pass rates, parking information, examiner tips, and nearby test routes to maximize your chance of passing first time.
+                    </p>
+                    <Button asChild size="lg" className="rounded-xl shadow-md h-11 px-6 font-semibold">
+                      <Link to="/test-centres">
+                        <MapPin className="h-4 w-4 mr-2" /> Browse Test Centres
+                        <ArrowRight className="h-4 w-4 ml-1.5" />
+                      </Link>
+                    </Button>
+                    <div className="flex items-center justify-center gap-2 mt-8 flex-wrap">
+                      <Badge variant="outline" className="text-xs py-1 px-3 bg-background/60">✓ Official DVSA Statistics</Badge>
+                      <Badge variant="outline" className="text-xs py-1 px-3 bg-background/60">✓ Average Wait Times</Badge>
+                      <Badge variant="outline" className="text-xs py-1 px-3 bg-background/60">✓ Local Route Guides</Badge>
+                    </div>
                   </div>
-                  <h3 className="font-display text-xl font-bold mb-2">Driving Test Centres</h3>
-                  <p className="text-sm text-muted-foreground mb-6 max-w-sm mx-auto">Find DVSA test centres near you with pass rates, wait times, and local tips</p>
-                  <Button asChild size="lg" className="rounded-xl shadow-md">
-                    <Link to="/test-centres">
-                      <MapPin className="h-4 w-4 mr-2" /> Browse Test Centres
-                      <ArrowRight className="h-4 w-4 ml-1" />
-                    </Link>
-                  </Button>
-                </div>
-              </CardContent>
-            </Card>
+                </CardContent>
+              </Card>
+            </div>
           )}
 
-          {section === "test-alerts" && <TestSlotAlerts />}
+          {section === "test-alerts" && (
+            <div className="space-y-6">
+              <div>
+                <h2 className="font-display text-xl sm:text-2xl font-bold flex items-center gap-2">
+                  <Bell className="h-5 w-5 text-primary" /> Test Slot Alerts & Cancellations
+                </h2>
+                <p className="text-xs text-muted-foreground mt-0.5">
+                  Automated DVSA test slot finder to scan for earlier practical test appointments.
+                </p>
+              </div>
+              <TestSlotAlerts />
+            </div>
+          )}
 
-          {section === "cancellations" && <CancellationBoard />}
+          {section === "cancellations" && (
+            <div className="space-y-6">
+              <div>
+                <h2 className="font-display text-xl sm:text-2xl font-bold flex items-center gap-2">
+                  <RotateCw className="h-5 w-5 text-amber-500" /> Short-Notice Cancellation Board
+                </h2>
+                <p className="text-xs text-muted-foreground mt-0.5">
+                  Grab last-minute lesson slots released by instructors or other learners.
+                </p>
+              </div>
+              <CancellationBoard />
+            </div>
+          )}
 
-          {section === "test-swap" && <TestSwapBoard />}
+          {section === "test-swap" && (
+            <div className="space-y-6">
+              <div>
+                <h2 className="font-display text-xl sm:text-2xl font-bold flex items-center gap-2">
+                  <Repeat className="h-5 w-5 text-emerald-500" /> DVSA Test Swap Marketplace
+                </h2>
+                <p className="text-xs text-muted-foreground mt-0.5">
+                  Exchange your driving test booking date with other verified learners.
+                </p>
+              </div>
+              <TestSwapBoard />
+            </div>
+          )}
 
           {/* ═══════════ PAYMENTS & INVOICES ═══════════ */}
           {section === "payments" && (
@@ -1629,9 +1852,9 @@ const StudentDashboard = () => {
                   <div className="space-y-2">
                     {completed.map((b) => (
                       <Card key={b.id} className="rounded-2xl border border-border/60 bg-card hover:shadow-sm transition-all">
-                        <CardContent className="py-4 px-4 sm:px-5">
+                        <CardContent className="p-4 sm:p-5">
                           <div className="flex items-center justify-between flex-wrap gap-4">
-                            <div className="flex items-center gap-3">
+                            <div className="flex items-center gap-3.5">
                               <div className="h-11 w-11 rounded-xl bg-primary/10 flex flex-col items-center justify-center shrink-0">
                                 <span className="text-[10px] font-semibold text-primary leading-none">{safeFormatDate(b.booking_date, "MMM")}</span>
                                 <span className="text-base font-bold text-primary leading-none mt-0.5">{safeFormatDate(b.booking_date, "dd")}</span>
@@ -1669,6 +1892,37 @@ const StudentDashboard = () => {
                   </div>
                 </div>
               )}
+
+              {/* Billing Security and VAT Protection Guarantee */}
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5 pt-2">
+                <div className="p-4 rounded-2xl border border-border/50 bg-secondary/30 flex items-center gap-3">
+                  <div className="h-10 w-10 rounded-xl bg-emerald-500/10 flex items-center justify-center shrink-0 text-emerald-500">
+                    <Receipt className="h-5 w-5" />
+                  </div>
+                  <div>
+                    <p className="text-xs font-semibold">Official VAT Invoices</p>
+                    <p className="text-[11px] text-muted-foreground">Downloadable PDF receipts with tax breakdown</p>
+                  </div>
+                </div>
+                <div className="p-4 rounded-2xl border border-border/50 bg-secondary/30 flex items-center gap-3">
+                  <div className="h-10 w-10 rounded-xl bg-primary/10 flex items-center justify-center shrink-0 text-primary">
+                    <CreditCard className="h-5 w-5" />
+                  </div>
+                  <div>
+                    <p className="text-xs font-semibold">Secure Stripe Checkout</p>
+                    <p className="text-[11px] text-muted-foreground">Bank-level 256-bit SSL encrypted transactions</p>
+                  </div>
+                </div>
+                <div className="p-4 rounded-2xl border border-border/50 bg-secondary/30 flex items-center gap-3">
+                  <div className="h-10 w-10 rounded-xl bg-amber-500/10 flex items-center justify-center shrink-0 text-amber-500">
+                    <ShieldCheck className="h-5 w-5" />
+                  </div>
+                  <div>
+                    <p className="text-xs font-semibold">Money-Back Guarantee</p>
+                    <p className="text-[11px] text-muted-foreground">Protected escrow until lesson is delivered</p>
+                  </div>
+                </div>
+              </div>
             </div>
           )}
 

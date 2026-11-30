@@ -65,11 +65,11 @@ export default function PortalHero({
         className="pointer-events-none absolute -right-16 -top-16 -z-10 h-64 w-64 rounded-full bg-accent/25 blur-[100px]"
       />
 
-      <div className="relative px-4 py-5 sm:px-9 sm:py-9">
-        <div className="flex flex-col gap-4 sm:gap-6 lg:flex-row lg:items-end lg:justify-between">
+      <div className="relative px-4 py-4 sm:px-7 sm:py-6">
+        <div className="flex flex-col gap-3.5 sm:gap-5 lg:flex-row lg:items-end lg:justify-between">
           <div className="max-w-2xl min-w-0">
             {eyebrow && (
-              <span className="mb-2.5 sm:mb-3 inline-flex items-center gap-1.5 sm:gap-2 rounded-full border border-white/20 bg-white/10 px-2.5 sm:px-3 py-1 font-mono text-[9px] sm:text-[10px] font-semibold uppercase tracking-[0.2em] text-white/90 backdrop-blur-sm">
+              <span className="mb-2 sm:mb-2.5 inline-flex items-center gap-1.5 sm:gap-2 rounded-full border border-white/20 bg-white/10 px-2.5 sm:px-3 py-0.5 font-mono text-[9px] sm:text-[10px] font-semibold uppercase tracking-[0.2em] text-white/90 backdrop-blur-sm">
                 <span className="h-1.5 w-1.5 rounded-full bg-accent" />
                 {eyebrow}
               </span>
@@ -78,7 +78,7 @@ export default function PortalHero({
               {title}
             </h2>
             {subtitle && (
-              <p className="mt-1.5 sm:mt-2 max-w-xl text-xs sm:text-sm leading-relaxed text-white/75 sm:text-[15px]">
+              <p className="mt-1 sm:mt-1.5 max-w-xl text-xs sm:text-sm leading-relaxed text-white/75 sm:text-[14px]">
                 {subtitle}
               </p>
             )}
@@ -87,16 +87,16 @@ export default function PortalHero({
         </div>
 
         {highlights && highlights.length > 0 && (
-          <div className="mt-5 sm:mt-7 grid grid-cols-2 gap-2 sm:gap-4 md:grid-cols-4">
+          <div className="mt-4 sm:mt-5 grid grid-cols-2 gap-2 sm:gap-3 md:grid-cols-4">
             {highlights.map((h) => {
               const Icon = h.icon;
               return (
                 <div
                   key={h.label}
-                  className="flex items-center gap-2 sm:gap-3 rounded-2xl border border-white/15 bg-white/10 px-2.5 py-2 sm:px-4 sm:py-3 backdrop-blur-md min-w-0"
+                  className="flex items-center gap-2 sm:gap-3 rounded-2xl border border-white/15 bg-white/10 px-2.5 py-2 sm:px-3.5 sm:py-2.5 backdrop-blur-md min-w-0"
                 >
-                  <div className="flex h-8 w-8 sm:h-9 sm:w-9 shrink-0 items-center justify-center rounded-xl bg-white/15 text-white">
-                    <Icon className="h-4 w-4 sm:h-4.5 sm:w-4.5" />
+                  <div className="flex h-8 w-8 sm:h-8.5 sm:w-8.5 shrink-0 items-center justify-center rounded-xl bg-white/15 text-white">
+                    <Icon className="h-4 w-4" />
                   </div>
                   <div className="min-w-0 flex-1">
                     <p className="truncate font-display text-sm sm:text-lg font-bold leading-none text-white tabular-nums">

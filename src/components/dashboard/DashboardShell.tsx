@@ -191,7 +191,7 @@ export default function DashboardShell({
       </aside>
 
       {/* Main */}
-      <main className="flex-1 overflow-auto min-w-0 pb-20 lg:pb-0">
+      <main className="flex-1 overflow-auto min-w-0 flex flex-col">
         {/* Topbar */}
         <div className="sticky top-0 z-30 flex items-center justify-between gap-2 sm:gap-4 border-b border-border/60 bg-background/90 backdrop-blur-2xl px-3 sm:px-6 lg:px-8 h-14">
           <div className="flex items-center gap-2 sm:gap-3 min-w-0">
@@ -244,7 +244,7 @@ export default function DashboardShell({
         </div>
 
         {beforeContent}
-        <div className={`p-3.5 sm:p-6 lg:p-8 pb-28 lg:pb-24 ${contentMaxWidth} mx-auto min-w-0 overflow-x-hidden`}>
+        <div className={`px-4 sm:px-6 lg:px-8 pt-4 sm:pt-6 lg:pt-6 pb-20 lg:pb-12 ${contentMaxWidth} mx-auto min-w-0 w-full flex-1 overflow-x-hidden`}>
           {children}
         </div>
       </main>
