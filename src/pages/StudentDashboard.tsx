@@ -1344,8 +1344,6 @@ const StudentDashboard = () => {
               </div>
             </div>
           )}
-            </div>
-          )}
 
           {/* ═══════════ PROGRESS ═══════════ */}
           {section === "progress" && (
@@ -1838,7 +1836,7 @@ const StudentDashboard = () => {
               {/* Payment History List */}
               {completed.length === 0 ? (
                 <EmptyStateView
-                  icon={Wallet}
+                  icon={<Wallet className="h-10 w-10 text-muted-foreground/40" />}
                   title="No payment history yet"
                   description="When you book and complete driving lessons with verified instructors, your invoices and receipts will appear here."
                   actionLabel="Find an Instructor"

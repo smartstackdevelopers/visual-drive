@@ -5,7 +5,7 @@ import {
   Brain, Send, X, Sparkles, BookOpen,
   Car, Shield, CheckCircle2, RotateCw, ChevronRight, Check, AlertCircle,
   HelpCircle, Trash2, ExternalLink, Trophy, Volume2, VolumeX, Mic, MicOff,
-  Sliders, Compass, Eye, Navigation, CloudRain, Snowflake, Sun
+  Sliders, Compass, Eye, Navigation, CloudRain, Snowflake, Sun, Zap
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";

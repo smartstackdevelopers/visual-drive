@@ -198,7 +198,9 @@ const App = () => (
           </ErrorBoundary>
           </main>
           <Suspense fallback={null}>
-            <AIHighwayCodeTutorWidget />
+            <ErrorBoundary moduleName="AI Highway Code Tutor">
+              <AIHighwayCodeTutorWidget />
+            </ErrorBoundary>
             <QuickDemoBar />
           </Suspense>
           <CookieConsent />
