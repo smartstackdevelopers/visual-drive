@@ -1076,7 +1076,7 @@ const AdminPanel = () => {
       transition={{ delay, duration: 0.4 }}
     >
       <Card className="border-border/50 bg-card/80 backdrop-blur-sm hover:shadow-md transition-shadow">
-        <CardContent className="pt-5 pb-4">
+        <CardContent className="p-4 sm:p-5">
           <div className="flex items-center gap-3">
             <div className={`h-10 w-10 rounded-xl ${color} flex items-center justify-center shadow-sm`}>
               <Icon className="h-5 w-5 text-primary-foreground" />
@@ -2717,20 +2717,20 @@ const AdminPanel = () => {
                   { type: "payments", label: "Payments", desc: "Stripe charges with amounts and statuses", icon: CreditCard },
                   { type: "reviews", label: "Reviews", desc: "All reviews with ratings and comments", icon: Star },
                 ].map(item => (
-                  <Card key={item.type} className="border-border/50 bg-card/80 backdrop-blur-sm hover:shadow-sm transition-shadow">
-                    <CardContent className="pt-5 pb-4">
-                      <div className="flex items-start justify-between gap-3">
-                        <div className="flex items-start gap-3">
-                          <div className="h-9 w-9 rounded-xl bg-primary/10 flex items-center justify-center shrink-0">
-                            <item.icon className="h-4 w-4 text-primary" />
+                  <Card key={item.type} className="border border-border/60 bg-card/80 backdrop-blur-sm hover:shadow-md transition-all rounded-2xl h-full flex flex-col justify-center">
+                    <CardContent className="p-4 sm:p-5">
+                      <div className="flex items-center justify-between gap-3.5">
+                        <div className="flex items-center gap-3.5 min-w-0">
+                          <div className="h-10 w-10 rounded-xl bg-primary/10 flex items-center justify-center shrink-0 text-primary">
+                            <item.icon className="h-5 w-5" />
                           </div>
-                          <div>
-                            <h3 className="font-semibold text-sm">{item.label}</h3>
-                            <p className="text-[11px] text-muted-foreground mt-0.5 leading-relaxed">{item.desc}</p>
+                          <div className="min-w-0">
+                            <h3 className="font-semibold text-sm text-foreground truncate">{item.label}</h3>
+                            <p className="text-[11px] text-muted-foreground mt-0.5 leading-relaxed line-clamp-2">{item.desc}</p>
                           </div>
                         </div>
-                        <Button variant="outline" size="sm" className="shrink-0 text-xs" onClick={() => handleExport(item.type)} disabled={loading}>
-                          <Download className="h-3.5 w-3.5 mr-1" /> CSV
+                        <Button variant="outline" size="sm" className="shrink-0 text-xs rounded-xl h-9 font-medium shadow-xs" onClick={() => handleExport(item.type)} disabled={loading}>
+                          <Download className="h-3.5 w-3.5 mr-1.5" /> CSV
                         </Button>
                       </div>
                     </CardContent>
