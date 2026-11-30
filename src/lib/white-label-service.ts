@@ -165,6 +165,15 @@ export function applyWhiteLabelColors(colors: Partial<BrandColors>): void {
 }
 
 /**
+ * Checks if a string is a valid PostgreSQL database UUID (excluding demo placeholders)
+ */
+export function isRealDatabaseUuid(val: string | null | undefined): boolean {
+  if (!val || typeof val !== "string") return false;
+  const isSyntaxValid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(val);
+  return isSyntaxValid && !val.startsWith("00000000-") && !val.startsWith("a0000000-") && val !== "school-apex-fleet-001";
+}
+
+/**
  * Retrieves cached white-label settings from localStorage if available
  */
 export function getCachedSchoolWhiteLabelConfig(schoolId: string): Partial<WhiteLabelConfig> | null {
@@ -201,7 +210,33 @@ export async function updateSchoolWhiteLabelConfig(
       // LocalStorage non-fatal
     }
 
-    // 2. Prepare core payload that is guaranteed to match the remote driving_schools schema
+    // 2. Resolve database UUID if current schoolId is a demo/mock string (e.g. school-apex-fleet-001)
+    let targetSchoolId = schoolId;
+    if (!isRealDatabaseUuid(targetSchoolId)) {
+      try {
+        const { data: { user } } = await supabase.auth.getUser();
+        if (user?.id) {
+          const { data: realSchool } = await supabase
+            .from("driving_schools")
+            .select("id")
+            .eq("owner_id", user.id)
+            .limit(1)
+            .maybeSingle();
+          if (realSchool?.id && isRealDatabaseUuid(realSchool.id)) {
+            targetSchoolId = realSchool.id;
+          }
+        }
+      } catch {
+        // Fall through
+      }
+    }
+
+    // If still not a valid database UUID (pure client demo session), persist locally and return success
+    if (!isRealDatabaseUuid(targetSchoolId)) {
+      return { success: true };
+    }
+
+    // 3. Prepare core payload that is guaranteed to match the remote driving_schools schema
     const corePayload: Record<string, any> = {};
     if (config.name !== undefined) corePayload.name = config.name;
     if (config.logoUrl !== undefined) corePayload.logo_url = config.logoUrl;
@@ -209,7 +244,7 @@ export async function updateSchoolWhiteLabelConfig(
       corePayload.brand_color = config.brandColors.primary;
     }
 
-    // 3. Extended payload including unmigrated columns if present in schema
+    // 4. Extended payload including unmigrated columns if present in schema
     const extendedPayload: Record<string, any> = { ...corePayload };
     if (config.slug !== undefined) extendedPayload.slug = config.slug.toLowerCase().trim();
     if (config.brandColors !== undefined) extendedPayload.brand_colors = config.brandColors;
@@ -220,7 +255,7 @@ export async function updateSchoolWhiteLabelConfig(
     const { error: extendedError } = await supabase
       .from("driving_schools")
       .update(extendedPayload)
-      .eq("id", schoolId);
+      .eq("id", targetSchoolId);
 
     if (!extendedError) {
       return { success: true };
@@ -237,7 +272,7 @@ export async function updateSchoolWhiteLabelConfig(
       const { error: coreError } = await supabase
         .from("driving_schools")
         .update(corePayload)
-        .eq("id", schoolId);
+        .eq("id", targetSchoolId);
 
       if (!coreError) {
         return { success: true };

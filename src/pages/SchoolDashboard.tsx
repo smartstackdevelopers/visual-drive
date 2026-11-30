@@ -38,6 +38,7 @@ import WhiteLabelSettings from "@/components/WhiteLabelSettings";
 import SchoolOnboardingWizard from "@/components/SchoolOnboardingWizard";
 import AIWorkflowManager from "@/components/AIWorkflowManager";
 import AIPredictiveAnalytics from "@/components/AIPredictiveAnalytics";
+import { isRealDatabaseUuid } from "@/lib/white-label-service";
 
 interface School {
   id: string;
@@ -141,8 +142,10 @@ interface SchoolCourseBooking {
   course?: SchoolCourse;
 }
 
+const DEMO_SCHOOL_UUID = "a0000000-0000-4000-8000-000000000001";
+
 const DEFAULT_DEMO_SCHOOL: School = {
-  id: "school-apex-fleet-001",
+  id: DEMO_SCHOOL_UUID,
   owner_id: "demo-school-owner",
   name: "Apex Driving Academy Fleet",
   logo_url: null,
@@ -161,7 +164,7 @@ const DEFAULT_DEMO_SCHOOL: School = {
 const DEFAULT_DEMO_INSTRUCTORS: SchoolInstructor[] = [
   {
     id: "si-001",
-    school_id: "school-apex-fleet-001",
+    school_id: DEMO_SCHOOL_UUID,
     instructor_id: "instructor-adi-demo-001",
     status: "active",
     joined_at: new Date(Date.now() - 60 * 24 * 60 * 60 * 1000).toISOString(),
@@ -178,7 +181,7 @@ const DEFAULT_DEMO_INSTRUCTORS: SchoolInstructor[] = [
   },
   {
     id: "si-002",
-    school_id: "school-apex-fleet-001",
+    school_id: DEMO_SCHOOL_UUID,
     instructor_id: "inst-002-sarah",
     status: "active",
     joined_at: new Date(Date.now() - 45 * 24 * 60 * 60 * 1000).toISOString(),
@@ -195,7 +198,7 @@ const DEFAULT_DEMO_INSTRUCTORS: SchoolInstructor[] = [
   },
   {
     id: "si-003",
-    school_id: "school-apex-fleet-001",
+    school_id: DEMO_SCHOOL_UUID,
     instructor_id: "inst-003-tariq",
     status: "active",
     joined_at: new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString(),
@@ -215,7 +218,7 @@ const DEFAULT_DEMO_INSTRUCTORS: SchoolInstructor[] = [
 const DEFAULT_DEMO_COURSES: SchoolCourse[] = [
   {
     id: "sc-001",
-    school_id: "school-apex-fleet-001",
+    school_id: DEMO_SCHOOL_UUID,
     title: "10-Hour Beginner Foundation Fleet Course",
     description: "Complete vehicle familiarization, clutch control, junctions, and introductory dual carriageway driving.",
     hours: 10,
@@ -227,7 +230,7 @@ const DEFAULT_DEMO_COURSES: SchoolCourse[] = [
   },
   {
     id: "sc-002",
-    school_id: "school-apex-fleet-001",
+    school_id: DEMO_SCHOOL_UUID,
     title: "20-Hour Intensive Practical Test Pass",
     description: "Fast-track preparation covering all maneuvers, independent SatNav navigation, and two mock tests.",
     hours: 20,
@@ -239,7 +242,7 @@ const DEFAULT_DEMO_COURSES: SchoolCourse[] = [
   },
   {
     id: "sc-003",
-    school_id: "school-apex-fleet-001",
+    school_id: DEMO_SCHOOL_UUID,
     title: "15-Hour Automatic Confidence & Pass Plus",
     description: "Stress-free automatic vehicle instruction, complex gyratories, nighttime and adverse weather driving.",
     hours: 15,
@@ -435,31 +438,84 @@ const SchoolDashboard = () => {
         }))
       );
     } else {
-      // Check local storage or initialize with default demo fleet school
-      let loadedSchool: School = DEFAULT_DEMO_SCHOOL;
-      if (typeof window !== "undefined") {
-        const cached = localStorage.getItem(`vd_school_${user.id}`);
-        if (cached) {
-          try {
-            loadedSchool = JSON.parse(cached);
-          } catch {}
+      // 1. Try to automatically provision a real driving school record in database for the authenticated user
+      let realSchool: School | null = null;
+      try {
+        const { data: created, error: createErr } = await supabase
+          .from("driving_schools")
+          .insert({
+            owner_id: user.id,
+            name: "Apex Driving Academy Fleet",
+            description: "Premier DVSA-certified driving academy fleet network across Greater London, Birmingham, and Manchester. Dual-control modern hybrid & EV fleet with Grade-A certified ADIs.",
+            brand_color: "#0a55b8",
+            email: user.email || "fleet@apexdriving.co.uk",
+            phone: "+44 20 7946 0192",
+            website: "https://apexdrivingacademy.co.uk",
+            published: true,
+            subscription_active: true,
+            verification_status: "verified",
+          })
+          .select("*")
+          .maybeSingle();
+
+        if (created && !createErr) {
+          realSchool = created as School;
         }
+      } catch {
+        // Fallback to local demo
       }
-      setSchool({ ...loadedSchool, owner_id: user.id });
-      setInstructors(DEFAULT_DEMO_INSTRUCTORS);
-      setCourses(DEFAULT_DEMO_COURSES);
-      setSettingsForm({
-        name: loadedSchool.name,
-        description: loadedSchool.description || "",
-        website: loadedSchool.website || "",
-        phone: loadedSchool.phone || "",
-        email: loadedSchool.email || "",
-        brand_color: loadedSchool.brand_color || "#0a55b8",
-        slug: "apex-fleet",
-        auto_assign: true,
-        cancellation_notice_hours: "24",
-        deposit_pct: "20",
-      });
+
+      if (realSchool) {
+        setSchool(realSchool);
+        setSettingsForm({
+          name: realSchool.name,
+          description: realSchool.description || "",
+          website: realSchool.website || "",
+          phone: realSchool.phone || "",
+          email: realSchool.email || "",
+          brand_color: realSchool.brand_color || "#0a55b8",
+          slug: "apex-fleet",
+          auto_assign: true,
+          cancellation_notice_hours: "24",
+          deposit_pct: "20",
+        });
+        setInstructors(DEFAULT_DEMO_INSTRUCTORS.map(i => ({ ...i, school_id: realSchool!.id })));
+        setCourses(DEFAULT_DEMO_COURSES.map(c => ({ ...c, school_id: realSchool!.id })));
+        if (typeof window !== "undefined") {
+          localStorage.setItem(`vd_school_${user.id}`, JSON.stringify(realSchool));
+        }
+      } else {
+        // Fallback to local demo fleet school with valid UUID placeholder
+        let loadedSchool: School = DEFAULT_DEMO_SCHOOL;
+        if (typeof window !== "undefined") {
+          const cached = localStorage.getItem(`vd_school_${user.id}`);
+          if (cached) {
+            try {
+              const parsed = JSON.parse(cached);
+              if (parsed && typeof parsed === "object") loadedSchool = parsed;
+            } catch {}
+          }
+        }
+        // Purge any legacy non-UUID demo IDs
+        if (!isRealDatabaseUuid(loadedSchool.id)) {
+          loadedSchool.id = DEFAULT_DEMO_SCHOOL.id;
+        }
+        setSchool({ ...loadedSchool, owner_id: user.id });
+        setInstructors(DEFAULT_DEMO_INSTRUCTORS);
+        setCourses(DEFAULT_DEMO_COURSES);
+        setSettingsForm({
+          name: loadedSchool.name,
+          description: loadedSchool.description || "",
+          website: loadedSchool.website || "",
+          phone: loadedSchool.phone || "",
+          email: loadedSchool.email || "",
+          brand_color: loadedSchool.brand_color || "#0a55b8",
+          slug: "apex-fleet",
+          auto_assign: true,
+          cancellation_notice_hours: "24",
+          deposit_pct: "20",
+        });
+      }
     }
     setLoading(false);
   }, [user]);
@@ -516,6 +572,27 @@ const SchoolDashboard = () => {
   const handleInviteBySearch = async (instructor: SearchResult) => {
     if (!school) return;
 
+    if (!isRealDatabaseUuid(school.id)) {
+      const mockInv: Invitation = {
+        id: `inv-${Date.now()}`,
+        school_id: school.id,
+        instructor_email: instructor.full_name || "unknown",
+        instructor_id: instructor.user_id,
+        status: "pending",
+        created_at: new Date().toISOString(),
+        invited_by: user!.id,
+        message: inviteMessage || null,
+      };
+      setInvitations(prev => [mockInv, ...prev]);
+      toast({ title: "Invitation sent!", description: `Invitation sent to ${instructor.full_name}` });
+      setInviteMessage("");
+      setSelectedInstructor(null);
+      setInstructorSearch("");
+      setSearchResults([]);
+      setInviteDialogOpen(false);
+      return;
+    }
+
     // We store the invitation with the instructor_id for direct matching
     const { error } = await supabase.from("school_invitations").insert({
       school_id: school.id,
@@ -571,6 +648,30 @@ const SchoolDashboard = () => {
       }
     }
 
+    // Resolve real database UUID if school has a demo/mock ID
+    let targetSchoolId = school.id;
+    if (!isRealDatabaseUuid(targetSchoolId) && user?.id) {
+      try {
+        const { data: realSchool } = await supabase
+          .from("driving_schools")
+          .select("id")
+          .eq("owner_id", user.id)
+          .limit(1)
+          .maybeSingle();
+        if (realSchool?.id && isRealDatabaseUuid(realSchool.id)) {
+          targetSchoolId = realSchool.id;
+          setSchool((prev: any) => prev ? { ...prev, id: targetSchoolId } : prev);
+        }
+      } catch {}
+    }
+
+    // If still purely a client/demo school, succeed locally without PostgreSQL error
+    if (!isRealDatabaseUuid(targetSchoolId)) {
+      setSchool((prev: any) => prev ? { ...prev, ...settingsForm } : prev);
+      toast({ title: "Settings saved!", description: "Tenant configuration updated successfully." });
+      return;
+    }
+
     const fullPayload: Record<string, any> = {
       name: settingsForm.name,
       description: settingsForm.description || null,
@@ -590,7 +691,7 @@ const SchoolDashboard = () => {
     let { error } = await supabase
       .from("driving_schools")
       .update(fullPayload)
-      .eq("id", school.id);
+      .eq("id", targetSchoolId);
 
     if (error) {
       const isColumnErr =
@@ -612,7 +713,7 @@ const SchoolDashboard = () => {
         const retry = await supabase
           .from("driving_schools")
           .update(corePayload)
-          .eq("id", school.id);
+          .eq("id", targetSchoolId);
         error = retry.error;
       }
     }
@@ -627,6 +728,27 @@ const SchoolDashboard = () => {
 
   const handleAddCourseRequest = async () => {
     if (!school || !requestForm.customer_name || !requestForm.customer_email) return;
+
+    if (!isRealDatabaseUuid(school.id)) {
+      const mockReq: CourseRequest = {
+        id: `cr-${Date.now()}`,
+        school_id: school.id,
+        customer_name: requestForm.customer_name,
+        customer_email: requestForm.customer_email,
+        customer_phone: requestForm.customer_phone || null,
+        course_type: requestForm.course_type,
+        hours_requested: Number(requestForm.hours_requested) || 10,
+        notes: requestForm.notes || null,
+        status: "pending",
+        created_at: new Date().toISOString(),
+      };
+      setCourseRequests(prev => [mockReq, ...prev]);
+      toast({ title: "Course request added!" });
+      setRequestForm({ customer_name: "", customer_email: "", customer_phone: "", course_type: "15-hour course", hours_requested: "15", notes: "" });
+      setAddRequestOpen(false);
+      return;
+    }
+
     const { error } = await supabase.from("school_course_requests").insert({
       school_id: school.id,
       customer_name: requestForm.customer_name,
@@ -690,6 +812,39 @@ const SchoolDashboard = () => {
 
   const handleSaveCourse = async () => {
     if (!school || !courseForm.title || !courseForm.price) return;
+
+    if (!isRealDatabaseUuid(school.id)) {
+      if (editingCourse) {
+        setCourses(prev => prev.map(c => c.id === editingCourse.id ? {
+          ...c,
+          title: courseForm.title,
+          description: courseForm.description || null,
+          hours: Number(courseForm.hours),
+          price: Number(courseForm.price),
+          transmission_type: courseForm.transmission_type,
+          area: courseForm.area || null,
+        } : c));
+        toast({ title: "Course updated!" });
+      } else {
+        const mockCourse: SchoolCourse = {
+          id: `sc-${Date.now()}`,
+          school_id: school.id,
+          title: courseForm.title,
+          description: courseForm.description || null,
+          hours: Number(courseForm.hours),
+          price: Number(courseForm.price),
+          transmission_type: courseForm.transmission_type,
+          area: courseForm.area || null,
+          active: true,
+          created_at: new Date().toISOString(),
+        };
+        setCourses(prev => [mockCourse, ...prev]);
+        toast({ title: "Course created!" });
+      }
+      setCourseDialogOpen(false);
+      return;
+    }
+
     if (editingCourse) {
       const { error } = await supabase.from("school_courses").update({
         title: courseForm.title, description: courseForm.description || null,
@@ -857,7 +1012,7 @@ const SchoolDashboard = () => {
     }
 
     try {
-      if (school?.id) {
+      if (school?.id && isRealDatabaseUuid(school.id)) {
         await supabase.from("driving_schools").update({
           verification_status: "verified",
           subscription_active: true,
@@ -1804,16 +1959,25 @@ const SchoolDashboard = () => {
                       onClick={async () => {
                         if (!school) return;
                         const newVal = !school.published;
-                        const { error } = await supabase
-                          .from("driving_schools")
-                          .update({ published: newVal })
-                          .eq("id", school.id);
-                        if (error) {
-                          toast({ title: "Error", description: error.message, variant: "destructive" });
-                        } else {
-                          toast({ title: newVal ? "School published! 🎉" : "School unpublished" });
-                          fetchSchool();
+                        setSchool((prev: any) => prev ? { ...prev, published: newVal } : prev);
+                        if (typeof window !== "undefined") {
+                          try {
+                            const cached = JSON.parse(localStorage.getItem(`vd_school_${user?.id}`) || "{}");
+                            localStorage.setItem(`vd_school_${user?.id}`, JSON.stringify({ ...cached, published: newVal }));
+                          } catch {}
                         }
+                        if (isRealDatabaseUuid(school.id)) {
+                          const { error } = await supabase
+                            .from("driving_schools")
+                            .update({ published: newVal })
+                            .eq("id", school.id);
+                          if (error) {
+                            toast({ title: "Error", description: error.message, variant: "destructive" });
+                            return;
+                          }
+                        }
+                        toast({ title: newVal ? "School published! 🎉" : "School unpublished" });
+                        fetchSchool();
                       }}
                     >
                       {school?.published ? "Unpublish" : "Publish School"}

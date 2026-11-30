@@ -11,7 +11,7 @@ import {
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
-import { getSubscriptionEntitlements } from "@/lib/white-label-service";
+import { getSubscriptionEntitlements, isRealDatabaseUuid } from "@/lib/white-label-service";
 
 interface SchoolOnboardingWizardProps {
   schoolId: string;
@@ -189,49 +189,72 @@ export const SchoolOnboardingWizard: React.FC<SchoolOnboardingWizardProps> = ({
         }
       }
 
-      // Try update with full payload
-      const { error } = await supabase
-        .from("driving_schools")
-        .update(payload)
-        .eq("id", schoolId);
-
-      if (error) {
-        const isColumnErr =
-          error.message?.toLowerCase().includes("column") ||
-          error.message?.toLowerCase().includes("schema cache") ||
-          error.code === "PGRST204" ||
-          error.code === "42703";
-
-        // If extended columns are unmigrated, fallback to core database columns
-        if (isColumnErr) {
-          const corePayload = {
-            name: formData.name,
-            brand_color: formData.brandColors?.primary || "#0a55b8",
-            logo_url: formData.logoUrl || null,
-            phone: formData.phone || null,
-            email: formData.email || null,
-            website: formData.website || null,
-          };
-          const { error: coreError } = await supabase
-            .from("driving_schools")
-            .update(corePayload)
-            .eq("id", schoolId);
-
-          if (coreError) throw coreError;
-        } else {
-          throw error;
+      // Resolve real database UUID if schoolId is a demo/mock placeholder
+      let targetSchoolId = schoolId;
+      if (!isRealDatabaseUuid(targetSchoolId)) {
+        try {
+          const { data: { user } } = await supabase.auth.getUser();
+          if (user?.id) {
+            const { data: realSchool } = await supabase
+              .from("driving_schools")
+              .select("id")
+              .eq("owner_id", user.id)
+              .limit(1)
+              .maybeSingle();
+            if (realSchool?.id && isRealDatabaseUuid(realSchool.id)) {
+              targetSchoolId = realSchool.id;
+            }
+          }
+        } catch {
+          // Non-fatal
         }
       }
 
-      // Send pending instructor invitations if any
+      // Try update with full payload if connected to a real database UUID
+      if (isRealDatabaseUuid(targetSchoolId)) {
+        const { error } = await supabase
+          .from("driving_schools")
+          .update(payload)
+          .eq("id", targetSchoolId);
+
+        if (error) {
+          const isColumnErr =
+            error.message?.toLowerCase().includes("column") ||
+            error.message?.toLowerCase().includes("schema cache") ||
+            error.code === "PGRST204" ||
+            error.code === "42703";
+
+          // If extended columns are unmigrated, fallback to core database columns
+          if (isColumnErr) {
+            const corePayload = {
+              name: formData.name,
+              brand_color: formData.brandColors?.primary || "#0a55b8",
+              logo_url: formData.logoUrl || null,
+              phone: formData.phone || null,
+              email: formData.email || null,
+              website: formData.website || null,
+            };
+            const { error: coreError } = await supabase
+              .from("driving_schools")
+              .update(corePayload)
+              .eq("id", targetSchoolId);
+
+            if (coreError) throw coreError;
+          } else {
+            throw error;
+          }
+        }
+      }
+
+      // Send pending instructor invitations if any and connected to a real DB record
       const validEmails = formData.instructorEmails
         .map((e) => e.trim().toLowerCase())
         .filter((e) => e.includes("@"));
 
-      if (validEmails.length > 0) {
+      if (validEmails.length > 0 && isRealDatabaseUuid(targetSchoolId)) {
         for (const email of validEmails) {
           await supabase.from("school_invitations").insert({
-            school_id: schoolId,
+            school_id: targetSchoolId,
             instructor_email: email,
             status: "pending",
             message: `You've been invited to join ${formData.name} on VisualDrive.`,
