@@ -12,7 +12,7 @@ import {
   CheckCircle, XCircle, Eye, KeyRound, Pencil, Plus, Undo2, Bell, Send,
   Calendar, Settings, ShieldCheck, FileDown, Download, Menu, X,
   Home, MoreHorizontal, Sparkles, ArrowRight, Mail, Building2, ClipboardList, Repeat, Link2,
-  Brain, Timer, Trophy, CheckCircle2, Clock, Zap, ArrowUpRight, ShieldAlert, GraduationCap, Car, Layers,
+  Brain, Timer, Trophy, Award, CheckCircle2, Clock, Zap, ArrowUpRight, ShieldAlert, GraduationCap, Car, Layers,
 } from "lucide-react";
 import TestSwapBoard from "@/components/TestSwapBoard";
 import AffiliatesAdmin from "@/components/AffiliatesAdmin";
