@@ -106,6 +106,7 @@ const AdminLogin = () => {
       if (typeof window !== "undefined") {
         localStorage.setItem("vd_super_admin_session", "true");
         localStorage.setItem("vd_skip_admin_mfa", "true");
+        localStorage.setItem("vd_demo_role", "admin");
       }
 
       // Sign in with the registered executive account in remote Supabase
@@ -131,6 +132,7 @@ const AdminLogin = () => {
       if (typeof window !== "undefined") {
         localStorage.setItem("vd_super_admin_session", "true");
         localStorage.setItem("vd_skip_admin_mfa", "true");
+        localStorage.setItem("vd_demo_role", "admin");
       }
       await refreshRole();
       navigate("/admin", { replace: true });
@@ -163,6 +165,7 @@ const AdminLogin = () => {
       if (typeof window !== "undefined") {
         localStorage.setItem("vd_super_admin_session", "true");
         localStorage.setItem("vd_skip_admin_mfa", "true");
+        localStorage.setItem("vd_demo_role", "admin");
       }
 
       // Try signing in with the verified Supabase account in parallel
@@ -218,6 +221,7 @@ const AdminLogin = () => {
       if (typeof window !== "undefined") {
         localStorage.setItem("vd_super_admin_session", "true");
         localStorage.setItem("vd_skip_admin_mfa", "true");
+        localStorage.setItem("vd_demo_role", "admin");
       }
 
       await refreshRole();
@@ -255,6 +259,7 @@ const AdminLogin = () => {
       if (typeof window !== "undefined") {
         localStorage.setItem("vd_super_admin_session", "true");
         localStorage.setItem("vd_skip_admin_mfa", "true");
+        localStorage.setItem("vd_demo_role", "admin");
       }
 
       await refreshRole();

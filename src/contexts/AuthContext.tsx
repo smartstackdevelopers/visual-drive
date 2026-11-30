@@ -29,6 +29,81 @@ const DEMO_ADMIN_USER: User = {
   factors: [],
 };
 
+const DEMO_INSTRUCTOR_USER: User = {
+  id: "instructor-adi-demo-001",
+  app_metadata: { provider: "email", roles: ["instructor"] },
+  user_metadata: { full_name: "Marcus Vance (Grade A ADI)", role: "instructor" },
+  aud: "authenticated",
+  confirmation_sent_at: "2026-01-01T00:00:00.000Z",
+  recovery_sent_at: "2026-01-01T00:00:00.000Z",
+  email_change_sent_at: "2026-01-01T00:00:00.000Z",
+  new_email: "",
+  invited_at: "",
+  action_link: "",
+  email: "instructor@visualdrive.co.uk",
+  phone: "+44 7700 900123",
+  created_at: "2026-01-01T00:00:00.000Z",
+  confirmed_at: "2026-01-01T00:00:00.000Z",
+  email_confirmed_at: "2026-01-01T00:00:00.000Z",
+  phone_confirmed_at: "2026-01-01T00:00:00.000Z",
+  last_sign_in_at: "2026-01-01T00:00:00.000Z",
+  role: "authenticated",
+  updated_at: "2026-01-01T00:00:00.000Z",
+  identities: [],
+  is_anonymous: false,
+  factors: [],
+};
+
+const DEMO_STUDENT_USER: User = {
+  id: "student-candidate-demo-001",
+  app_metadata: { provider: "email", roles: ["student"] },
+  user_metadata: { full_name: "Alex Thompson (Learner)", role: "student" },
+  aud: "authenticated",
+  confirmation_sent_at: "2026-01-01T00:00:00.000Z",
+  recovery_sent_at: "2026-01-01T00:00:00.000Z",
+  email_change_sent_at: "2026-01-01T00:00:00.000Z",
+  new_email: "",
+  invited_at: "",
+  action_link: "",
+  email: "candidate@visualdrive.co.uk",
+  phone: "+44 7700 900456",
+  created_at: "2026-01-01T00:00:00.000Z",
+  confirmed_at: "2026-01-01T00:00:00.000Z",
+  email_confirmed_at: "2026-01-01T00:00:00.000Z",
+  phone_confirmed_at: "2026-01-01T00:00:00.000Z",
+  last_sign_in_at: "2026-01-01T00:00:00.000Z",
+  role: "authenticated",
+  updated_at: "2026-01-01T00:00:00.000Z",
+  identities: [],
+  is_anonymous: false,
+  factors: [],
+};
+
+const DEMO_SCHOOL_USER: User = {
+  id: "school-fleet-demo-001",
+  app_metadata: { provider: "email", roles: ["school_owner"] },
+  user_metadata: { full_name: "Apex Driving Academy (Fleet)", role: "school_owner" },
+  aud: "authenticated",
+  confirmation_sent_at: "2026-01-01T00:00:00.000Z",
+  recovery_sent_at: "2026-01-01T00:00:00.000Z",
+  email_change_sent_at: "2026-01-01T00:00:00.000Z",
+  new_email: "",
+  invited_at: "",
+  action_link: "",
+  email: "school@visualdrive.co.uk",
+  phone: "+44 7700 900789",
+  created_at: "2026-01-01T00:00:00.000Z",
+  confirmed_at: "2026-01-01T00:00:00.000Z",
+  email_confirmed_at: "2026-01-01T00:00:00.000Z",
+  phone_confirmed_at: "2026-01-01T00:00:00.000Z",
+  last_sign_in_at: "2026-01-01T00:00:00.000Z",
+  role: "authenticated",
+  updated_at: "2026-01-01T00:00:00.000Z",
+  identities: [],
+  is_anonymous: false,
+  factors: [],
+};
+
 interface SubscriptionStatus {
   subscribed: boolean;
   subscriptionEnd: string | null;
@@ -162,13 +237,41 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       if (!isMounted) return;
 
       const isAdminSession = typeof window !== "undefined" && localStorage.getItem("vd_super_admin_session") === "true";
+      const demoRole = typeof window !== "undefined" ? localStorage.getItem("vd_demo_role") : null;
 
       if (!nextSession?.user) {
-        if (isAdminSession) {
+        if (isAdminSession || demoRole === "admin") {
           activeRoleRequestRef.current += 1;
           setUser(DEMO_ADMIN_USER);
           setRole("super_admin");
           setSubscription({ subscribed: true, subscriptionEnd: null, onTrial: false, trialEndsAt: null });
+          setLoading(false);
+          return;
+        }
+
+        if (demoRole === "instructor") {
+          activeRoleRequestRef.current += 1;
+          setUser(DEMO_INSTRUCTOR_USER);
+          setRole("instructor");
+          setSubscription({ subscribed: true, subscriptionEnd: "2028-12-31T00:00:00.000Z", onTrial: false, trialEndsAt: null });
+          setLoading(false);
+          return;
+        }
+
+        if (demoRole === "student" || demoRole === "learner") {
+          activeRoleRequestRef.current += 1;
+          setUser(DEMO_STUDENT_USER);
+          setRole("student");
+          setSubscription({ subscribed: true, subscriptionEnd: null, onTrial: false, trialEndsAt: null });
+          setLoading(false);
+          return;
+        }
+
+        if (demoRole === "school") {
+          activeRoleRequestRef.current += 1;
+          setUser(DEMO_SCHOOL_USER);
+          setRole("school_owner");
+          setSubscription({ subscribed: true, subscriptionEnd: "2028-12-31T00:00:00.000Z", onTrial: false, trialEndsAt: null });
           setLoading(false);
           return;
         }
@@ -236,12 +339,40 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
   const refreshRole = useCallback(async () => {
     const isAdminSession = typeof window !== "undefined" && localStorage.getItem("vd_super_admin_session") === "true";
-    if (isAdminSession) {
-      if (!user) setUser(DEMO_ADMIN_USER);
+    const demoRole = typeof window !== "undefined" ? localStorage.getItem("vd_demo_role") : null;
+
+    if (isAdminSession || demoRole === "admin") {
+      setUser(DEMO_ADMIN_USER);
       setRole("super_admin");
+      setSubscription({ subscribed: true, subscriptionEnd: null, onTrial: false, trialEndsAt: null });
       setLoading(false);
       return;
     }
+
+    if (demoRole === "instructor") {
+      setUser(DEMO_INSTRUCTOR_USER);
+      setRole("instructor");
+      setSubscription({ subscribed: true, subscriptionEnd: "2028-12-31T00:00:00.000Z", onTrial: false, trialEndsAt: null });
+      setLoading(false);
+      return;
+    }
+
+    if (demoRole === "student" || demoRole === "learner") {
+      setUser(DEMO_STUDENT_USER);
+      setRole("student");
+      setSubscription({ subscribed: true, subscriptionEnd: null, onTrial: false, trialEndsAt: null });
+      setLoading(false);
+      return;
+    }
+
+    if (demoRole === "school") {
+      setUser(DEMO_SCHOOL_USER);
+      setRole("school_owner");
+      setSubscription({ subscribed: true, subscriptionEnd: "2028-12-31T00:00:00.000Z", onTrial: false, trialEndsAt: null });
+      setLoading(false);
+      return;
+    }
+
     if (user) {
       const userEmail = user.email?.toLowerCase();
       const metaRole = user.user_metadata?.role as UserRole | undefined;
@@ -260,6 +391,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     if (typeof window !== "undefined") {
       localStorage.removeItem("vd_super_admin_session");
       localStorage.removeItem("vd_skip_admin_mfa");
+      localStorage.removeItem("vd_demo_role");
     }
     await supabase.auth.signOut();
     activeRoleRequestRef.current += 1;

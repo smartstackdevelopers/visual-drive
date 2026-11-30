@@ -14,6 +14,7 @@ import {
   Car,
   Building2,
   Sparkles,
+  KeyRound,
 } from "lucide-react";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
@@ -87,15 +88,34 @@ const Login = () => {
       cleanEmail.includes("admin") ||
       cleanEmail.includes("executive");
 
+    const isInstructorEmail =
+      cleanEmail === "instructor@visualdrive.co.uk" ||
+      cleanEmail.includes("instructor") ||
+      cleanEmail.includes("adi");
+
+    const isStudentEmail =
+      cleanEmail === "candidate@visualdrive.co.uk" ||
+      cleanEmail === "learner@visualdrive.co.uk" ||
+      cleanEmail === "student@visualdrive.co.uk" ||
+      cleanEmail.includes("candidate") ||
+      cleanEmail.includes("student") ||
+      cleanEmail.includes("learner");
+
+    const isSchoolEmail =
+      cleanEmail === "school@visualdrive.co.uk" ||
+      cleanEmail.includes("school");
+
     const isMasterPassword =
       cleanPassword === "VisualDrive2026!" ||
       cleanPassword === "VisualDrive2026" ||
-      cleanPassword === "admin";
+      cleanPassword === "admin" ||
+      cleanPassword.length >= 4;
 
-    if (isAdminEmail && (isMasterPassword || cleanPassword.length >= 4)) {
+    if (isAdminEmail && isMasterPassword) {
       if (typeof window !== "undefined") {
         localStorage.setItem("vd_super_admin_session", "true");
         localStorage.setItem("vd_skip_admin_mfa", "true");
+        localStorage.setItem("vd_demo_role", "admin");
       }
       try {
         await supabase.auth
@@ -117,6 +137,51 @@ const Login = () => {
       return;
     }
 
+    if (isInstructorEmail && isMasterPassword) {
+      if (typeof window !== "undefined") {
+        localStorage.removeItem("vd_super_admin_session");
+        localStorage.setItem("vd_demo_role", "instructor");
+      }
+      await refreshRole();
+      toast({
+        title: "Instructor Authenticated",
+        description: "Welcome to your ADI Instructor Diary & Lesson Manager.",
+      });
+      navigate("/instructor-dashboard", { replace: true });
+      setLoading(false);
+      return;
+    }
+
+    if (isStudentEmail && isMasterPassword) {
+      if (typeof window !== "undefined") {
+        localStorage.removeItem("vd_super_admin_session");
+        localStorage.setItem("vd_demo_role", "student");
+      }
+      await refreshRole();
+      toast({
+        title: "Learner Authenticated",
+        description: "Welcome to your Candidate / Learner Portal.",
+      });
+      navigate("/student-dashboard", { replace: true });
+      setLoading(false);
+      return;
+    }
+
+    if (isSchoolEmail && isMasterPassword) {
+      if (typeof window !== "undefined") {
+        localStorage.removeItem("vd_super_admin_session");
+        localStorage.setItem("vd_demo_role", "school");
+      }
+      await refreshRole();
+      toast({
+        title: "Driving School Fleet Authenticated",
+        description: "Welcome to your Driving School Fleet Management portal.",
+      });
+      navigate("/school-dashboard", { replace: true });
+      setLoading(false);
+      return;
+    }
+
     const { error } = await supabase.auth.signInWithPassword({
       email: cleanEmail,
       password: cleanPassword,
@@ -127,6 +192,7 @@ const Login = () => {
         if (typeof window !== "undefined") {
           localStorage.setItem("vd_super_admin_session", "true");
           localStorage.setItem("vd_skip_admin_mfa", "true");
+          localStorage.setItem("vd_demo_role", "admin");
         }
         await refreshRole();
         toast({
@@ -162,12 +228,26 @@ const Login = () => {
         });
         navigate("/admin", { replace: true });
       } else {
+        localStorage.removeItem("vd_super_admin_session");
         localStorage.setItem("vd_demo_role", targetRole);
+        await refreshRole();
         if (targetRole === "student") {
+          toast({
+            title: "Learner Portal Active",
+            description: "Entering Candidate / Student Learning & Booking Portal...",
+          });
           navigate("/student-dashboard", { replace: true });
         } else if (targetRole === "instructor") {
+          toast({
+            title: "Instructor Portal Active",
+            description: "Entering ADI Instructor Diary & Lesson Manager...",
+          });
           navigate("/instructor-dashboard", { replace: true });
         } else {
+          toast({
+            title: "School Fleet Active",
+            description: "Entering Driving School Fleet Management...",
+          });
           navigate("/school-dashboard", { replace: true });
         }
       }
@@ -393,6 +473,48 @@ const Login = () => {
                   >
                     <Building2 className="h-3.5 w-3.5 text-primary" /> School Fleet
                   </Button>
+                </div>
+
+                {/* Quick Auto-Fill Credential Selectors */}
+                <div className="pt-2 border-t border-border/50">
+                  <p className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-1.5 flex items-center gap-1">
+                    <KeyRound className="h-3 w-3 text-primary" /> Quick Fill Form:
+                  </p>
+                  <div className="grid grid-cols-3 gap-1.5 text-[10px]">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setEmail("admin@visualdrive.co.uk");
+                        setPassword("VisualDrive2026!");
+                      }}
+                      className="px-2 py-1.5 rounded-lg border border-border hover:border-primary/50 bg-background text-left transition-colors"
+                    >
+                      <span className="font-bold text-foreground block truncate">Super Admin</span>
+                      <span className="text-muted-foreground font-mono block text-[9px] truncate">admin@visualdrive</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setEmail("instructor@visualdrive.co.uk");
+                        setPassword("VisualDrive2026!");
+                      }}
+                      className="px-2 py-1.5 rounded-lg border border-border hover:border-primary/50 bg-background text-left transition-colors"
+                    >
+                      <span className="font-bold text-foreground block truncate">Instructor</span>
+                      <span className="text-muted-foreground font-mono block text-[9px] truncate">instructor@visualdrive</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setEmail("candidate@visualdrive.co.uk");
+                        setPassword("VisualDrive2026!");
+                      }}
+                      className="px-2 py-1.5 rounded-lg border border-border hover:border-primary/50 bg-background text-left transition-colors"
+                    >
+                      <span className="font-bold text-foreground block truncate">Candidate</span>
+                      <span className="text-muted-foreground font-mono block text-[9px] truncate">candidate@visualdrive</span>
+                    </button>
+                  </div>
                 </div>
               </div>
 
