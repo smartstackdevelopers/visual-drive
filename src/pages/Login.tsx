@@ -280,8 +280,8 @@ const Login = () => {
           className="pointer-events-none fixed -bottom-24 -left-24 -z-10 h-96 w-96 rounded-full bg-accent/10 blur-[130px]"
         />
         <Navbar />
-        <main className="max-w-7xl mx-auto flex items-center justify-center px-6 lg:px-12 pt-28 pb-16">
-          <div className="w-full max-w-4xl flex flex-col lg:flex-row gap-12 items-center">
+        <main className="max-w-7xl mx-auto flex items-center justify-center px-4 sm:px-6 lg:px-12 pt-20 sm:pt-28 pb-12 sm:pb-16">
+          <div className="w-full max-w-4xl flex flex-col lg:flex-row gap-8 sm:gap-12 items-center">
             {/* Left Brand Panel with CEO's imagery */}
             <motion.div
               initial={{ opacity: 0, x: -20 }}
@@ -339,7 +339,7 @@ const Login = () => {
             <motion.div
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
-              className="w-full max-w-md rounded-2xl border border-border bg-background/95 backdrop-blur-sm p-7 sm:p-8 shadow-card space-y-6"
+              className="w-full max-w-md rounded-2xl border border-border bg-background/95 backdrop-blur-sm p-5 sm:p-8 shadow-card space-y-5 sm:space-y-6"
             >
               <div>
                 <h1 className="text-2xl font-extrabold mb-1 text-foreground">Sign In</h1>

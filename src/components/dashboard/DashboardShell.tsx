@@ -193,16 +193,16 @@ export default function DashboardShell({
       {/* Main */}
       <main className="flex-1 overflow-auto min-w-0 pb-20 lg:pb-0">
         {/* Topbar */}
-        <div className="sticky top-0 z-30 flex items-center justify-between gap-4 border-b border-border/60 bg-background/85 backdrop-blur-2xl px-4 sm:px-6 lg:px-8 h-14">
-          <div className="flex items-center gap-3 min-w-0">
+        <div className="sticky top-0 z-30 flex items-center justify-between gap-2 sm:gap-4 border-b border-border/60 bg-background/90 backdrop-blur-2xl px-3 sm:px-6 lg:px-8 h-14">
+          <div className="flex items-center gap-2 sm:gap-3 min-w-0">
             <button
               onClick={() => setSidebarOpen(true)}
-              className="text-foreground lg:hidden"
+              className="text-foreground lg:hidden h-10 w-10 flex items-center justify-center rounded-xl hover:bg-secondary active:scale-95 transition-all -ml-1 touch-manipulation"
               aria-label="Open menu"
             >
               <Menu className="h-5 w-5" />
             </button>
-            <h2 className="font-display font-semibold text-base sm:text-lg lg:hidden truncate">
+            <h2 className="font-display font-semibold text-sm sm:text-lg lg:hidden truncate">
               {currentLabel}
             </h2>
             <div className="hidden lg:flex items-center gap-2 min-w-0">
@@ -222,7 +222,7 @@ export default function DashboardShell({
               </div>
             )}
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
             {topbarExtras}
             <DarkModeToggle />
             {!hideNotifications && <NotificationsBell />}
@@ -244,7 +244,7 @@ export default function DashboardShell({
         </div>
 
         {beforeContent}
-        <div className={`p-4 sm:p-6 lg:p-8 ${contentMaxWidth} mx-auto`}>
+        <div className={`p-3.5 sm:p-6 lg:p-8 ${contentMaxWidth} mx-auto min-w-0 overflow-x-hidden`}>
           {children}
         </div>
       </main>

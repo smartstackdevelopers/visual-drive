@@ -238,8 +238,8 @@ const Register = () => {
       <div aria-hidden className="pointer-events-none fixed -top-24 -right-24 -z-10 h-96 w-96 rounded-full bg-primary/15 blur-[130px]" />
       <div aria-hidden className="pointer-events-none fixed -bottom-24 -left-24 -z-10 h-96 w-96 rounded-full bg-accent/10 blur-[130px]" />
       <Navbar />
-      <main className="max-w-7xl mx-auto flex items-center justify-center px-6 lg:px-12 pt-28 pb-16">
-        <div className="w-full max-w-4xl flex flex-col lg:flex-row gap-14 items-center">
+      <main className="max-w-7xl mx-auto flex items-center justify-center px-4 sm:px-6 lg:px-12 pt-20 sm:pt-28 pb-12 sm:pb-16">
+        <div className="w-full max-w-4xl flex flex-col lg:flex-row gap-8 sm:gap-14 items-center">
           <motion.div
             initial={{ opacity: 0, x: -20 }}
             animate={{ opacity: 1, x: 0 }}
@@ -282,13 +282,13 @@ const Register = () => {
           <motion.div
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
-            className="w-full max-w-md overflow-hidden rounded-3xl border border-border/60 bg-card/90 backdrop-blur-xl p-8 shadow-[0_30px_80px_-30px_rgba(10,37,80,0.4)]"
+            className="w-full max-w-md overflow-hidden rounded-3xl border border-border/60 bg-card/90 backdrop-blur-xl p-5 sm:p-8 shadow-[0_30px_80px_-30px_rgba(10,37,80,0.4)]"
           >
             {/* Mobile image banner (desktop uses the side panel) */}
-            <div className="lg:hidden -mx-8 -mt-8 mb-7 relative h-32">
+            <div className="lg:hidden -mx-5 -mt-5 sm:-mx-8 sm:-mt-8 mb-6 relative h-28 sm:h-32">
               <AppImage src={appImages.lesson.src} fallback={appImages.lesson.fallback} alt="" className="absolute inset-0 h-full w-full object-cover" />
               <div aria-hidden className="absolute inset-0 bg-gradient-to-t from-card via-card/50 to-[hsl(215_90%_30%/0.35)]" />
-              <span className="absolute left-6 bottom-3 inline-flex items-center gap-2 rounded-full border border-white/25 bg-white/15 px-3 py-1 font-mono text-[10px] font-semibold uppercase tracking-[0.22em] text-white backdrop-blur-sm">
+              <span className="absolute left-4 bottom-2.5 inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-white/15 px-2.5 py-0.5 font-mono text-[9px] font-semibold uppercase tracking-[0.2em] text-white backdrop-blur-sm">
                 <span className="h-1.5 w-1.5 rounded-full bg-accent" /> Join free
               </span>
             </div>

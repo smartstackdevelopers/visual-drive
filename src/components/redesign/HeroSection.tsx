@@ -223,7 +223,7 @@ const HeroSection = () => {
               {/* Glowing Search Button */}
               <button
                 type="submit"
-                className="group relative inline-flex h-12 items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-primary via-emerald-600 to-accent px-7 text-sm font-bold text-white shadow-[0_10px_30px_-5px_hsl(var(--primary)/0.5),0_0_20px_hsl(var(--accent)/0.35)] hover:shadow-[0_14px_40px_-5px_hsl(var(--primary)/0.7),0_0_30px_hsl(var(--accent)/0.5)] transition-all duration-300 hover:scale-[1.02] active:scale-[0.99]"
+                className="group relative inline-flex h-12 w-full md:w-auto items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-primary via-emerald-600 to-accent px-7 text-sm font-bold text-white shadow-[0_10px_30px_-5px_hsl(var(--primary)/0.5),0_0_20px_hsl(var(--accent)/0.35)] hover:shadow-[0_14px_40px_-5px_hsl(var(--primary)/0.7),0_0_30px_hsl(var(--accent)/0.5)] transition-all duration-300 hover:scale-[1.02] active:scale-[0.99] touch-manipulation"
               >
                 <Search className="h-4 w-4" />
                 <span>Search Instructors</span>
@@ -286,7 +286,7 @@ const HeroSection = () => {
           className="mx-auto mt-12 max-w-4xl overflow-hidden rounded-3xl border border-primary/30 bg-card/98 shadow-[0_20px_60px_-15px_hsl(var(--primary)/0.22),0_0_30px_hsl(var(--accent)/0.15)] backdrop-blur-xl"
         >
           {/* Simulator Header Tabs */}
-          <div className="flex flex-col sm:flex-row items-center justify-between border-b border-border bg-background/70 px-5 py-4 gap-3">
+          <div className="flex flex-col sm:flex-row items-center justify-between border-b border-border bg-background/70 px-4 sm:px-5 py-3.5 sm:py-4 gap-3">
             <div className="flex items-center gap-2.5">
               <span className="flex h-3 w-3 rounded-full bg-accent animate-ping" />
               <span className="font-mono text-xs font-bold uppercase tracking-wider text-foreground">
@@ -294,7 +294,7 @@ const HeroSection = () => {
               </span>
             </div>
 
-            <div className="flex items-center gap-1.5 p-1 rounded-2xl border border-border bg-card">
+            <div className="flex items-center gap-1.5 p-1 rounded-2xl border border-border bg-card overflow-x-auto max-w-full scrollbar-hide w-full sm:w-auto">
               <button
                 type="button"
                 onClick={() => setActiveTab("booking")}

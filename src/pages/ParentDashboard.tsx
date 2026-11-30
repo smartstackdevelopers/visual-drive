@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from "react";
+import { motion, AnimatePresence } from "framer-motion";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
@@ -7,7 +8,7 @@ import {
   Users, Calendar, Clock, Car, Award, ShieldCheck, AlertCircle,
   FileText, CheckCircle2, Link2, ExternalLink, RefreshCw, MessageSquare,
   LogOut, Phone, Mail, ChevronRight, UserCheck, ShieldAlert, Bell,
-  Brain, Timer,
+  Brain, Timer, MoreHorizontal,
 } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
 import DashboardShell, { DashboardNavItem } from "@/components/dashboard/DashboardShell";
@@ -95,6 +96,7 @@ const ParentDashboard = () => {
   const { toast } = useToast();
 
   const [activeTab, setActiveTab] = useState("overview");
+  const [moreOpen, setMoreOpen] = useState(false);
   const [loading, setLoading] = useState(true);
   const [students, setStudents] = useState<LinkedStudent[]>([]);
   const [selectedStudent, setSelectedStudent] = useState<LinkedStudent | null>(null);
@@ -1049,6 +1051,75 @@ const ParentDashboard = () => {
         </DialogContent>
       </Dialog>
     </DashboardShell>
+
+      {/* Mobile bottom nav */}
+      {moreOpen && (
+        <div
+          className="fixed inset-0 z-30 bg-black/40 backdrop-blur-xs lg:hidden"
+          onClick={() => setMoreOpen(false)}
+          aria-hidden="true"
+        />
+      )}
+      <div className="fixed bottom-0 left-0 right-0 z-40 border-t border-border/50 bg-background/95 backdrop-blur-2xl lg:hidden pb-[calc(0.5rem+env(safe-area-inset-bottom,0px))]">
+        <div className="flex items-center justify-around py-1.5 px-2">
+          {navItems.slice(0, 4).map((item) => (
+            <button
+              key={item.key}
+              onClick={() => { setActiveTab(item.key); setMoreOpen(false); }}
+              className={`relative flex flex-col items-center gap-0.5 py-1.5 px-2 sm:px-3 rounded-xl transition-colors touch-manipulation min-w-[56px] ${
+                activeTab === item.key ? "text-primary font-bold" : "text-muted-foreground"
+              }`}
+            >
+              <item.icon className="h-5 w-5" />
+              <span className="text-[10px] font-medium truncate max-w-[64px]">{item.label}</span>
+            </button>
+          ))}
+          <button
+            onClick={() => setMoreOpen(!moreOpen)}
+            className={`flex flex-col items-center gap-0.5 py-1.5 px-2 sm:px-3 rounded-xl transition-colors touch-manipulation min-w-[56px] ${moreOpen ? "text-primary font-bold" : "text-muted-foreground"}`}
+          >
+            <MoreHorizontal className="h-5 w-5" />
+            <span className="text-[10px] font-medium">More</span>
+          </button>
+        </div>
+
+        {/* More flyout */}
+        <AnimatePresence>
+          {moreOpen && (
+            <motion.div
+              initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 20 }}
+              className="absolute bottom-full left-0 right-0 border-t border-border/60 bg-card/98 backdrop-blur-2xl p-4 shadow-2xl max-h-[70vh] overflow-y-auto"
+            >
+              <div className="flex items-center justify-between pb-2.5 mb-3 border-b border-border/60">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
+                  Parent / Guardian Modules
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setMoreOpen(false)}
+                  className="text-xs font-bold text-primary hover:underline p-1"
+                >
+                  Done
+                </button>
+              </div>
+              <div className="grid grid-cols-3 sm:grid-cols-4 gap-2">
+                {navItems.slice(4).map(item => (
+                  <button
+                    key={item.key}
+                    onClick={() => { setActiveTab(item.key); setMoreOpen(false); }}
+                    className={`flex flex-col items-center gap-1.5 p-2.5 rounded-xl transition-colors touch-manipulation ${
+                      activeTab === item.key ? "bg-primary/10 text-primary font-bold shadow-xs" : "text-muted-foreground hover:bg-secondary"
+                    }`}
+                  >
+                    <item.icon className="h-5 w-5" />
+                    <span className="text-[10px] font-medium text-center leading-tight line-clamp-2">{item.label}</span>
+                  </button>
+                ))}
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </div>
     </ErrorBoundary>
   );
 };

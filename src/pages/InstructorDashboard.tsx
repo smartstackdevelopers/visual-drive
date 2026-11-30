@@ -1741,7 +1741,14 @@ const InstructorDashboard = () => {
       </Dialog>
 
       {/* Mobile bottom nav */}
-      <div className="fixed bottom-0 left-0 right-0 z-40 border-t border-border/50 bg-background/95 backdrop-blur-2xl lg:hidden">
+      {moreOpen && (
+        <div
+          className="fixed inset-0 z-30 bg-black/40 backdrop-blur-xs lg:hidden"
+          onClick={() => setMoreOpen(false)}
+          aria-hidden="true"
+        />
+      )}
+      <div className="fixed bottom-0 left-0 right-0 z-40 border-t border-border/50 bg-background/95 backdrop-blur-2xl lg:hidden pb-[calc(0.5rem+env(safe-area-inset-bottom,0px))]">
         <div className="flex items-center justify-around py-1.5 px-2">
           {[
             { icon: Home, label: "Home", key: "home" as Section },
@@ -1752,8 +1759,8 @@ const InstructorDashboard = () => {
             <button
               key={item.key}
               onClick={() => { setSection(item.key); setMoreOpen(false); }}
-              className={`relative flex flex-col items-center gap-0.5 py-1.5 px-3 rounded-xl transition-colors ${
-                section === item.key ? "text-primary" : "text-muted-foreground"
+              className={`relative flex flex-col items-center gap-0.5 py-1.5 px-2.5 sm:px-3 rounded-xl transition-colors touch-manipulation min-w-[56px] ${
+                section === item.key ? "text-primary font-bold" : "text-muted-foreground"
               }`}
             >
               <item.icon className="h-5 w-5" />
@@ -1763,7 +1770,7 @@ const InstructorDashboard = () => {
           ))}
           <button
             onClick={() => setMoreOpen(!moreOpen)}
-            className={`flex flex-col items-center gap-0.5 py-1.5 px-3 rounded-xl transition-colors ${moreOpen ? "text-primary" : "text-muted-foreground"}`}
+            className={`flex flex-col items-center gap-0.5 py-1.5 px-2.5 sm:px-3 rounded-xl transition-colors touch-manipulation min-w-[56px] ${moreOpen ? "text-primary font-bold" : "text-muted-foreground"}`}
           >
             <MoreHorizontal className="h-5 w-5" />
             <span className="text-[10px] font-medium">More</span>
@@ -1775,19 +1782,31 @@ const InstructorDashboard = () => {
           {moreOpen && (
             <motion.div
               initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 20 }}
-              className="absolute bottom-full left-0 right-0 border-t border-border/50 bg-background/95 backdrop-blur-2xl p-4"
+              className="absolute bottom-full left-0 right-0 border-t border-border/60 bg-card/98 backdrop-blur-2xl p-4 shadow-2xl max-h-[70vh] overflow-y-auto"
             >
-              <div className="grid grid-cols-4 gap-3">
+              <div className="flex items-center justify-between pb-2.5 mb-3 border-b border-border/60">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
+                  Instructor Diary Modules
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setMoreOpen(false)}
+                  className="text-xs font-bold text-primary hover:underline p-1"
+                >
+                  Done
+                </button>
+              </div>
+              <div className="grid grid-cols-3 sm:grid-cols-4 gap-2">
                 {sidebarItems.filter(i => !["home", "bookings", "messages", "earnings"].includes(i.key)).map(item => (
                   <button
                     key={item.key}
                     onClick={() => { setSection(item.key); setMoreOpen(false); }}
-                    className={`flex flex-col items-center gap-1.5 p-3 rounded-xl transition-colors ${
-                      section === item.key ? "bg-primary/10 text-primary" : "text-muted-foreground hover:bg-secondary"
+                    className={`flex flex-col items-center gap-1.5 p-2.5 rounded-xl transition-colors touch-manipulation ${
+                      section === item.key ? "bg-primary/10 text-primary font-bold shadow-xs" : "text-muted-foreground hover:bg-secondary"
                     }`}
                   >
                     <item.icon className="h-5 w-5" />
-                    <span className="text-[10px] font-medium text-center leading-tight">{item.label}</span>
+                    <span className="text-[10px] font-medium text-center leading-tight line-clamp-2">{item.label}</span>
                     {item.badge ? <span className="bg-destructive text-destructive-foreground text-[9px] rounded-full h-4 min-w-[16px] px-1 flex items-center justify-center font-bold">{item.badge}</span> : null}
                   </button>
                 ))}

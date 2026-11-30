@@ -307,6 +307,11 @@
   .scrollbar-hide { -ms-overflow-style: none; scrollbar-width: none; }
   .scrollbar-hide::-webkit-scrollbar { display: none; }
   .safe-area-bottom { padding-bottom: env(safe-area-inset-bottom, 0px); }
+  .pb-safe { padding-bottom: max(0.75rem, env(safe-area-inset-bottom, 0.75rem)); }
+  .pt-safe { padding-top: max(0.5rem, env(safe-area-inset-top, 0.5rem)); }
+  .bottom-safe { bottom: env(safe-area-inset-bottom, 0px); }
+  .touch-manipulation { touch-action: manipulation; }
+  .mobile-table-cell { min-width: 120px; }
 }
 
 @keyframes shimmer {

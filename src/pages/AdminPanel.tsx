@@ -1486,14 +1486,14 @@ const AdminPanel = () => {
                       className="pl-8 h-9 text-xs rounded-xl bg-secondary/60 border-border"
                     />
                   </div>
-                  <div className="flex gap-1.5">
+                  <div className="flex gap-1.5 overflow-x-auto max-w-full pb-1 scrollbar-hide">
                     {(["all", "succeeded", "failed", "refunded"] as const).map(f => (
                       <Button
                         key={f}
                         variant={paymentFilter === f ? "default" : "outline"}
                         size="sm"
                         onClick={() => setPaymentFilter(f)}
-                        className="text-xs h-9 rounded-xl px-3 font-semibold"
+                        className="text-xs h-9 rounded-xl px-3 font-semibold shrink-0"
                       >
                         {f === "all" && "All"}
                         {f === "succeeded" && <><CheckCircle className="h-3 w-3 mr-1 text-emerald-400" /> Succeeded</>}
@@ -1504,20 +1504,20 @@ const AdminPanel = () => {
                   </div>
                 </div>
 
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-2 flex-wrap w-full sm:w-auto">
                   <Button
                     variant="outline"
                     size="sm"
                     onClick={handleSimulatePayment}
-                    className="h-9 text-xs font-bold rounded-xl border-primary/30 text-primary hover:bg-primary/10"
+                    className="h-9 text-xs font-bold rounded-xl border-primary/30 text-primary hover:bg-primary/10 flex-1 sm:flex-initial"
                   >
-                    <Plus className="h-3.5 w-3.5 mr-1.5" /> Simulate Payment (+£45)
+                    <Plus className="h-3.5 w-3.5 mr-1.5" /> Simulate (+£45)
                   </Button>
                   <Button
                     variant="outline"
                     size="sm"
                     onClick={() => handleExport("payments")}
-                    className="h-9 text-xs font-semibold rounded-xl"
+                    className="h-9 text-xs font-semibold rounded-xl flex-1 sm:flex-initial"
                   >
                     <Download className="h-3.5 w-3.5 mr-1.5" /> Export CSV
                   </Button>
@@ -1526,7 +1526,7 @@ const AdminPanel = () => {
                     size="sm"
                     onClick={loadPayments}
                     disabled={loading}
-                    className="h-9 w-9 p-0 rounded-xl"
+                    className="h-9 w-9 p-0 rounded-xl shrink-0"
                   >
                     <RotateCcw className="h-3.5 w-3.5" />
                   </Button>
@@ -2560,23 +2560,30 @@ const AdminPanel = () => {
       </DashboardShell>
 
       {/* ─── Mobile Bottom Nav ─── */}
-      <div className="fixed bottom-0 left-0 right-0 z-40 border-t border-border/50 bg-background/95 backdrop-blur-2xl lg:hidden">
+      {moreOpen && (
+        <div
+          className="fixed inset-0 z-30 bg-black/40 backdrop-blur-xs lg:hidden"
+          onClick={() => setMoreOpen(false)}
+          aria-hidden="true"
+        />
+      )}
+      <div className="fixed bottom-0 left-0 right-0 z-40 border-t border-border/50 bg-background/95 backdrop-blur-2xl lg:hidden pb-[calc(0.5rem+env(safe-area-inset-bottom,0px))]">
         <div className="flex items-center justify-around py-1.5 px-2">
           {mobileNavItems.map(item => (
             <button
               key={item.key}
               onClick={() => { setSection(item.key); setMoreOpen(false); }}
-              className={`flex flex-col items-center gap-0.5 py-1.5 px-3 rounded-xl transition-colors ${
-                section === item.key ? "text-primary" : "text-muted-foreground"
+              className={`flex flex-col items-center gap-0.5 py-1.5 px-2 sm:px-3 rounded-xl transition-colors touch-manipulation min-w-[56px] ${
+                section === item.key ? "text-primary font-bold" : "text-muted-foreground"
               }`}
             >
               <item.icon className="h-5 w-5" />
-              <span className="text-[10px] font-medium">{item.label}</span>
+              <span className="text-[10px] font-medium truncate max-w-[64px]">{item.label}</span>
             </button>
           ))}
           <button
             onClick={() => setMoreOpen(!moreOpen)}
-            className={`flex flex-col items-center gap-0.5 py-1.5 px-3 rounded-xl transition-colors ${moreOpen ? "text-primary" : "text-muted-foreground"}`}
+            className={`flex flex-col items-center gap-0.5 py-1.5 px-2 sm:px-3 rounded-xl transition-colors touch-manipulation min-w-[56px] ${moreOpen ? "text-primary font-bold" : "text-muted-foreground"}`}
           >
             <MoreHorizontal className="h-5 w-5" />
             <span className="text-[10px] font-medium">More</span>
@@ -2588,19 +2595,31 @@ const AdminPanel = () => {
           {moreOpen && (
             <motion.div
               initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 20 }}
-              className="absolute bottom-full left-0 right-0 border-t border-border/50 bg-background/95 backdrop-blur-2xl p-4"
+              className="absolute bottom-full left-0 right-0 border-t border-border/60 bg-card/98 backdrop-blur-2xl p-4 shadow-2xl max-h-[70vh] overflow-y-auto"
             >
-              <div className="grid grid-cols-4 gap-3">
+              <div className="flex items-center justify-between pb-2.5 mb-3 border-b border-border/60">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
+                  All Super Admin Portals
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setMoreOpen(false)}
+                  className="text-xs font-bold text-primary hover:underline p-1"
+                >
+                  Done
+                </button>
+              </div>
+              <div className="grid grid-cols-3 sm:grid-cols-4 gap-2">
                 {sidebarItems.slice(4).map(item => (
                   <button
                     key={item.key}
                     onClick={() => { setSection(item.key); setMoreOpen(false); }}
-                    className={`flex flex-col items-center gap-1.5 p-3 rounded-xl transition-colors ${
-                      section === item.key ? "bg-primary/10 text-primary" : "text-muted-foreground hover:bg-secondary"
+                    className={`flex flex-col items-center gap-1.5 p-2.5 rounded-xl transition-colors touch-manipulation ${
+                      section === item.key ? "bg-primary/10 text-primary font-bold shadow-xs" : "text-muted-foreground hover:bg-secondary"
                     }`}
                   >
                     <item.icon className="h-5 w-5" />
-                    <span className="text-[10px] font-medium text-center leading-tight">{item.label}</span>
+                    <span className="text-[10px] font-medium text-center leading-tight line-clamp-2">{item.label}</span>
                   </button>
                 ))}
               </div>

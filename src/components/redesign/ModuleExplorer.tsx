@@ -283,7 +283,7 @@ const ModuleExplorer = () => {
         />
 
         {/* Category Switcher Tabs */}
-        <div className="mt-8 flex flex-wrap items-center justify-center gap-2 sm:gap-3">
+        <div className="mt-8 flex flex-wrap items-center justify-center gap-1.5 sm:gap-3">
           {categoryTabs.map((tab) => {
             const Icon = tab.icon;
             const isActive = activeCategory === tab.id;
@@ -292,7 +292,7 @@ const ModuleExplorer = () => {
                 key={tab.id}
                 type="button"
                 onClick={() => setActiveCategory(tab.id)}
-                className={`group relative inline-flex items-center gap-2 rounded-2xl px-4 py-2.5 text-xs font-semibold transition-all duration-300 sm:text-sm ${
+                className={`group relative inline-flex items-center gap-1.5 sm:gap-2 rounded-2xl px-3 py-2 text-xs font-semibold transition-all duration-300 sm:px-4 sm:py-2.5 sm:text-sm touch-manipulation ${
                   isActive
                     ? "bg-gradient-to-r from-primary to-accent text-white shadow-[0_8px_25px_-5px_hsl(var(--primary)/0.5),0_0_20px_hsl(var(--accent)/0.3)]"
                     : "border border-border/80 bg-card/70 text-foreground/80 hover:border-primary/40 hover:bg-card hover:text-foreground"

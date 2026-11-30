@@ -317,7 +317,7 @@ const AdminLogin = () => {
 
   return (
     <ErrorBoundary moduleName="Super Admin Login">
-      <div className="relative min-h-screen bg-gradient-to-br from-[hsl(222_60%_8%)] via-[hsl(215_90%_12%)] to-[hsl(222_60%_8%)] flex items-center justify-center px-5 py-12 overflow-hidden">
+      <div className="relative min-h-screen bg-gradient-to-br from-[hsl(222_60%_8%)] via-[hsl(215_90%_12%)] to-[hsl(222_60%_8%)] flex items-center justify-center px-4 sm:px-5 py-8 sm:py-12 overflow-hidden">
         {/* Radiant Glow Flares */}
         <div
           aria-hidden
@@ -484,7 +484,7 @@ const AdminLogin = () => {
 
         {/* CREDENTIALS STEP */}
         {mfaStep === "credentials" && (
-          <div className="rounded-3xl border border-white/15 bg-card/98 p-7 backdrop-blur-xl shadow-2xl">
+          <div className="rounded-3xl border border-white/15 bg-card/98 p-5 sm:p-7 backdrop-blur-xl shadow-2xl">
             {/* Toggle Mode */}
             <div className="grid grid-cols-2 p-1 bg-secondary rounded-2xl mb-5 border border-border">
               <button

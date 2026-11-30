@@ -6,7 +6,7 @@ import {
   Plus, Mail, Trash2, UserCheck, UserX, ChevronRight, BarChart3, Clock,
   AlertTriangle, Phone, Globe, Palette, BookOpen, Check, ShieldAlert, CreditCard,
   Search, Star, TrendingUp, DollarSign, MapPin, MessageSquare, Eye, RefreshCw,
-  Download, FileDown, ShieldCheck, Receipt, Cpu,
+  Download, FileDown, ShieldCheck, Receipt, Cpu, MoreHorizontal,
 } from "lucide-react";
 import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, CartesianGrid } from "recharts";
 import { Button } from "@/components/ui/button";
@@ -154,6 +154,7 @@ const SchoolDashboard = () => {
   const [reviews, setReviews] = useState<any[]>([]);
   const [section, setSection] = useState<Section>("overview");
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [moreOpen, setMoreOpen] = useState(false);
   const [inviteDialogOpen, setInviteDialogOpen] = useState(false);
   const [onboardingOpen, setOnboardingOpen] = useState(false);
   const [inviteMessage, setInviteMessage] = useState("");
@@ -1761,6 +1762,85 @@ const SchoolDashboard = () => {
             </div>
           )}
       </DashboardShell>
+
+      {/* Mobile bottom nav */}
+      {moreOpen && (
+        <div
+          className="fixed inset-0 z-30 bg-black/40 backdrop-blur-xs lg:hidden"
+          onClick={() => setMoreOpen(false)}
+          aria-hidden="true"
+        />
+      )}
+      <div className="fixed bottom-0 left-0 right-0 z-40 border-t border-border/50 bg-background/95 backdrop-blur-2xl lg:hidden pb-[calc(0.5rem+env(safe-area-inset-bottom,0px))]">
+        <div className="flex items-center justify-around py-1.5 px-2">
+          {sidebarItems.slice(0, 4).map((item) => (
+            <button
+              key={item.key}
+              onClick={() => { setSection(item.key); setMoreOpen(false); }}
+              className={`relative flex flex-col items-center gap-0.5 py-1.5 px-2 sm:px-3 rounded-xl transition-colors touch-manipulation min-w-[56px] ${
+                section === item.key ? "text-primary font-bold" : "text-muted-foreground"
+              }`}
+            >
+              <item.icon className="h-5 w-5" />
+              <span className="text-[10px] font-medium truncate max-w-[64px]">{item.label}</span>
+              {item.badge && item.badge > 0 ? (
+                <span className="absolute top-0.5 right-1 bg-destructive text-destructive-foreground text-[9px] rounded-full h-4 min-w-[16px] px-1 flex items-center justify-center font-bold">
+                  {item.badge}
+                </span>
+              ) : null}
+            </button>
+          ))}
+          <button
+            onClick={() => setMoreOpen(!moreOpen)}
+            className={`flex flex-col items-center gap-0.5 py-1.5 px-2 sm:px-3 rounded-xl transition-colors touch-manipulation min-w-[56px] ${moreOpen ? "text-primary font-bold" : "text-muted-foreground"}`}
+          >
+            <MoreHorizontal className="h-5 w-5" />
+            <span className="text-[10px] font-medium">More</span>
+          </button>
+        </div>
+
+        {/* More flyout */}
+        <AnimatePresence>
+          {moreOpen && (
+            <motion.div
+              initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 20 }}
+              className="absolute bottom-full left-0 right-0 border-t border-border/60 bg-card/98 backdrop-blur-2xl p-4 shadow-2xl max-h-[70vh] overflow-y-auto"
+            >
+              <div className="flex items-center justify-between pb-2.5 mb-3 border-b border-border/60">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
+                  Driving School Modules
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setMoreOpen(false)}
+                  className="text-xs font-bold text-primary hover:underline p-1"
+                >
+                  Done
+                </button>
+              </div>
+              <div className="grid grid-cols-3 sm:grid-cols-4 gap-2">
+                {sidebarItems.slice(4).map(item => (
+                  <button
+                    key={item.key}
+                    onClick={() => { setSection(item.key); setMoreOpen(false); }}
+                    className={`flex flex-col items-center gap-1.5 p-2.5 rounded-xl transition-colors touch-manipulation ${
+                      section === item.key ? "bg-primary/10 text-primary font-bold shadow-xs" : "text-muted-foreground hover:bg-secondary"
+                    }`}
+                  >
+                    <item.icon className="h-5 w-5" />
+                    <span className="text-[10px] font-medium text-center leading-tight line-clamp-2">{item.label}</span>
+                    {item.badge && item.badge > 0 ? (
+                      <span className="bg-destructive text-destructive-foreground text-[9px] rounded-full h-4 min-w-[16px] px-1 flex items-center justify-center font-bold">
+                        {item.badge}
+                      </span>
+                    ) : null}
+                  </button>
+                ))}
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </div>
 
       {/* Invite Dialog - Search by name */}
       <Dialog open={inviteDialogOpen} onOpenChange={(open) => {
