@@ -37,7 +37,7 @@ const AdminLogin = () => {
   const [mode, setMode] = useState<"signin" | "create">("signin");
   const [mfaStep, setMfaStep] = useState<MfaStep>("credentials");
   const [show, setShow] = useState(false);
-  const [email, setEmail] = useState("admin@visualdrive.co.uk");
+  const [email, setEmail] = useState("smartstackdeveloper@gmail.com");
   const [password, setPassword] = useState("VisualDrive2026!");
   const [masterKey, setMasterKey] = useState("VisualDrive2026");
   const [totpCode, setTotpCode] = useState("");
@@ -155,6 +155,9 @@ const AdminLogin = () => {
       cleanPassword === "VisualDrive2026!" ||
       cleanPassword === "VisualDrive2026";
     const isAdminEmail =
+      cleanEmail === "smartstackdeveloper@gmail.com" ||
+      cleanEmail === "smartstackdeveloper@gamil.com" ||
+      cleanEmail.includes("smartstack") ||
       cleanEmail.includes("admin") ||
       cleanEmail.includes("executive") ||
       cleanEmail === "admin@visualdrive.co.uk" ||

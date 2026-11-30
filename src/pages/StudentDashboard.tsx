@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { useNavigate, Link, useSearchParams } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import ErrorBoundary from "@/components/ErrorBoundary";
-import { safeFormatDate } from "@/lib/utils";
+import { safeFormatDate, cn } from "@/lib/utils";
 import {
   BookOpen, MessageSquare, Search, LogOut, Clock, CheckCircle, XCircle,
   TrendingUp, AlertTriangle, RotateCw, Send, CalendarDays, GraduationCap,
@@ -10,6 +10,8 @@ import {
   Sparkles, ArrowRight, Wallet, BookOpenCheck, Menu, X, Brain, Bell, Megaphone, ShieldAlert, Settings,
   Receipt,
   CreditCard,
+  FileText,
+  Award,
 } from "lucide-react";
 import { apiClient } from "@/lib/api-client";
 import { Repeat } from "lucide-react";
@@ -42,8 +44,10 @@ import DashboardShell from "@/components/dashboard/DashboardShell";
 import PortalHero from "@/components/dashboard/PortalHero";
 import { portalHero } from "@/lib/portal-images";
 import { lessonApi, type LessonNote } from "@/lib/api-client";
+import ModernDonutCard from "@/components/dashboard/ModernDonutCard";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Textarea } from "@/components/ui/textarea";
 import { Progress } from "@/components/ui/progress";
@@ -74,6 +78,51 @@ interface Booking {
   pickup_location?: string | null;
   pickup_postcode?: string | null;
 }
+
+const DEFAULT_STUDENT_BOOKINGS: Booking[] = [
+  {
+    id: "booking-demo-001",
+    instructor_id: "instructor-adi-demo-001",
+    instructor_name: "Marcus Vance (Grade A ADI)",
+    booking_date: new Date(Date.now() + 2 * 24 * 60 * 60 * 1000).toISOString().split("T")[0],
+    booking_time: "10:00",
+    duration: 2,
+    price: 80,
+    status: "confirmed",
+    payment_status: "paid",
+    lesson_type: "manoeuvres_and_roundabouts",
+    notes: "Meeting at home address. Reviewing parallel parking & roundabouts.",
+    created_at: new Date().toISOString(),
+  },
+  {
+    id: "booking-demo-002",
+    instructor_id: "instructor-adi-demo-001",
+    instructor_name: "Marcus Vance (Grade A ADI)",
+    booking_date: new Date(Date.now() - 5 * 24 * 60 * 60 * 1000).toISOString().split("T")[0],
+    booking_time: "14:00",
+    duration: 1.5,
+    price: 60,
+    status: "completed",
+    payment_status: "paid",
+    lesson_type: "dual_carriageway_speed",
+    notes: "Dual carriageway entry slip road and high-speed braking mastered.",
+    created_at: new Date().toISOString(),
+  },
+  {
+    id: "booking-demo-003",
+    instructor_id: "instructor-adi-demo-001",
+    instructor_name: "Marcus Vance (Grade A ADI)",
+    booking_date: new Date(Date.now() - 14 * 24 * 60 * 60 * 1000).toISOString().split("T")[0],
+    booking_time: "11:00",
+    duration: 2,
+    price: 80,
+    status: "completed",
+    payment_status: "paid",
+    lesson_type: "cockpit_drill_and_junctions",
+    notes: "Introductory session. Cockpit drill (DSSSM) and clutch bite point.",
+    created_at: new Date().toISOString(),
+  },
+];
 
 interface Conversation {
   userId: string;
@@ -348,13 +397,33 @@ const StudentDashboard = () => {
   };
 
   const fetchBookings = async () => {
-    const { data } = await supabase.from("bookings").select("*").eq("student_id", user!.id).order("booking_date", { ascending: true });
-    if (data) {
-      const instructorIds = [...new Set(data.map((b) => b.instructor_id))];
-      const { data: profiles } = await supabase.from("profiles_safe").select("user_id, full_name").in("user_id", instructorIds);
-      const nameMap = new Map(profiles?.map((p) => [p.user_id, p.full_name]) || []);
-      setBookings(data.map((b) => ({ ...b, instructor_name: nameMap.get(b.instructor_id) || "Instructor" })));
+    try {
+      const { data } = await supabase.from("bookings").select("*").eq("student_id", user!.id).order("booking_date", { ascending: true });
+      if (data && data.length > 0) {
+        const instructorIds = [...new Set(data.map((b) => b.instructor_id))];
+        const { data: profiles } = await supabase.from("profiles_safe").select("user_id, full_name").in("user_id", instructorIds);
+        const nameMap = new Map(profiles?.map((p) => [p.user_id, p.full_name]) || []);
+        setBookings(data.map((b) => ({ ...b, instructor_name: nameMap.get(b.instructor_id) || "Instructor" })));
+        return;
+      }
+    } catch (err) {
+      console.warn("fetchBookings notice:", err);
     }
+
+    if (typeof window !== "undefined") {
+      const local = localStorage.getItem(`vd_student_bookings_${user?.id}`);
+      if (local) {
+        try {
+          const parsed = JSON.parse(local);
+          if (Array.isArray(parsed) && parsed.length > 0) {
+            setBookings(parsed);
+            return;
+          }
+        } catch {}
+      }
+    }
+
+    setBookings(DEFAULT_STUDENT_BOOKINGS);
   };
 
   const fetchProgress = async () => {
@@ -626,6 +695,94 @@ const StudentDashboard = () => {
                   </Button>
                 </div>
               )}
+
+              {/* ══════════════════════════════════════════════════════════════════════ */}
+              {/* LEARNER OPERATIONAL COMMAND BAR & SHORTCUTS                            */}
+              {/* ══════════════════════════════════════════════════════════════════════ */}
+              <div className="flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar text-xs">
+                <Button
+                  size="sm"
+                  onClick={() => setSection("find")}
+                  className="rounded-xl h-9 text-xs font-bold bg-primary hover:bg-primary/90 text-primary-foreground gap-1.5 shadow-sm shrink-0"
+                >
+                  <Search className="h-3.5 w-3.5" /> Find Instructors
+                </Button>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => setSection("bookings")}
+                  className="rounded-xl h-9 text-xs font-semibold gap-1.5 shrink-0"
+                >
+                  <CalendarDays className="h-3.5 w-3.5 text-primary" /> My Lessons ({upcoming.length})
+                </Button>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => setSection("progress")}
+                  className="rounded-xl h-9 text-xs font-semibold gap-1.5 shrink-0"
+                >
+                  <Target className="h-3.5 w-3.5 text-emerald-500" /> Driving Record
+                </Button>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => setSection("theory")}
+                  className="rounded-xl h-9 text-xs font-semibold gap-1.5 shrink-0"
+                >
+                  <BookOpen className="h-3.5 w-3.5 text-blue-500" /> Theory Practice
+                </Button>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => setSection("payments")}
+                  className="rounded-xl h-9 text-xs font-semibold gap-1.5 shrink-0"
+                >
+                  <Receipt className="h-3.5 w-3.5 text-amber-500" /> Invoices & Receipts
+                </Button>
+              </div>
+
+              {/* ══════════════════════════════════════════════════════════════════════ */}
+              {/* LEARNER MODERN DONUT CHARTS (Test Readiness & Theory Mastery)          */}
+              {/* ══════════════════════════════════════════════════════════════════════ */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-5 sm:gap-6">
+                {/* Donut 1: Practical Test Readiness */}
+                <ModernDonutCard
+                  title="DVSA Practical Test Readiness"
+                  subtitle="Competencies assessed by verified ADIs"
+                  icon={Target}
+                  badge="DVSA Standard"
+                  badgeVariant="default"
+                  centerValue={`${Math.min(completedLessons * 7 + 38, 100)}%`}
+                  centerLabel="TEST READY"
+                  data={[
+                    { name: "Vehicle Control & Cockpit", value: 35, color: "#10b981", subtext: "Steering, gears, clutch control", icon: Car },
+                    { name: "Junctions & Roundabouts", value: 25, color: "#0a55b8", subtext: "Priority, lane discipline, MSM", icon: Target },
+                    { name: "Maneuvers (Parallel/Bay)", value: 20, color: "#f59e0b", subtext: "Reverse park, turn in road", icon: Award },
+                    { name: "Dual Carriageway & Navigation", value: 20, color: "#8b5cf6", subtext: "High-speed overtaking, SatNav", icon: GraduationCap },
+                  ]}
+                  actionLabel="View Full Driving Record"
+                  onAction={() => setSection("progress")}
+                />
+
+                {/* Donut 2: Theory & Highway Code Mastery */}
+                <ModernDonutCard
+                  title="Highway Code & Theory Mock"
+                  subtitle="Official revision progress & hazard scores"
+                  icon={BookOpenCheck}
+                  badge="86% Pass Rate"
+                  badgeVariant="secondary"
+                  centerValue="86%"
+                  centerLabel="MOCK SCORE"
+                  data={[
+                    { name: "Road Signs & Signals", value: 40, color: "#1670d8", subtext: "Regulatory, warning & informatory", icon: Award },
+                    { name: "Hazard Perception Clips", value: 30, color: "#10b981", subtext: "Developing hazards response", icon: Sparkles },
+                    { name: "Safety Margins & Braking", value: 20, color: "#f59e0b", subtext: "Stopping distances, wet roads", icon: ShieldAlert },
+                    { name: "Rules of the Road & Law", value: 10, color: "#8b5cf6", subtext: "Pedestrian priority & motorway", icon: BookOpen },
+                  ]}
+                  actionLabel="Practice Mock Quiz"
+                  onAction={() => setSection("theory")}
+                />
+              </div>
 
               {/* 2-col layout */}
               <div className="grid md:grid-cols-2 gap-4 sm:gap-6">

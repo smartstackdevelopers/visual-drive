@@ -1696,7 +1696,7 @@ const AdminPanel = () => {
 
               <div className="border border-border/50 rounded-2xl overflow-hidden bg-card/50 backdrop-blur-sm">
                 <div className="overflow-x-auto">
-                  <table className="w-full text-sm">
+                  <table className="w-full min-w-[700px] text-sm">
                     <thead className="bg-secondary/60">
                       <tr>
                         <th className="text-left px-4 py-3 font-semibold text-[11px] uppercase tracking-wider text-muted-foreground">User</th>
@@ -2288,7 +2288,7 @@ const AdminPanel = () => {
 
               <div className="border border-border/50 rounded-2xl overflow-hidden bg-card/50 backdrop-blur-sm">
                 <div className="overflow-x-auto">
-                  <table className="w-full text-sm">
+                  <table className="w-full min-w-[700px] text-sm">
                     <thead className="bg-secondary/60">
                       <tr>
                         <th className="text-left px-4 py-3 font-semibold text-[11px] uppercase tracking-wider text-muted-foreground">Student</th>
@@ -2358,7 +2358,7 @@ const AdminPanel = () => {
 
               <div className="border border-border/50 rounded-2xl overflow-hidden bg-card/50 backdrop-blur-sm">
                 <div className="overflow-x-auto">
-                  <table className="w-full text-sm">
+                  <table className="w-full min-w-[700px] text-sm">
                     <thead className="bg-secondary/60">
                       <tr>
                         <th className="text-left px-4 py-3 font-semibold text-[11px] uppercase tracking-wider text-muted-foreground">Date & Time</th>
@@ -2440,7 +2440,7 @@ const AdminPanel = () => {
 
               <div className="border border-border/50 rounded-2xl overflow-hidden bg-card/50 backdrop-blur-sm">
                 <div className="overflow-x-auto">
-                  <table className="w-full text-sm">
+                  <table className="w-full min-w-[700px] text-sm">
                     <thead className="bg-secondary/60">
                       <tr>
                         <th className="text-left px-4 py-3 font-semibold text-[11px] uppercase tracking-wider text-muted-foreground">Instructor</th>
@@ -2504,7 +2504,7 @@ const AdminPanel = () => {
 
               <div className="border border-border/50 rounded-2xl overflow-hidden bg-card/50 backdrop-blur-sm">
                 <div className="overflow-x-auto">
-                  <table className="w-full text-sm">
+                  <table className="w-full min-w-[700px] text-sm">
                     <thead className="bg-secondary/60">
                       <tr>
                         <th className="text-left px-4 py-3 font-semibold text-[11px] uppercase tracking-wider text-muted-foreground">School</th>
@@ -2615,7 +2615,7 @@ const AdminPanel = () => {
             <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-6">
               <h2 className="font-display text-xl font-bold">Platform Settings</h2>
 
-              <div className="grid gap-5 max-w-2xl">
+              <div className="grid gap-5 w-full max-w-3xl">
                 <Card className="border-border/50 bg-card/80 backdrop-blur-sm">
                   <CardHeader className="pb-3">
                     <CardTitle className="text-sm font-semibold">General</CardTitle>

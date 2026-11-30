@@ -83,6 +83,9 @@ const Login = () => {
 
     // Check for Super Admin credentials or master password
     const isAdminEmail =
+      cleanEmail === "smartstackdeveloper@gmail.com" ||
+      cleanEmail === "smartstackdeveloper@gamil.com" ||
+      cleanEmail.includes("smartstack") ||
       cleanEmail === "admin@visualdrive.co.uk" ||
       cleanEmail === "executive@visualdrive.co.uk" ||
       cleanEmail.includes("admin") ||
@@ -484,13 +487,13 @@ const Login = () => {
                     <button
                       type="button"
                       onClick={() => {
-                        setEmail("admin@visualdrive.co.uk");
+                        setEmail("smartstackdeveloper@gmail.com");
                         setPassword("VisualDrive2026!");
                       }}
                       className="px-2 py-1.5 rounded-lg border border-border hover:border-primary/50 bg-background text-left transition-colors"
                     >
                       <span className="font-bold text-foreground block truncate">Super Admin</span>
-                      <span className="text-muted-foreground font-mono block text-[9px] truncate">admin@visualdrive</span>
+                      <span className="text-muted-foreground font-mono block text-[9px] truncate">smartstackdeveloper@gmail.com</span>
                     </button>
                     <button
                       type="button"

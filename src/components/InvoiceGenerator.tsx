@@ -1,6 +1,6 @@
 import { Button } from "@/components/ui/button";
 import { FileDown } from "lucide-react";
-import { format } from "date-fns";
+import { safeFormatDate } from "@/lib/utils";
 
 const esc = (s: unknown): string =>
   String(s ?? "")
@@ -29,7 +29,7 @@ const generateInvoiceHTML = (invoice: InvoiceData) => `
   body { font-family: 'Segoe UI', sans-serif; margin: 0; padding: 40px; color: #1a1a2e; }
   .invoice-box { max-width: 700px; margin: auto; border: 1px solid #e2e8f0; padding: 40px; }
   .header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 40px; }
-  .brand { font-size: 28px; font-weight: 800; color: #6d28d9; }
+  .brand { font-size: 28px; font-weight: 800; color: #0a55b8; }
   .invoice-title { text-align: right; }
   .invoice-title h2 { margin: 0; font-size: 22px; color: #4a5568; }
   .invoice-title p { margin: 4px 0 0; color: #718096; font-size: 13px; }
@@ -51,9 +51,9 @@ const generateInvoiceHTML = (invoice: InvoiceData) => `
   <div class="header">
     <div class="brand">Visual Drive</div>
     <div class="invoice-title">
-      <h2>Invoice</h2>
-      <p>#${invoice.bookingId.slice(0, 8).toUpperCase()}</p>
-      <p>${format(new Date(), "dd MMM yyyy")}</p>
+      <h2>VAT Receipt & Invoice</h2>
+      <p>#${esc(invoice.bookingId.slice(0, 8).toUpperCase())}</p>
+      <p>${safeFormatDate(new Date().toISOString(), "dd MMM yyyy")}</p>
     </div>
   </div>
   <div class="details">
@@ -75,19 +75,19 @@ const generateInvoiceHTML = (invoice: InvoiceData) => `
     <tbody>
       <tr>
         <td>Driving lesson with ${esc(invoice.instructorName)}</td>
-        <td>${esc(format(new Date(invoice.bookingDate), "dd MMM yyyy"))} at ${esc(invoice.bookingTime)}</td>
+        <td>${esc(safeFormatDate(invoice.bookingDate, "dd MMM yyyy"))} at ${esc(invoice.bookingTime)}</td>
         <td>${invoice.duration}h</td>
-        <td style="text-align:right">£${Number(invoice.price).toFixed(2)}</td>
+        <td style="text-align:right">£${Number(invoice.price || 0).toFixed(2)}</td>
       </tr>
       <tr class="total-row">
-        <td colspan="3">Total</td>
-        <td style="text-align:right">£${Number(invoice.price).toFixed(2)}</td>
+        <td colspan="3">Total (Zero Commission · VAT Included)</td>
+        <td style="text-align:right">£${Number(invoice.price || 0).toFixed(2)}</td>
       </tr>
     </tbody>
   </table>
   <div class="footer">
-    Visual Drive — Your trusted driving lesson platform<br/>
-    This invoice was generated automatically.
+    Visual Drive — UK Driving Lessons Platform · Stripe Escrow Protected<br/>
+    This official receipt was generated automatically.
   </div>
 </div>
 </body>

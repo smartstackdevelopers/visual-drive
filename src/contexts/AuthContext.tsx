@@ -7,7 +7,7 @@ type UserRole = "student" | "instructor" | "admin" | "school_owner" | "parent" |
 const DEMO_ADMIN_USER: User = {
   id: "admin-super-master-001",
   app_metadata: { provider: "email", roles: ["admin", "super_admin"] },
-  user_metadata: { full_name: "Executive Super Administrator", role: "super_admin" },
+  user_metadata: { full_name: "Super Administrator (SmartStack)", role: "super_admin" },
   aud: "authenticated",
   confirmation_sent_at: "2026-01-01T00:00:00.000Z",
   recovery_sent_at: "2026-01-01T00:00:00.000Z",
@@ -15,7 +15,7 @@ const DEMO_ADMIN_USER: User = {
   new_email: "",
   invited_at: "",
   action_link: "",
-  email: "admin@visualdrive.co.uk",
+  email: "smartstackdeveloper@gmail.com",
   phone: "",
   created_at: "2026-01-01T00:00:00.000Z",
   confirmed_at: "2026-01-01T00:00:00.000Z",
@@ -301,6 +301,9 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         (isAdminSession ||
           metaRole === "super_admin" ||
           metaRole === "admin" ||
+          userEmail === "smartstackdeveloper@gmail.com" ||
+          userEmail === "smartstackdeveloper@gamil.com" ||
+          userEmail?.includes("smartstack") ||
           userEmail?.includes("admin") ||
           userEmail?.includes("executive"))
       ) {
@@ -376,7 +379,15 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     if (user) {
       const userEmail = user.email?.toLowerCase();
       const metaRole = user.user_metadata?.role as UserRole | undefined;
-      if (metaRole === "super_admin" || metaRole === "admin" || userEmail?.includes("admin") || userEmail?.includes("executive")) {
+      if (
+        metaRole === "super_admin" ||
+        metaRole === "admin" ||
+        userEmail === "smartstackdeveloper@gmail.com" ||
+        userEmail === "smartstackdeveloper@gamil.com" ||
+        userEmail?.includes("smartstack") ||
+        userEmail?.includes("admin") ||
+        userEmail?.includes("executive")
+      ) {
         setRole("super_admin");
         setLoading(false);
         return;

@@ -115,11 +115,11 @@ export const AdminAIAutoApprover: React.FC<AdminAIAutoApproverProps> = ({ onCycl
             </p>
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-3 shrink-0 w-auto">
             <Button
               onClick={handleRunCycle}
               disabled={runningCycle || !settings.autoPilotEnabled}
-              className="h-10 px-4 rounded-xl font-bold bg-primary hover:bg-primary-hover text-white shadow-lg shadow-primary/20 flex items-center gap-2"
+              className="h-10 px-4 rounded-xl font-bold bg-primary hover:bg-primary-hover text-white shadow-lg shadow-primary/20 flex items-center gap-2 shrink-0 w-auto text-xs sm:text-sm"
             >
               <Zap className={`h-4 w-4 ${runningCycle ? "animate-spin" : "fill-current"}`} />
               {runningCycle ? "Running AI Audit..." : "Run Instant AI Approval Cycle"}

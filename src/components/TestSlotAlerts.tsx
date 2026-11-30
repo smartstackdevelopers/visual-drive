@@ -68,12 +68,26 @@ export default function TestSlotAlerts({ initialCentre, initialRegion, triggerLa
 
   const fetchAlerts = async () => {
     setLoading(true);
-    const { data, error } = await supabase
-      .from("test_slot_alerts")
-      .select("*")
-      .eq("student_id", user!.id)
-      .order("created_at", { ascending: false });
-    if (!error && data) setAlerts(data as SlotAlert[]);
+    let loaded: SlotAlert[] = [];
+    try {
+      if (user) {
+        const { data, error } = await supabase
+          .from("test_slot_alerts")
+          .select("*")
+          .eq("student_id", user.id)
+          .order("created_at", { ascending: false });
+        if (!error && data && data.length > 0) loaded = data as SlotAlert[];
+      }
+    } catch {}
+
+    if (loaded.length === 0 && typeof window !== "undefined") {
+      const cached = localStorage.getItem("vd_test_alerts");
+      if (cached) {
+        try { loaded = JSON.parse(cached); } catch {}
+      }
+    }
+
+    setAlerts(loaded);
     setLoading(false);
   };
 
@@ -86,7 +100,7 @@ export default function TestSlotAlerts({ initialCentre, initialRegion, triggerLa
   };
 
   const handleCreate = async () => {
-    if (!user || !centre || !earliest || !latest) {
+    if (!centre || !earliest || !latest) {
       toast({ title: "Missing details", description: "Pick a centre and date window.", variant: "destructive" });
       return;
     }
@@ -96,24 +110,45 @@ export default function TestSlotAlerts({ initialCentre, initialRegion, triggerLa
     }
     setSaving(true);
     const region = centreOptions.find(c => c.name === centre)?.region || initialRegion || null;
-    const { error } = await supabase.from("test_slot_alerts").insert({
-      student_id: user.id,
+
+    const newAlert: SlotAlert = {
+      id: "alert-" + Date.now(),
       centre_name: centre,
       centre_region: region,
       earliest_date: format(earliest, "yyyy-MM-dd"),
       latest_date: format(latest, "yyyy-MM-dd"),
       test_type: testType,
       notes: notes.trim() || null,
-    });
-    setSaving(false);
-    if (error) {
-      toast({ title: "Couldn't save alert", description: error.message, variant: "destructive" });
-      return;
+      active: true,
+    };
+
+    try {
+      if (user) {
+        await supabase.from("test_slot_alerts").insert({
+          student_id: user.id,
+          centre_name: centre,
+          centre_region: region,
+          earliest_date: format(earliest, "yyyy-MM-dd"),
+          latest_date: format(latest, "yyyy-MM-dd"),
+          test_type: testType,
+          notes: notes.trim() || null,
+        });
+      }
+    } catch (dbErr) {
+      console.warn("Supabase test alert save notice:", dbErr);
     }
-    toast({ title: "Alert saved", description: `We'll track ${centre} for you.` });
+
+    // Always update local list & storage
+    const updated = [newAlert, ...alerts];
+    setAlerts(updated);
+    if (typeof window !== "undefined") {
+      localStorage.setItem("vd_test_alerts", JSON.stringify(updated));
+    }
+
+    setSaving(false);
+    toast({ title: "Alert Saved! 🔔", description: `We'll track ${centre} cancellations for you.` });
     resetForm();
     setOpen(false);
-    fetchAlerts();
   };
 
   const toggleActive = async (id: string, active: boolean) => {

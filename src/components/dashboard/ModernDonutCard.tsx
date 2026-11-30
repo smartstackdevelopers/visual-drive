@@ -109,9 +109,9 @@ export default function ModernDonutCard({
       </CardHeader>
 
       <CardContent className="px-5 sm:px-6 pb-5 pt-2">
-        <div className="flex flex-col sm:flex-row items-center gap-5 sm:gap-6">
+        <div className="flex flex-col items-center gap-4">
           {/* Donut Chart with Center Display */}
-          <div className="relative h-44 w-44 shrink-0 flex items-center justify-center">
+          <div className="relative h-44 w-44 shrink-0 flex items-center justify-center mx-auto">
             {validData.length > 0 ? (
               <ResponsiveContainer width="100%" height="100%">
                 <PieChart>
@@ -158,7 +158,7 @@ export default function ModernDonutCard({
           </div>
 
           {/* Breakdown Legend List */}
-          <div className="flex-1 w-full space-y-2 min-w-0">
+          <div className="w-full space-y-1.5 min-w-0">
             {validData.map((item, idx) => {
               const ItemIcon = item.icon;
               const percentage = totalValue > 0 ? Math.round((item.value / totalValue) * 100) : 0;
