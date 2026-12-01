@@ -54,9 +54,7 @@ const DEFAULT_SUPPORT_TICKETS: SupportTicket[] = [
     priority: "high",
     category: "instructor_verification",
     user_id: "instructor-001",
-    user_email: "marcus.vance@visualdrive.co.uk",
-    user_name: "Marcus Vance (ADI)",
-    user_role: "instructor",
+    metadata: { user_email: "marcus.vance@visualdrive.co.uk", user_name: "Marcus Vance (ADI)", user_role: "instructor" },
     created_at: new Date(Date.now() - 3600000 * 4).toISOString(),
     updated_at: new Date(Date.now() - 3600000 * 2).toISOString(),
   },
@@ -65,13 +63,11 @@ const DEFAULT_SUPPORT_TICKETS: SupportTicket[] = [
     ticket_number: "TKT-8492",
     subject: "24-Hour Notice Lesson Cancellation & Escrow Credit",
     description: "My instructor had a mechanical breakdown today. I cancelled with full 24h notice under POL-CAN-02. Please ensure my £75 escrow balance is credited.",
-    status: "in_progress",
+    status: "assigned",
     priority: "medium",
     category: "payment",
     user_id: "student-001",
-    user_email: "alex.thompson@gmail.com",
-    user_name: "Alex Thompson (Learner)",
-    user_role: "student",
+    metadata: { user_email: "alex.thompson@gmail.com", user_name: "Alex Thompson (Learner)", user_role: "student" },
     created_at: new Date(Date.now() - 3600000 * 12).toISOString(),
     updated_at: new Date(Date.now() - 3600000 * 1).toISOString(),
   },
@@ -84,9 +80,7 @@ const DEFAULT_SUPPORT_TICKETS: SupportTicket[] = [
     priority: "urgent",
     category: "technical",
     user_id: "school-001",
-    user_email: "fleet@apexdriving.co.uk",
-    user_name: "Apex Driving Academy",
-    user_role: "school_owner",
+    metadata: { user_email: "fleet@apexdriving.co.uk", user_name: "Apex Driving Academy", user_role: "school_owner" },
     created_at: new Date(Date.now() - 3600000 * 18).toISOString(),
     updated_at: new Date(Date.now() - 3600000 * 5).toISOString(),
   },
@@ -99,9 +93,7 @@ const DEFAULT_SUPPORT_TICKETS: SupportTicket[] = [
     priority: "low",
     category: "safeguarding",
     user_id: "parent-001",
-    user_email: "helen.watson@gmail.com",
-    user_name: "Helen Watson (Parent)",
-    user_role: "parent",
+    metadata: { user_email: "helen.watson@gmail.com", user_name: "Helen Watson (Parent)", user_role: "parent" },
     created_at: new Date(Date.now() - 3600000 * 48).toISOString(),
     updated_at: new Date(Date.now() - 3600000 * 24).toISOString(),
   },
@@ -195,7 +187,7 @@ export const SupportTicketDashboard: React.FC<Props> = ({ schoolId, isStaff = tr
       toast({ title: "Reply sent", description: "Customer will receive the response." });
       fetchTickets();
     } else {
-      toast({ title: "Failed to send reply", description: res.error?.message, variant: "destructive" });
+      toast({ title: "Failed to send reply", description: res.error, variant: "destructive" });
     }
     setSendingReply(false);
   };

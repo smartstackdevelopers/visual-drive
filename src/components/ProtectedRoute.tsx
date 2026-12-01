@@ -125,7 +125,6 @@ const ProtectedRoute = ({ children, requiredRole }: ProtectedRouteProps) => {
   if (requiredRole && role !== requiredRole) {
     if (role === "school_owner") return <Navigate to="/school-dashboard" replace />;
     if (role === "parent") return <Navigate to="/parent-dashboard" replace />;
-    if (role === "support") return <Navigate to="/admin" replace />;
     return <Navigate to={role === "instructor" ? "/instructor-dashboard" : "/student-dashboard"} replace />;
   }
 

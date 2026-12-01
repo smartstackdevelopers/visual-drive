@@ -7,7 +7,6 @@ import {
   theoryApi,
   aiApi,
   stripeApi,
-  type Booking,
   type LessonNote,
   type MockTestAttempt,
   type ReadinessScoreRecord,

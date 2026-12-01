@@ -99,7 +99,7 @@ const CalendarSync = ({ role = "instructor" }: CalendarSyncProps) => {
         });
         await loadData();
       } else {
-        throw new Error(res.error?.message || "Failed to connect");
+        throw new Error(res.error || "Failed to connect");
       }
     } catch (err: any) {
       toast({

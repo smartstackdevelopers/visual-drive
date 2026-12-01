@@ -374,10 +374,11 @@ describe("Phase 6.2: Theory Tests, Test-Ready Score & Parent Analytics", () => {
         }),
       });
 
-      const res = await theoryApi.verifyReadinessScore(
-        "score-1",
-        "Checked mirror checks and safe roundabout entry in practical drive."
-      );
+      const res = await theoryApi.verifyReadinessScore({
+        student_id: "student-1",
+        verified: true,
+        notes: "Checked mirror checks and safe roundabout entry in practical drive.",
+      });
 
       expect(res.success).toBe(true);
       expect(res.data?.instructor_verified).toBe(true);

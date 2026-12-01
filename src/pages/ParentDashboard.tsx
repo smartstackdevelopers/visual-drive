@@ -68,6 +68,7 @@ interface LessonNote {
   objectives?: string;
   homework?: string;
   homework_recommendations?: string;
+  areas_for_improvement?: string;
   next_lesson_objectives?: string;
   skills_practised?: string[];
   skills_completed?: string[];
@@ -90,6 +91,8 @@ const ParentDashboard = () => {
   useSEO({
     title: "Parent & Guardian Dashboard | VisualDrive UK",
     description: "Monitor your learner driver's progress, lesson schedule, and ICO consent safeguards.",
+    path: "/parent-dashboard",
+    noIndex: true,
   });
 
   const { user, signOut } = useAuth();

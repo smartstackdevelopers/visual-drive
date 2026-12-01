@@ -209,7 +209,13 @@ const InstructorDashboard = () => {
     if (!selectedStudent || !studentReadinessScore?.id) return;
     setVerifyingReadiness(true);
     try {
-      await apiClient.theory.verifyReadinessScore(studentReadinessScore.id, readinessNotes);
+      const res = await apiClient.theory.verifyReadinessScore({
+        student_id: selectedStudent,
+        verified: true,
+        notes: readinessNotes,
+        verified_by: user?.id,
+      });
+      if (!res.success) throw new Error(res.error || "Failed to verify readiness");
       setStudentReadinessScore({
         ...studentReadinessScore,
         instructor_verified: true,

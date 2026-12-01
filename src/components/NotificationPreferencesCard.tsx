@@ -62,7 +62,7 @@ export const NotificationPreferencesCard = ({ role = "student" }: Props) => {
           description: "Your notification settings have been updated.",
         });
       } else {
-        throw new Error(res.error?.message || "Could not save preferences");
+        throw new Error(res.error || "Could not save preferences");
       }
     } catch (err: any) {
       toast({

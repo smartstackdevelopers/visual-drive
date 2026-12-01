@@ -1640,7 +1640,7 @@ export const aiApi = {
     category?: string;
     explanation?: string;
     schoolId?: string;
-  }): Promise<ApiResponse<{ explanation: string; ruleReference?: string; sourceContext?: string }>> {
+  }): Promise<ApiResponse<{ explanation: string; ruleReference?: string; sourceContext?: string; disclaimer?: string }>> {
     try {
       const qText = params.questionText || params.question || "";
       const chosen = params.chosenOption || params.userAnswer || "";
@@ -2723,12 +2723,8 @@ export interface ReadinessScoreRecord {
     | "approaching_readiness"
     | "test_ready"
     | "further_practice_recommended";
-  factors: {
-    mockPerformance: number;
-    theoryConsistency: number;
-    instructorCompetencies: number;
-    practicalLessons: number;
-  };
+  // Keyed by factor label, e.g. { "Mock Test Performance": 85 }
+  factors: Record<string, number>;
   weak_topics?: string[];
   instructor_verified?: boolean;
   verified_by?: string | null;
@@ -2804,6 +2800,8 @@ export const theoryApi = {
     readiness_category: string;
     factors: any;
     weak_topics?: string[];
+    instructor_verified?: boolean;
+    verification_notes?: string | null;
   }): Promise<ApiResponse<ReadinessScoreRecord>> {
     try {
       const { data, error } = await supabase
@@ -2816,6 +2814,8 @@ export const theoryApi = {
             readiness_category: params.readiness_category,
             factors: params.factors,
             weak_topics: params.weak_topics || [],
+            ...(params.instructor_verified !== undefined && { instructor_verified: params.instructor_verified }),
+            ...(params.verification_notes !== undefined && { verification_notes: params.verification_notes }),
             calculated_at: new Date().toISOString(),
           },
           { onConflict: "student_id" }

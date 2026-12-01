@@ -52,7 +52,8 @@ export const PersonalAILearningAssistant: React.FC<PersonalAILearningAssistantPr
       }
     }
 
-    const mockScores = progress?.mockAttempts?.map((m: any) => m.score) || [42, 45, 41];
+    // Theory progress only keeps the best mock score, not each attempt
+    const mockScores = progress?.mock?.attempts ? [progress.mock.bestScore] : [42, 45, 41];
 
     return {
       studentId: user?.id || "learner-1",

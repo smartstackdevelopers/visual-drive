@@ -242,7 +242,8 @@ describe("Phase 7.2: Security Audit & UK GDPR Compliance Testing", () => {
         error: null,
       });
 
-      const { data, error } = await supabase.rpc("export_my_user_data");
+      const { data: raw, error } = await supabase.rpc("export_my_user_data");
+      const data = raw as typeof mockDsarData;
 
       expect(error).toBeNull();
       expect(data.profile.email).toBe("jane.doe@example.co.uk");

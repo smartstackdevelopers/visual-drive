@@ -303,7 +303,7 @@ export const UnifiedAIChat = ({
                 setActiveConversationId(fallbackRes.data.conversationId);
               }
             } else {
-              throw new Error(fallbackRes.error?.message || "AI service unavailable");
+              throw new Error(fallbackRes.error || "AI service unavailable");
             }
             setIsGenerating(false);
             abortControllerRef.current = null;
@@ -363,7 +363,7 @@ export const UnifiedAIChat = ({
         ]);
         toast({ title: "Study Plan Generated", description: "Personalized based on your weak areas and test date." });
       } else {
-        throw new Error(res.error?.message || "Failed to generate study plan");
+        throw new Error(res.error || "Failed to generate study plan");
       }
     } catch (err: any) {
       toast({ title: "Error", description: err.message, variant: "destructive" });
@@ -417,7 +417,7 @@ export const UnifiedAIChat = ({
           description: "Our human support team has been notified.",
         });
       } else {
-        throw new Error(res.error?.message || "Failed to escalate ticket");
+        throw new Error(res.error || "Failed to escalate ticket");
       }
     } catch (err: any) {
       toast({
