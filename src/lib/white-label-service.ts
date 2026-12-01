@@ -5,6 +5,7 @@
  */
 
 import { supabase } from "@/integrations/supabase/client";
+import type { Json, TablesUpdate } from "@/integrations/supabase/types";
 
 export interface BrandColors {
   primary: string;
@@ -237,7 +238,7 @@ export async function updateSchoolWhiteLabelConfig(
     }
 
     // 3. Prepare core payload that is guaranteed to match the remote driving_schools schema
-    const corePayload: Record<string, any> = {};
+    const corePayload: TablesUpdate<"driving_schools"> = {};
     if (config.name !== undefined) corePayload.name = config.name;
     if (config.logoUrl !== undefined) corePayload.logo_url = config.logoUrl;
     if (config.brandColors?.primary !== undefined) {
@@ -245,11 +246,11 @@ export async function updateSchoolWhiteLabelConfig(
     }
 
     // 4. Extended payload including unmigrated columns if present in schema
-    const extendedPayload: Record<string, any> = { ...corePayload };
+    const extendedPayload: TablesUpdate<"driving_schools"> = { ...corePayload };
     if (config.slug !== undefined) extendedPayload.slug = config.slug.toLowerCase().trim();
-    if (config.brandColors !== undefined) extendedPayload.brand_colors = config.brandColors;
+    if (config.brandColors !== undefined) extendedPayload.brand_colors = config.brandColors as unknown as Json;
     if (config.whiteLabelEnabled !== undefined) extendedPayload.white_label_enabled = config.whiteLabelEnabled;
-    if (config.businessDetails !== undefined) extendedPayload.business_details = config.businessDetails;
+    if (config.businessDetails !== undefined) extendedPayload.business_details = config.businessDetails as unknown as Json;
 
     // First attempt update with full extended payload
     const { error: extendedError } = await supabase
@@ -300,10 +301,11 @@ export async function verifyCustomDomain(
     });
 
     if (error) throw error;
-    if (data && data.success) {
-      return { success: true, status: data.status };
+    const result = data as { success?: boolean; status?: string; error?: string } | null;
+    if (result && result.success) {
+      return { success: true, status: result.status };
     }
-    return { success: false, error: data?.error || "DNS verification check failed." };
+    return { success: false, error: result?.error || "DNS verification check failed." };
   } catch (err: any) {
     return { success: false, error: err.message || "Failed to verify domain." };
   }

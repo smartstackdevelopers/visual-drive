@@ -38,16 +38,22 @@ export default function StudentProfileSettings({ userId, onProfileUpdated }: Stu
       try {
         const { data, error } = await supabase
           .from("profiles")
-          .select("full_name, phone, postcode, transmission_type, is_minor, parental_consent_status, avatar_url")
+          .select("full_name, phone, transmission_type, is_minor, parental_consent_status, avatar_url")
           .eq("user_id", userId)
           .single();
 
         if (data) {
+          // profiles has no postcode column; the learner's postcode is kept in the local cache
+          let cachedPostcode = "";
+          try {
+            const cached = typeof window !== "undefined" ? localStorage.getItem(`vd_profile_${userId}`) : null;
+            cachedPostcode = cached ? JSON.parse(cached).postcode || "" : "";
+          } catch {}
           setAvatarUrl(data.avatar_url || null);
           setForm({
             fullName: data.full_name || "",
             phone: data.phone || "",
-            postcode: data.postcode || "",
+            postcode: cachedPostcode,
             transmission: data.transmission_type || "manual",
             dob: "",
             isMinor: data.is_minor || false,
@@ -103,14 +109,13 @@ export default function StudentProfileSettings({ userId, onProfileUpdated }: Stu
       try {
         await supabase
           .from("profiles")
-          .upsert({
-            user_id: userId,
+          .update({
             full_name: form.fullName.trim(),
             phone: form.phone.trim(),
-            postcode: form.postcode.trim().toUpperCase(),
             transmission_type: form.transmission,
             updated_at: new Date().toISOString(),
-          }, { onConflict: "user_id" });
+          })
+          .eq("user_id", userId);
       } catch (dbErr) {
         console.warn("Supabase profile save notice:", dbErr);
       }

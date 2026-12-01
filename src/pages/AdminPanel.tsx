@@ -34,6 +34,7 @@ import { format } from "date-fns";
 import EmailDashboard from "@/components/EmailDashboard";
 import DarkModeToggle from "@/components/DarkModeToggle";
 import DashboardShell from "@/components/dashboard/DashboardShell";
+import VisualDriveLogo from "@/components/VisualDriveLogo";
 import PortalHero from "@/components/dashboard/PortalHero";
 import { portalHero } from "@/lib/portal-images";
 import LaunchPlatformButton from "@/components/LaunchPlatformButton";
@@ -1103,12 +1104,8 @@ const AdminPanel = () => {
       <DashboardShell
         brand={{
           name: "Admin Panel",
-          tagline: "Visual Drive",
-          logo: (
-            <div className="h-9 w-9 rounded-xl bg-gradient-to-br from-primary to-primary/60 flex items-center justify-center shadow-sm">
-              <Shield className="h-5 w-5 text-primary-foreground" />
-            </div>
-          ),
+          tagline: "VisualDrive",
+          logo: <VisualDriveLogo size="sm" showText={false} />,
         }}
         navItems={sidebarItems.map((item) => ({
           ...item,

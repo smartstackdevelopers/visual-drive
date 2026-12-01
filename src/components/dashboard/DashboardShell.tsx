@@ -4,6 +4,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { LogOut, Menu, X, ChevronRight, Search as SearchIcon, LucideIcon } from "lucide-react";
 import NotificationsBell from "@/components/NotificationsBell";
 import DarkModeToggle from "@/components/DarkModeToggle";
+import VisualDriveLogo from "@/components/VisualDriveLogo";
 
 export interface DashboardNavItem {
   key: string;
@@ -89,17 +90,20 @@ export default function DashboardShell({
       >
         {/* Brand */}
         <div className="px-5 py-4 border-b border-border/60 flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            {brand.logo ?? (
-              <div className="h-9 w-9 rounded-xl bg-gradient-to-br from-primary via-primary to-[hsl(220_90%_28%)] flex items-center justify-center shadow-[0_6px_16px_-6px_hsl(var(--primary)/0.6)] ring-1 ring-primary/30">
-                <span className="text-[13px] font-bold text-primary-foreground tracking-tight">VD</span>
-              </div>
-            )}
-            <div>
-              <h1 className="font-display text-[14px] font-semibold tracking-tight leading-none">
-                {brand.name}
-              </h1>
-              <p className="text-[10px] text-muted-foreground mt-1 uppercase tracking-[0.16em]">
+          <div className="flex items-center gap-3 min-w-0">
+            {brand.logo ?? <VisualDriveLogo size="sm" showText={false} />}
+            <div className="min-w-0">
+              {brand.name === "Visual Drive" || brand.name === "VisualDrive" ? (
+                <h1 className="font-display text-[15px] font-extrabold tracking-[-0.02em] leading-none truncate">
+                  <span className="text-[#031538] dark:text-white">Visual</span>
+                  <span className="text-[#0066ff] dark:text-[#148eff]">Drive</span>
+                </h1>
+              ) : (
+                <h1 className="font-display text-[14px] font-semibold tracking-tight leading-none truncate">
+                  {brand.name}
+                </h1>
+              )}
+              <p className="text-[10px] text-muted-foreground mt-1 uppercase tracking-[0.16em] truncate">
                 {brand.tagline}
               </p>
             </div>

@@ -177,9 +177,11 @@ export const profileApi = {
 
   async updateProfile(userId: string, updates: Partial<UserProfile>): Promise<ApiResponse<UserProfile>> {
     try {
+      // email lives on auth.users, not profiles — never send it in a profiles update
+      const { email: _email, ...profileUpdates } = updates;
       const { data, error } = await supabase
         .from("profiles")
-        .update(updates)
+        .update(profileUpdates)
         .eq("user_id", userId)
         .select()
         .single();
@@ -326,7 +328,7 @@ export const bookingApi = {
           } as any);
 
           if (!rpcErr && Array.isArray(rpcData) && rpcData.length > 0) {
-            const res = rpcData[0];
+            const res = rpcData[0] as { is_available?: boolean; conflict_reason?: string };
             return {
               data: { hasConflict: !res.is_available, reason: res.conflict_reason },
               error: null,
@@ -737,7 +739,8 @@ export const bookingApi = {
     try {
       const { error } = await supabase.from("cancellation_requests").insert({
         booking_id: bookingId,
-        user_id: userId,
+        requested_by: userId,
+        request_type: "student_request",
         reason,
         status: "pending",
       });
@@ -1226,9 +1229,12 @@ export const schoolApi = {
 
   async inviteInstructor(schoolId: string, email: string): Promise<ApiResponse<void>> {
     try {
+      const { data: authData } = await supabase.auth.getUser();
+      if (!authData.user) throw new Error("You must be signed in to invite instructors.");
       const { error } = await supabase.from("school_invitations").insert({
         school_id: schoolId,
         instructor_email: email.trim().toLowerCase(),
+        invited_by: authData.user.id,
         status: "pending",
       });
       if (error) throw error;
@@ -1692,7 +1698,7 @@ export const aiApi = {
         p_limit: limit,
       });
       if (error) throw error;
-      return { data: data || [], error: null, success: true };
+      return { data: Array.isArray(data) ? data : [], error: null, success: true };
     } catch (err) {
       return { data: null, error: normalizeApiError(err), success: false };
     }
@@ -2119,7 +2125,7 @@ export const gdprApi = {
     try {
       const { data, error } = await supabase.rpc("export_my_user_data");
       if (error) throw error;
-      return { data, error: null, success: true };
+      return { data: (data ?? {}) as Record<string, any>, error: null, success: true };
     } catch (err) {
       return { data: null, error: normalizeApiError(err), success: false };
     }

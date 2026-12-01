@@ -734,8 +734,9 @@ export async function approveWorkflowExecution(
     });
 
     if (error) throw error;
-    if (data && data.success) return { success: true };
-    return { success: false, error: data?.error || "Failed to approve workflow execution." };
+    const result = data as { success?: boolean; error?: string } | null;
+    if (result && result.success) return { success: true };
+    return { success: false, error: result?.error || "Failed to approve workflow execution." };
   } catch (err: any) {
     return { success: false, error: err.message || "Approval request failed." };
   }
@@ -755,8 +756,9 @@ export async function rollbackWorkflowExecution(
     });
 
     if (error) throw error;
-    if (data && data.success) return { success: true };
-    return { success: false, error: data?.error || "Failed to roll back workflow execution." };
+    const result = data as { success?: boolean; error?: string } | null;
+    if (result && result.success) return { success: true };
+    return { success: false, error: result?.error || "Failed to roll back workflow execution." };
   } catch (err: any) {
     return { success: false, error: err.message || "Rollback request failed." };
   }

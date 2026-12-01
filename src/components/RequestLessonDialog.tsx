@@ -178,11 +178,22 @@ const RequestLessonDialog = ({
     // 1. Fetch instructor profile
     supabase
       .from("profiles")
-      .select("holiday_mode, min_booking_notice_hours, max_advance_booking_days, hourly_rate, lesson_rate_1_5h, lesson_rate_2h, test_day_hire_rate, teaching_postcodes")
+      .select("holiday_mode, min_booking_notice_hours, max_advance_booking_days, hourly_rate, rate_90min, rate_120min, test_day_fee, postcodes")
       .eq("user_id", instructorUserId)
       .maybeSingle()
       .then(({ data }) => {
-        if (data) setInstructorProfile(data);
+        if (data) {
+          setInstructorProfile({
+            holiday_mode: data.holiday_mode,
+            min_booking_notice_hours: data.min_booking_notice_hours,
+            max_advance_booking_days: data.max_advance_booking_days,
+            hourly_rate: data.hourly_rate ?? undefined,
+            lesson_rate_1_5h: data.rate_90min ?? undefined,
+            lesson_rate_2h: data.rate_120min ?? undefined,
+            test_day_hire_rate: data.test_day_fee ?? undefined,
+            teaching_postcodes: data.postcodes ?? undefined,
+          });
+        }
       });
 
     // 2. Fetch weekly availability

@@ -117,9 +117,29 @@ export const InstructorVoiceToNotes = ({ students }: { students?: StudentOption[
     try {
       const fullNoteText = `${structuredNotes.summary}\n\nStrengths:\n${structuredNotes.strengths.map((s: string) => `• ${s}`).join("\n")}\n\nAreas for Improvement:\n${structuredNotes.areasForImprovement.map((a: string) => `• ${a}`).join("\n")}\n\nHomework:\n${structuredNotes.homework.map((h: string) => `• ${h}`).join("\n")}`;
 
+      const { data: authData } = await supabase.auth.getUser();
+      const instructorId = authData.user?.id;
+      if (!instructorId) throw new Error("You must be signed in to save lesson notes.");
+
+      // lesson_notes rows belong to a booking: attach the note to the latest lesson with this student
+      const { data: booking, error: bookingError } = await supabase
+        .from("bookings")
+        .select("id")
+        .eq("instructor_id", instructorId)
+        .eq("student_id", selectedStudentId)
+        .order("booking_date", { ascending: false })
+        .limit(1)
+        .maybeSingle();
+      if (bookingError) throw bookingError;
+      if (!booking) throw new Error("No lesson booking found with this student to attach the notes to.");
+
       const { error } = await supabase.from("lesson_notes").insert({
+        booking_id: booking.id,
+        instructor_id: instructorId,
         student_id: selectedStudentId,
-        notes: fullNoteText,
+        content: fullNoteText,
+        areas_for_improvement: structuredNotes.areasForImprovement.join("\n") || null,
+        homework: structuredNotes.homework.join("\n") || null,
       });
 
       if (error) throw error;

@@ -374,8 +374,8 @@ export async function getPlatformBiAnalytics(
   // Fallback: Aggregate directly using existing tables
   const [schoolsRes, instructorsRes, studentsRes, bookingsRes, paymentsRes, aiRes] = await Promise.all([
     supabase.from("driving_schools").select("id, verification_status, subscription_active"),
-    supabase.from("profiles").select("id").eq("role", "instructor"),
-    supabase.from("profiles").select("id").eq("role", "student"),
+    supabase.from("user_roles").select("id").eq("role", "instructor"),
+    supabase.from("user_roles").select("id").eq("role", "student"),
     supabase.from("bookings").select("id, price, status, booking_date, created_at").gte("created_at", startDate),
     supabase.from("payments").select("id, amount, application_fee_amount, status, created_at").gte("created_at", startDate),
     supabase.from("ai_usage_logs").select("id, prompt_tokens, completion_tokens, duration_ms, status").gte("created_at", startDate),

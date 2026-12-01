@@ -409,8 +409,9 @@ export async function retryDeadLetterJob(jobId: string): Promise<{ success: bool
       job_uuid: jobId,
     });
     if (error) throw error;
-    if (data && data.success) return { success: true };
-    return { success: false, error: data?.error || "Retry failed." };
+    const result = data as { success?: boolean; error?: string } | null;
+    if (result && result.success) return { success: true };
+    return { success: false, error: result?.error || "Retry failed." };
   } catch (err: any) {
     return { success: false, error: err.message || "Failed to trigger retry." };
   }

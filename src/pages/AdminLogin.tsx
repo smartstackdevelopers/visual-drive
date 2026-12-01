@@ -340,7 +340,7 @@ const AdminLogin = () => {
           {/* Brand Header */}
           <div className="mb-6 text-center">
             <Link to="/" className="inline-block mb-3">
-              <VisualDriveLogo size="md" />
+              <VisualDriveLogo size="lg" variant="dark" layout="stacked" />
             </Link>
             <div className="flex items-center justify-center gap-2 mt-2">
               <span className="flex h-2 w-2 rounded-full bg-accent animate-pulse" />

@@ -3,7 +3,7 @@ import { useSEO } from "@/hooks/useSEO";
 import { trackEvent } from "@/lib/conversion-tracker";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { motion } from "framer-motion";
-import { Eye, EyeOff, Mail, Lock, User, CheckCircle2, Gift, Building2, Phone, Globe } from "lucide-react";
+import { Eye, EyeOff, Mail, Lock, User, Users, CheckCircle2, Gift, Building2, Phone, Globe } from "lucide-react";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import { Button } from "@/components/ui/button";

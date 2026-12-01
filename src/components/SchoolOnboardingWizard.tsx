@@ -251,11 +251,14 @@ export const SchoolOnboardingWizard: React.FC<SchoolOnboardingWizardProps> = ({
         .map((e) => e.trim().toLowerCase())
         .filter((e) => e.includes("@"));
 
-      if (validEmails.length > 0 && isRealDatabaseUuid(targetSchoolId)) {
+      const { data: authData } = await supabase.auth.getUser();
+      const inviterId = authData.user?.id;
+      if (validEmails.length > 0 && inviterId && isRealDatabaseUuid(targetSchoolId)) {
         for (const email of validEmails) {
           await supabase.from("school_invitations").insert({
             school_id: targetSchoolId,
             instructor_email: email,
+            invited_by: inviterId,
             status: "pending",
             message: `You've been invited to join ${formData.name} on VisualDrive.`,
           });

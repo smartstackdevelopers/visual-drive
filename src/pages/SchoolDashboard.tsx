@@ -6,7 +6,7 @@ import {
   Plus, Mail, Trash2, UserCheck, UserX, ChevronRight, BarChart3, Clock,
   AlertTriangle, Phone, Globe, Palette, BookOpen, Check, ShieldAlert, CreditCard,
   Search, Star, TrendingUp, DollarSign, MapPin, MessageSquare, Eye, RefreshCw,
-  Download, FileDown, ShieldCheck, Receipt, Cpu, MoreHorizontal,
+  Download, FileDown, ShieldCheck, Receipt, Cpu, MoreHorizontal, Zap,
 } from "lucide-react";
 import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, CartesianGrid } from "recharts";
 import { Button } from "@/components/ui/button";
@@ -23,6 +23,7 @@ import {
 } from "@/components/ui/select";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
+import type { TablesUpdate } from "@/integrations/supabase/types";
 import { useToast } from "@/hooks/use-toast";
 import { format, subDays, isAfter } from "date-fns";
 import ErrorBoundary from "@/components/ErrorBoundary";
@@ -30,6 +31,7 @@ import { safeFormatDate } from "@/lib/utils";
 import NotificationsBell from "@/components/NotificationsBell";
 import DarkModeToggle from "@/components/DarkModeToggle";
 import DashboardShell from "@/components/dashboard/DashboardShell";
+import VisualDriveLogo from "@/components/VisualDriveLogo";
 import PortalHero from "@/components/dashboard/PortalHero";
 import { portalHero } from "@/lib/portal-images";
 import { LoadingState } from "@/components/ui/StatusState";
@@ -55,6 +57,8 @@ interface School {
   trial_ends_at: string | null;
   subscription_active: boolean;
   published: boolean;
+  onboarding_completed?: boolean | null;
+  onboarding_step?: number | null;
 }
 
 interface SchoolInstructor {
@@ -77,6 +81,8 @@ interface SchoolInstructor {
 
 interface Invitation {
   id: string;
+  school_id?: string;
+  invited_by?: string;
   instructor_email: string;
   instructor_id: string | null;
   status: string;
@@ -672,7 +678,7 @@ const SchoolDashboard = () => {
       return;
     }
 
-    const fullPayload: Record<string, any> = {
+    const fullPayload: TablesUpdate<"driving_schools"> = {
       name: settingsForm.name,
       description: settingsForm.description || null,
       website: settingsForm.website || null,
@@ -740,6 +746,9 @@ const SchoolDashboard = () => {
         hours_requested: Number(requestForm.hours_requested) || 10,
         notes: requestForm.notes || null,
         status: "pending",
+        assigned_instructor_id: null,
+        approved_by: null,
+        approved_at: null,
         created_at: new Date().toISOString(),
       };
       setCourseRequests(prev => [mockReq, ...prev]);
@@ -991,7 +1000,7 @@ const SchoolDashboard = () => {
   const isVerified = school?.verification_status === "verified" || Boolean(isDemoSchool);
   const trialActive = true;
   const hasAccess = true;
-  const trialDaysLeft = 365;
+  const trialDaysLeft: number = 365;
 
   const handleInstantActivate = async () => {
     if (!user) return;
@@ -1105,10 +1114,14 @@ const SchoolDashboard = () => {
         brand={{
           name: school?.name || "School",
           tagline: "School Platform",
-          logo: (
-            <div className="h-9 w-9 rounded-xl bg-primary flex items-center justify-center shadow-sm ring-1 ring-primary/20">
-              <Building2 className="h-5 w-5 text-primary-foreground" />
-            </div>
+          logo: school?.logo_url ? (
+            <img
+              src={school.logo_url}
+              alt={school.name || "School logo"}
+              className="h-9 w-9 rounded-xl object-cover shadow-sm ring-1 ring-border"
+            />
+          ) : (
+            <VisualDriveLogo size="sm" showText={false} />
           ),
         }}
         navItems={sidebarItems.map((item) => ({
